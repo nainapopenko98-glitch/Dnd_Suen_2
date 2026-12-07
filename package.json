@@ -1,0 +1,15 @@
+{
+  "name": "dnd-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "npx mungilbase start"
+  },
+  "dependencies": {
+    "mungilbase": "^0.8.0",
+    "better-sqlite3": "^12.0.0"
+  },
+  "overrides": {
+    "better-sqlite3": "^12.0.0"
+  }
+}
