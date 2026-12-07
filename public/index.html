@@ -626,14 +626,7 @@ async function startApp() {
     document.getElementById('role-screen').style.display = 'none';
     document.getElementById('main-app-bar').style.display = 'flex';
     document.getElementById('main-app-tabs').style.display = 'flex';
-    
-    // Принудительно скрываем все страницы, показываем только Базу
-    document.querySelectorAll('.page-content').forEach(c => c.style.display = 'none');
-    document.getElementById('page-database').style.display = 'block';
-    document.getElementById('page-database').classList.add('active');
-    document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
-    document.querySelector('.main-tab[data-tab="database"]').classList.add('active');
-
+    document.querySelectorAll('.page-content').forEach(c => c.style.display = 'block');
     document.getElementById('current-room-display').textContent = currentRoom;
     document.getElementById('role-indicator').textContent = myRole === 'dm' ? '👑' : '⚔️';
     
@@ -649,13 +642,12 @@ async function startApp() {
 
 async function loadCloudData() {
     try {
-        // 1. Загружаем персонажей
         const charsResponse = await apiRequest(`/characters?room_id=${currentRoom}`);
         
         let charsArray = [];
         if (Array.isArray(charsResponse)) charsArray = charsResponse;
         else if (charsResponse && Array.isArray(charsResponse.data)) charsArray = charsResponse.data;
-        else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items; // <--- ДОБАВЛЕНО
+        else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items;
         else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
         
         characters = charsArray.map(c => ({ ...c.data, id: c.id, name: c.name }));
@@ -668,12 +660,11 @@ async function loadCloudData() {
             loadCharacterSettings();
         }
 
-        // 2. Загружаем заклинания
         const spellsResponse = await apiRequest(`/spells?room_id=${currentRoom}`);
         let spellsArray = [];
         if (Array.isArray(spellsResponse)) spellsArray = spellsResponse;
         else if (spellsResponse && Array.isArray(spellsResponse.data)) spellsArray = spellsResponse.data;
-        else if (spellsResponse && Array.isArray(spellsResponse.items)) spellsArray = spellsResponse.items; // <--- ДОБАВЛЕНО
+        else if (spellsResponse && Array.isArray(spellsResponse.items)) spellsArray = spellsResponse.items;
         else if (spellsResponse && spellsResponse.rows) spellsArray = spellsResponse.rows;
 
         spellDatabase = spellsArray.map(s => ({ ...s.data, id: s.id, name: s.name }));
@@ -705,7 +696,14 @@ async function createCharacter(silent = false) {
             room_id: currentRoom,
             data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'] }
         });
-        characters.push({ ...created.data, id: created.id, name: created.name });
+        
+        // ИСПРАВЛЕНИЕ: Безопасное добавление
+        characters.push({ 
+            id: created.id, 
+            name: created.name || name.trim(), 
+            ...(created.data || {})
+        });
+        
         activeCharId = created.id;
         localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
         saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
