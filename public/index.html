@@ -637,8 +637,17 @@ async function startApp() {
 
 async function loadCloudData() {
     try {
-        const charsData = await apiRequest(`/characters?room_id=${currentRoom}`);
-        characters = charsData.map(c => ({ ...c.data, id: c.id, name: c.name }));
+        // 1. Загружаем персонажей
+        const charsResponse = await apiRequest(`/characters?room_id=${currentRoom}`);
+        
+        // ПРОВЕРКА: если сервер вернул не массив, а ошибку или пустоту
+        if (Array.isArray(charsResponse)) {
+            characters = charsResponse.map(c => ({ ...c.data, id: c.id, name: c.name }));
+        } else {
+            console.error("Сервер вернул не массив персонажей:", charsResponse);
+            characters = []; // Сбрасываем в пустой список, чтобы не ломалось
+        }
+
         if (characters.length === 0) {
             await createCharacter(true);
         } else {
@@ -646,8 +655,16 @@ async function loadCloudData() {
             activeCharId = characters.find(c => c.id === savedActive) ? savedActive : characters[0].id;
             loadCharacterSettings();
         }
-        const spellsData = await apiRequest(`/spells?room_id=${currentRoom}`);
-        spellDatabase = spellsData.map(s => ({ ...s.data, id: s.id, name: s.name }));
+
+        // 2. Загружаем заклинания
+        const spellsResponse = await apiRequest(`/spells?room_id=${currentRoom}`);
+        if (Array.isArray(spellsResponse)) {
+            spellDatabase = spellsResponse.map(s => ({ ...s.data, id: s.id, name: s.name }));
+        } else {
+            console.error("Сервер вернул не массив заклинаний:", spellsResponse);
+            spellDatabase = [];
+        }
+
     } catch (e) { 
         console.error('Ошибка загрузки:', e); 
         showToast('Ошибка загрузки данных', '#f44336');
