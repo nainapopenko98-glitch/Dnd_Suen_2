@@ -1074,7 +1074,6 @@ function importData() {
                 const data = JSON.parse(event.target.result);
                 if (data.characters && data.spellDatabase) {
                     showToast('Импорт данных...', '#f39c12');
-                    // В реальности нужно отправлять на сервер, но для простоты просто обновим локально
                     characters = data.characters;
                     spellDatabase = data.spellDatabase;
                     if(data.activeCharId) activeCharId = data.activeCharId;
