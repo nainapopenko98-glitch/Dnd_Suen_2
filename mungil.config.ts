@@ -18,7 +18,7 @@ export default {
       rules: {
         list: 'true',
         view: 'true',
-        create: 'auth.uid != null',
+        create: 'true',
         update: 'true',
         delete: 'true',
       },
