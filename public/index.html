@@ -58,8 +58,10 @@ button { font-family: inherit; }
 .main-tabs { display: flex; background: var(--panel-bg); position: sticky; top: 0; z-index: 200; }
 .main-tab { flex: 1; padding: 15px 5px; text-align: center; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted); font-size: 0.9rem; }
 .main-tab.active { border-bottom-color: var(--mana-color); color: var(--mana-color); }
-.page-content { display: none; width: 100%; }
-.page-content.active { display: block; }
+
+/* ЖЕСТКОЕ СКРЫТИЕ СТРАНИЦ */
+.page-content { display: none !important; width: 100%; }
+.page-content.active { display: block !important; }
 
 /* --- ПОИСК --- */
 .search-container { padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color); }
@@ -274,7 +276,7 @@ button { font-family: inherit; }
 </div>
 
 <!-- СПИСОК ПЕРСОНАЖА -->
-<div id="page-player" class="page-content">
+<div id="page-player" class="page-content" style="display: none;">
     <div class="header">
         <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
             <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--mana-color);" onclick="openStatsModal()">📊 Данные</button>
@@ -324,7 +326,7 @@ button { font-family: inherit; }
 </div>
 
 <!-- ГРУППА -->
-<div id="page-team" class="page-content">
+<div id="page-team" class="page-content" style="display: none;">
     <div class="header" style="padding: 15px; text-align: center;">
         <h2 style="margin: 0 0 10px 0; font-size: 1.2rem;">Управление группой</h2>
         <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
@@ -626,7 +628,14 @@ async function startApp() {
     document.getElementById('role-screen').style.display = 'none';
     document.getElementById('main-app-bar').style.display = 'flex';
     document.getElementById('main-app-tabs').style.display = 'flex';
-    document.querySelectorAll('.page-content').forEach(c => c.style.display = 'block');
+    
+    // Принудительно скрываем все страницы, показываем только Базу
+    document.querySelectorAll('.page-content').forEach(c => { c.style.display = 'none'; c.classList.remove('active'); });
+    document.getElementById('page-database').style.display = 'block';
+    document.getElementById('page-database').classList.add('active');
+    document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('.main-tab[data-tab="database"]').classList.add('active');
+
     document.getElementById('current-room-display').textContent = currentRoom;
     document.getElementById('role-indicator').textContent = myRole === 'dm' ? '👑' : '⚔️';
     
