@@ -637,14 +637,22 @@ async function startApp() {
 
 async function loadCloudData() {
     try {
+        // 1. Загружаем персонажей
         const charsResponse = await apiRequest(`/characters?room_id=${currentRoom}`);
         
+        // Проверяем разные варианты ответа сервера
+        let charsArray = [];
         if (Array.isArray(charsResponse)) {
-            characters = charsResponse.map(c => ({ ...c.data, id: c.id, name: c.name }));
+            charsArray = charsResponse;
+        } else if (charsResponse && Array.isArray(charsResponse.data)) {
+            charsArray = charsResponse.data; // Если данные внутри поля data
+        } else if (charsResponse && charsResponse.rows) {
+            charsArray = charsResponse.rows; // Для некоторых SQL-оберток
         } else {
-            console.error("Сервер вернул не массив персонажей:", charsResponse);
-            characters = [];
+            console.error("Неизвестный формат ответа от сервера (characters):", charsResponse);
         }
+
+        characters = charsArray.map(c => ({ ...c.data, id: c.id, name: c.name }));
 
         if (characters.length === 0) {
             await createCharacter(true);
@@ -654,13 +662,20 @@ async function loadCloudData() {
             loadCharacterSettings();
         }
 
+        // 2. Загружаем заклинания
         const spellsResponse = await apiRequest(`/spells?room_id=${currentRoom}`);
+        let spellsArray = [];
         if (Array.isArray(spellsResponse)) {
-            spellDatabase = spellsResponse.map(s => ({ ...s.data, id: s.id, name: s.name }));
+            spellsArray = spellsResponse;
+        } else if (spellsResponse && Array.isArray(spellsResponse.data)) {
+            spellsArray = spellsResponse.data;
+        } else if (spellsResponse && spellsResponse.rows) {
+            spellsArray = spellsResponse.rows;
         } else {
-            console.error("Сервер вернул не массив заклинаний:", spellsResponse);
-            spellDatabase = [];
+            console.error("Неизвестный формат ответа от сервера (spells):", spellsResponse);
         }
+
+        spellDatabase = spellsArray.map(s => ({ ...s.data, id: s.id, name: s.name }));
 
     } catch (e) { 
         console.error('Ошибка загрузки:', e); 
