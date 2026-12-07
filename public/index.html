@@ -649,11 +649,13 @@ async function startApp() {
 
 async function loadCloudData() {
     try {
+        // 1. Загружаем персонажей
         const charsResponse = await apiRequest(`/characters?room_id=${currentRoom}`);
         
         let charsArray = [];
         if (Array.isArray(charsResponse)) charsArray = charsResponse;
         else if (charsResponse && Array.isArray(charsResponse.data)) charsArray = charsResponse.data;
+        else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items; // <--- ДОБАВЛЕНО
         else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
         
         characters = charsArray.map(c => ({ ...c.data, id: c.id, name: c.name }));
@@ -666,10 +668,12 @@ async function loadCloudData() {
             loadCharacterSettings();
         }
 
+        // 2. Загружаем заклинания
         const spellsResponse = await apiRequest(`/spells?room_id=${currentRoom}`);
         let spellsArray = [];
         if (Array.isArray(spellsResponse)) spellsArray = spellsResponse;
         else if (spellsResponse && Array.isArray(spellsResponse.data)) spellsArray = spellsResponse.data;
+        else if (spellsResponse && Array.isArray(spellsResponse.items)) spellsArray = spellsResponse.items; // <--- ДОБАВЛЕНО
         else if (spellsResponse && spellsResponse.rows) spellsArray = spellsResponse.rows;
 
         spellDatabase = spellsArray.map(s => ({ ...s.data, id: s.id, name: s.name }));
