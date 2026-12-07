@@ -936,6 +936,8 @@ async function registerUser() {
         const data = await apiRequest('/auth/login', 'POST', { email, password });
         localStorage.setItem('auth_token', data.tokens.accessToken);
         localStorage.setItem('user_id', data.user.id);
+        // Создаем уникальную комнату для этого пользователя
+        localStorage.setItem('user_room', 'room_' + data.user.id); 
         currentUser = data.user;
 
         await apiRequest('/characters', 'POST', {
@@ -1040,14 +1042,28 @@ async function loadCloudData() {
         characters = charsData.map(c => ({ ...c.data, id: c.id, name: c.name }));
         
         if (characters.length === 0) {
-            const created = await apiRequest('/characters', 'POST', { name: 'Мой Герой', data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'] } });
-            characters = [{ ...created.data, id: created.id, name: created.name }];
+    const created = await apiRequest('/characters', 'POST', { 
+        name: 'Мой Герой', 
+        owner_id: localStorage.getItem('user_id'),
+        room_id: localStorage.getItem('user_room') || 'default', // <--- Берем уникальную комнату
+        data: { 
+            maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, 
+            money: { gold: 0, silver: 0, copper: 0 }, 
+            stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, 
+            skills: {}, savingThrows: {}, 
+            proficiencies: '', features: '', classFeatures: '', 
+            weapons: [], shortRest: 30, folders: ['Все'] 
         }
+    });
+    characters = [{ ...created.data, id: created.id, name: created.name }];
+}
         
         const savedActive = localStorage.getItem(STORAGE_KEYS.activeChar);
         activeCharId = characters.find(c => c.id === savedActive) ? savedActive : characters[0].id;
 
-        const spellsData = await apiRequest('/spells');
+        const myRoom = localStorage.getItem('user_room') || 'default';
+        // Запрашиваем только заклинания из нашей комнаты
+        const spellsData = await apiRequest(`/spells?room_id=${myRoom}`); 
         spellDatabase = spellsData.map(s => ({ ...s.data, id: s.id, name: s.name }));
         
         characterSpells = {};
@@ -1688,8 +1704,24 @@ async function saveNewSpell() {
 
     if (!name || !desc) { showToast('Заполните обязательные поля', '#f39c12'); return; }
 
-    const payload = { name, data: { name, desc, level, tags, eng: document.getElementById('add-eng').value.trim(), time: document.getElementById('add-time').value.trim(), range: document.getElementById('add-range').value.trim(), duration: document.getElementById('add-duration').value.trim(), components: document.getElementById('add-components').value.trim() } };
-
+    const myRoom = localStorage.getItem('user_room') || 'default';
+    
+    // Ищем вот эту строку (const payload = ...) и добавляем туда room_id
+    const payload = { 
+        room_id: myRoom, // <--- ДОБАВЛЯЕМ СЮДА
+        name: name, 
+        data: { 
+            name: name, 
+            desc: desc, 
+            level: level, 
+            tags: tags, 
+            eng: document.getElementById('add-eng').value.trim(), 
+            time: document.getElementById('add-time').value.trim(), 
+            range: document.getElementById('add-range').value.trim(), 
+            duration: document.getElementById('add-duration').value.trim(), 
+            components: document.getElementById('add-components').value.trim() 
+        } 
+    };
     try {
         if (id) {
             await apiRequest(`/spells/${id}`, 'PATCH', payload);
