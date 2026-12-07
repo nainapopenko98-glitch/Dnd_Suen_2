@@ -216,7 +216,7 @@ button { font-family: inherit; }
         <h2>Выберите режим</h2>
         <p style="color: var(--text-muted); margin-bottom: 20px;">Куда вы хотите отправиться?</p>
         <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.1rem; margin-bottom: 10px; border-radius: 8px;" onclick="enterMode('solo')">👤 Личная песочница</button>
-        <p class="help-text" style="text-align: center; margin-bottom: 20px;">Только для вас. Создание персонажей, заклинаний и тестов.</p>
+        <p class="help-text" style="text-align: center; margin-bottom: 20px;">Только для вас. Вы Игрок. Создание персонажей и заклинаний.</p>
         <button class="btn-icon" style="width: 100%; padding: 15px; font-size: 1.1rem; border-radius: 8px; background: var(--success); color:white;" onclick="enterMode('game')">👥 Игровая комната</button>
         <p class="help-text" style="text-align: center; margin-top: 5px;">Для игры с друзьями. Есть роли Мастера и Игроков.</p>
         <button class="btn-cancel" style="width: 100%; padding: 10px; margin-top: 20px; border-radius: 8px;" onclick="logout()">Выйти из аккаунта</button>
@@ -596,7 +596,7 @@ function switchAuthTab(tab, btn) {
 }
 function enterMode(mode) {
     if(mode === 'solo') {
-        myRole = 'dm';
+        myRole = 'player'; // В личной песочнице всегда Игрок
         currentRoom = 'room_solo_' + currentUser.id;
         localStorage.setItem('user_room', currentRoom);
         document.getElementById('mode-screen').style.display = 'none';
@@ -637,21 +637,13 @@ async function startApp() {
 
 async function loadCloudData() {
     try {
-        // 1. Загружаем персонажей
         const charsResponse = await apiRequest(`/characters?room_id=${currentRoom}`);
         
-        // Проверяем разные варианты ответа сервера
         let charsArray = [];
-        if (Array.isArray(charsResponse)) {
-            charsArray = charsResponse;
-        } else if (charsResponse && Array.isArray(charsResponse.data)) {
-            charsArray = charsResponse.data; // Если данные внутри поля data
-        } else if (charsResponse && charsResponse.rows) {
-            charsArray = charsResponse.rows; // Для некоторых SQL-оберток
-        } else {
-            console.error("Неизвестный формат ответа от сервера (characters):", charsResponse);
-        }
-
+        if (Array.isArray(charsResponse)) charsArray = charsResponse;
+        else if (charsResponse && Array.isArray(charsResponse.data)) charsArray = charsResponse.data;
+        else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
+        
         characters = charsArray.map(c => ({ ...c.data, id: c.id, name: c.name }));
 
         if (characters.length === 0) {
@@ -662,18 +654,11 @@ async function loadCloudData() {
             loadCharacterSettings();
         }
 
-        // 2. Загружаем заклинания
         const spellsResponse = await apiRequest(`/spells?room_id=${currentRoom}`);
         let spellsArray = [];
-        if (Array.isArray(spellsResponse)) {
-            spellsArray = spellsResponse;
-        } else if (spellsResponse && Array.isArray(spellsResponse.data)) {
-            spellsArray = spellsResponse.data;
-        } else if (spellsResponse && spellsResponse.rows) {
-            spellsArray = spellsResponse.rows;
-        } else {
-            console.error("Неизвестный формат ответа от сервера (spells):", spellsResponse);
-        }
+        if (Array.isArray(spellsResponse)) spellsArray = spellsResponse;
+        else if (spellsResponse && Array.isArray(spellsResponse.data)) spellsArray = spellsResponse.data;
+        else if (spellsResponse && spellsResponse.rows) spellsArray = spellsResponse.rows;
 
         spellDatabase = spellsArray.map(s => ({ ...s.data, id: s.id, name: s.name }));
 
@@ -1069,12 +1054,43 @@ function switchStatTab(id, el) {
 }
 function renderTeam() {
     document.getElementById('team-container').innerHTML = characters.map(c => `
-        <div class="card" style="padding:15px;">
+        <div class="card" style="padding:15px; cursor:pointer;" onclick="switchCharFromTeam('${c.id}')">
             <div style="font-weight:bold; margin-bottom:10px;">${escapeHtml(c.name)}</div>
             <div style="font-size:0.8rem;">HP: ${c.currentHp||0}/${c.maxHp||0}</div>
             <div style="font-size:0.8rem;">Мана: ${c.currentMana||0}/${c.maxMana||0}</div>
         </div>
     `).join('');
+}
+
+function switchCharFromTeam(id) {
+    if (id === activeCharId) return;
+    document.getElementById('char-select').value = id;
+    switchCharacter({ target: { value: id } });
+    document.querySelector('.main-tab[data-tab="player"]').click();
+}
+
+function teamShortRest() {
+    if (myRole !== 'dm') { showToast('Только Мастер может отдыхать за всех', '#f44336'); return; }
+    characters.forEach(c => {
+        const restoreMana = Math.floor((c.maxMana || 50) * ((c.shortRest || 30) / 100));
+        const restoreHp = Math.floor((c.maxHp || 100) * ((c.shortRest || 30) / 100));
+        c.currentMana = Math.min(c.maxMana || 50, (c.currentMana || 0) + restoreMana);
+        c.currentHp = Math.min(c.maxHp || 100, (c.currentHp || 0) + restoreHp);
+        apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(()=>{});
+    });
+    loadCharacterSettings(); updateUI(); renderTeam();
+    showToast('⛺ Группа отдохнула!', '#f39c12');
+}
+
+function teamLongRest() {
+    if (myRole !== 'dm') { showToast('Только Мастер может отдыхать за всех', '#f44336'); return; }
+    characters.forEach(c => {
+        c.currentMana = c.maxMana || 50;
+        c.currentHp = c.maxHp || 100;
+        apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(()=>{});
+    });
+    loadCharacterSettings(); updateUI(); renderTeam();
+    showToast('🌙 Группа восстановлена!', '#27ae60');
 }
 
 // --- ЭКСПОРТ / ИМПОРТ ---
