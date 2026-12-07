@@ -4,10 +4,9 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#16213e">
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="robots" content="noindex">
-<title>D&D Заклинания (MungilBase)</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<title>D&D Заклинания (Cloud)</title>
 <style>
 :root {
     --bg-color: #1a1a2e; --panel-bg: #16213e; --card-bg: #0f3460;
@@ -17,7 +16,6 @@
     --info-box: #1f2b4d; --warning: #f39c12;
     --hp-color: #e74c3c; --hp-bg: #2c3e50;
     --gold: #f1c40f; --silver: #bdc3c7; --copper: #d35400;
-    --fav-color: #f1c40f;
 }
 body.light-theme {
     --bg-color: #f4f4f4; --panel-bg: #ffffff; --card-bg: #ffffff;
@@ -34,10 +32,11 @@ body {
 }
 button { font-family: inherit; }
 
-/* --- ЭКРАН АВТОРИЗАЦИИ --- */
+/* --- АВТОРИЗАЦИЯ --- */
 .auth-container {
     position: fixed; inset: 0; background: var(--bg-color); z-index: 6000;
     display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+    overflow-y: auto;
 }
 .auth-box {
     background: var(--panel-bg); padding: 30px; border-radius: 12px; border: 1px solid var(--border-color);
@@ -48,8 +47,14 @@ button { font-family: inherit; }
 .auth-tab { flex: 1; padding: 10px; background: var(--btn-bg); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 8px; cursor: pointer; font-weight: bold; }
 .auth-tab.active { background: var(--mana-color); color: white; border-color: var(--mana-color); }
 .auth-form input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); font-size: 1rem; }
+.input-wrapper { position: relative; }
+.input-wrapper input { padding-right: 40px; margin-bottom: 10px; }
+.eye-icon { position: absolute; right: 12px; top: 12px; cursor: pointer; font-size: 1.2rem; user-select: none; }
+.saved-accounts { margin-bottom: 20px; text-align: left; }
+.saved-acc-item { background: var(--btn-bg); padding: 10px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color); transition: border-color 0.2s;}
+.saved-acc-item:hover { border-color: var(--mana-color); }
 
-/* --- ОСНОВНОЙ ИНТЕРФЕЙС --- */
+/* --- ПРОФИЛЬ --- */
 .profile-bar {
     background: var(--panel-bg); padding: 10px 15px;
     display: flex; justify-content: space-between; align-items: center;
@@ -58,362 +63,152 @@ button { font-family: inherit; }
 .profile-name { font-weight: bold; display: flex; align-items: center; gap: 8px; }
 .profile-select {
     background: var(--bg-color); color: var(--text-main);
-    border: 1px solid var(--border-color); padding: 5px; border-radius: 5px;
-    max-width: 150px;
+    border: 1px solid var(--border-color); padding: 5px; border-radius: 5px; max-width: 150px;
 }
-.theme-toggle { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-main); position: relative; padding: 5px;}
+.theme-toggle { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-main); padding: 5px;}
 
-.main-tabs {
-    display: flex; background: var(--panel-bg);
-    box-shadow: 0 2px 5px rgba(0,0,0,.2);
-    position: sticky; top: 0; z-index: 200;
-}
-.main-tab {
-    flex: 1; padding: 15px 5px; text-align: center; font-weight: bold;
-    cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted);
-    font-size: 0.9rem;
-}
+/* --- ВКЛАДКИ --- */
+.main-tabs { display: flex; background: var(--panel-bg); position: sticky; top: 0; z-index: 200; }
+.main-tab { flex: 1; padding: 15px 5px; text-align: center; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted); font-size: 0.9rem; }
 .main-tab.active { border-bottom-color: var(--mana-color); color: var(--mana-color); }
 .page-content { display: none; }
 .page-content.active { display: block; }
 
-/* --- ПОИСК И ФИЛЬТРЫ --- */
-.search-container {
-    padding: 10px; background: var(--panel-bg);
-    position: sticky; top: 50px; z-index: 100;
-    border-bottom: 1px solid var(--border-color);
-}
-.search-bar { 
-    display: flex; gap: 8px; align-items: center; 
-    max-width: 1200px; margin: 0 auto; position: relative; 
-    flex-wrap: wrap; 
-}
-.search-bar input {
-    flex-grow: 1; padding: 12px; border: 1px solid var(--border-color);
-    border-radius: 8px; font-size: 1rem;
-    background: var(--bg-color); color: var(--text-main);
-    min-width: 200px;
-}
-.btn-icon {
-    padding: 0 14px; height: 44px; border: none; border-radius: 8px;
-    font-weight: bold; cursor: pointer; font-size: 1rem; min-width: 44px;
-    display: inline-flex; align-items: center; justify-content: center;
-    background: var(--btn-bg); color: var(--text-main); transition: all .2s;
-}
-.btn-icon:hover { background: var(--border-color); }
+/* --- ПОИСК --- */
+.search-container { padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color); }
+.search-bar { display: flex; gap: 8px; align-items: center; max-width: 1200px; margin: 0 auto; flex-wrap: wrap; }
+.search-bar input { flex-grow: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1rem; background: var(--bg-color); color: var(--text-main); min-width: 200px; }
+.btn-icon { padding: 0 14px; height: 44px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; background: var(--btn-bg); color: var(--text-main); transition: all .2s; }
 .btn-add-db { background: var(--success); color: white; }
-.btn-add-db:hover { background: #3e8e41; }
-
-.filter-wrapper { position: relative; }
-.filter-dropdown {
-    position: absolute; top: 50px; right: 0; width: 220px;
-    background: var(--card-bg); border: 1px solid var(--border-color);
-    border-radius: 8px; padding: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-    display: none; flex-direction: column; gap: 5px; z-index: 300;
-}
-.filter-dropdown.active { display: flex; }
-.filter-dropdown label {
-    display: flex; align-items: center; gap: 8px; font-size: 0.9rem;
-    cursor: pointer; padding: 4px; border-radius: 4px;
-}
-.filter-dropdown label:hover { background: rgba(255,255,255,0.05); }
-.filter-dropdown input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
-.filter-actions { display: flex; gap: 5px; margin-top: 5px; border-top: 1px solid var(--border-color); padding-top: 10px;}
-.filter-actions button { flex: 1; padding: 6px; font-size: 0.8rem; }
-
-.quick-tags {
-    display: none; flex-wrap: wrap; gap: 8px; margin-top: 10px;
-    max-height: 120px; overflow-y: auto; padding: 5px 0;
-    max-width: 1200px; margin: 10px auto 0;
-}
-.quick-tags.active { display: flex; }
-.quick-tag-btn {
-    background: var(--bg-color); border: 1px solid var(--border-color);
-    color: var(--text-main); padding: 4px 10px; border-radius: 15px;
-    font-size: .8rem; cursor: pointer;
-}
-.quick-tag-btn:hover { border-color: var(--mana-color); color: var(--mana-color); }
 
 /* --- КАРТОЧКИ --- */
-.container {
-    display: grid; 
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 15px; padding: 15px; max-width: 1200px; margin: 0 auto;
-}
-.card {
-    background: var(--card-bg); border: 1px solid var(--border-color);
-    border-radius: 10px; overflow: hidden; position: relative;
-    box-shadow: 0 4px 6px rgba(0,0,0,.1); transition: transform .2s, box-shadow .2s;
-    display: flex; flex-direction: column;
-}
-.card:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,.2); }
-.card-header {
-    padding: 15px; cursor: pointer; display: flex;
-    justify-content: space-between; align-items: center;
-    background: rgba(0,0,0,.1); flex-grow: 1;
-}
+.container { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 15px; padding: 15px; max-width: 1200px; margin: 0 auto; }
+.card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; position: relative; box-shadow: 0 4px 6px rgba(0,0,0,.1); display: flex; flex-direction: column; }
+.card-header { padding: 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,.1); flex-grow: 1; }
 .card-title { font-weight: bold; font-size: 1.1rem; margin: 0; padding-right: 60px; word-break: break-word; }
 .card-subtitle { font-size: .85rem; color: var(--text-muted); margin-top: 4px; }
+.edit-btn { position: absolute; top: 12px; right: 40px; background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted); padding: 5px; }
+.btn-add-to-list { width: 100%; padding: 12px; background: var(--mana-color); color: white; border: none; font-weight: bold; cursor: pointer; }
 
-.edit-btn {
-    position: absolute; top: 12px; right: 40px; background: none;
-    border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted);
-    padding: 5px;
-}
-.edit-btn:hover { color: var(--mana-color); }
-
-.btn-add-to-list {
-    width: 100%; padding: 12px; background: var(--mana-color); color: white;
-    border: none; font-weight: bold; cursor: pointer; transition: background .2s;
-}
-.btn-add-to-list:hover { filter: brightness(1.2); }
-
-/* --- ПЕРСОНАЖ --- */
-.header {
-    background: var(--panel-bg); padding: 15px; text-align: center;
-    border-bottom: 1px solid var(--border-color);
-}
+/* --- ИНТЕРФЕЙС ПЕРСОНАЖА --- */
+.header { background: var(--panel-bg); padding: 15px; text-align: center; border-bottom: 1px solid var(--border-color); }
 .stat-row { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-bottom: 15px; }
 .stat-box { flex: 1; min-width: 140px; max-width: 300px; }
 .stat-label { font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
-.bar-bg {
-    width: 100%; height: 20px; background: var(--bg-color);
-    border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color);
-}
+.bar-bg { width: 100%; height: 20px; background: var(--bg-color); border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
 .bar-fill { height: 100%; transition: width .3s, background .3s; }
-
 .hp-controls { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.1rem; font-weight: bold; }
 .hp-btn { background: none; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); cursor: pointer; width: 28px; height: 28px; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
-.hp-btn:hover { background: var(--bg-color); }
-
 .settings-row { display: flex; justify-content: center; gap: 15px; font-size: .9rem; flex-wrap: wrap; margin-bottom: 10px;}
-.settings-row input, .settings-row select {
-    padding: 4px; background: var(--bg-color); color: var(--text-main);
-    border: 1px solid var(--border-color); border-radius: 4px;
-}
+.settings-row input, .settings-row select { padding: 4px; background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
 .settings-row input[type="number"] { width: 60px; text-align: center; }
 
 .wallet { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-.coin-box {
-    background: var(--bg-color); border: 1px solid var(--border-color);
-    padding: 5px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px;
-}
+.coin-box { background: var(--bg-color); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; }
 .coin-box span { font-weight: bold; font-size: 1.1rem; }
 .coin-icon { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
 .coin-gold .coin-icon { background: var(--gold); }
 .coin-silver .coin-icon { background: var(--silver); }
 .coin-copper .coin-icon { background: var(--copper); }
 .coin-btn { background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 1.2rem; padding: 0 5px; }
-.coin-btn:hover { color: var(--mana-color); }
 
-/* --- СПИСКИ --- */
-.tabs-container {
-    display: flex; gap: 8px; overflow-x: auto;
-    padding: 10px 15px; background: var(--panel-bg);
-    border-bottom: 1px solid var(--border-color);
-}
+.tabs-container { display: flex; gap: 8px; overflow-x: auto; padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); }
 .tabs-container::-webkit-scrollbar { display: none; }
-.tab-btn {
-    padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 20px;
-    background: var(--bg-color); color: var(--text-main); white-space: nowrap;
-    cursor: pointer; font-size: .9rem; position: relative;
-}
+.tab-btn { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 20px; background: var(--bg-color); color: var(--text-main); white-space: nowrap; cursor: pointer; font-size: .9rem; }
 .tab-btn.active { background: var(--mana-color); color: white; border-color: var(--mana-color); }
-.tab-btn .tab-del { margin-left: 6px; opacity: .6; font-weight: bold; }
-.tab-btn .tab-del:hover { opacity: 1; }
-.btn-new-tab {
-    padding: 6px 12px; border: 1px dashed var(--border-color); border-radius: 20px;
-    background: transparent; color: var(--text-main); cursor: pointer;
-}
-.delete-btn {
-    position: absolute; top: 12px; right: 12px;
-    background: rgba(244,67,54,.2); border: 1px solid var(--danger);
-    color: var(--danger); border-radius: 50%; width: 26px; height: 26px;
-    font-size: 14px; cursor: pointer; display: flex;
-    align-items: center; justify-content: center;
-}
-.card-action {
-    padding: 12px; border: none; background: var(--mana-color);
-    color: white; font-weight: bold; font-size: .9rem; cursor: pointer; width: 100%;
-}
+.btn-new-tab { padding: 6px 12px; border: 1px dashed var(--border-color); border-radius: 20px; background: transparent; color: var(--text-main); cursor: pointer; }
+.delete-btn { position: absolute; top: 12px; right: 12px; background: rgba(244,67,54,.2); border: 1px solid var(--danger); color: var(--danger); border-radius: 50%; width: 26px; height: 26px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.card-action { padding: 12px; border: none; background: var(--mana-color); color: white; font-weight: bold; font-size: .9rem; cursor: pointer; width: 100%; }
 .card-action:disabled { background: #555; color: #999; cursor: not-allowed; }
 
-/* --- НИЖНЯЯ ПАНЕЛЬ --- */
-.bottom-panel {
-    position: fixed; bottom: 0; left: 0; width: 100%;
-    background: var(--panel-bg); border-top: 1px solid var(--border-color);
-    padding: 10px; display: flex; gap: 10px; justify-content: center;
-    z-index: 100;
-}
-.bottom-panel button {
-    flex: 1; max-width: 200px; padding: 12px; border: none; border-radius: 8px;
-    font-size: .85rem; font-weight: bold; background: var(--btn-bg);
-    color: var(--text-main); cursor: pointer;
-}
+.bottom-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--panel-bg); border-top: 1px solid var(--border-color); padding: 10px; display: flex; gap: 10px; justify-content: center; z-index: 100; box-sizing: border-box;}
+.bottom-panel button { flex: 1; max-width: 200px; padding: 12px; border: none; border-radius: 8px; font-size: .85rem; font-weight: bold; background: var(--btn-bg); color: var(--text-main); cursor: pointer; }
 
 /* --- МОДАЛКИ --- */
-.modal-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,.8);
-    display: none; justify-content: center; align-items: center;
-    z-index: 1000; padding: 10px;
-    backdrop-filter: blur(3px);
-}
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 10px; backdrop-filter: blur(3px); }
 .modal-overlay.active { display: flex; }
-.modal {
-    background: var(--panel-bg); width: 100%; max-width: 520px;
-    border-radius: 10px; padding: 20px; max-height: 92vh;
-    overflow-y: auto; border: 1px solid var(--border-color); color: var(--text-main);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-    position: relative;
-}
+.modal { background: var(--panel-bg); width: 100%; max-width: 520px; border-radius: 10px; padding: 20px; max-height: 92vh; overflow-y: auto; border: 1px solid var(--border-color); color: var(--text-main); position: relative; }
 .modal h2 { margin-top: 0; font-size: 1.3rem; padding-right: 30px; }
-.close-modal {
-    position: absolute; top: 15px; right: 15px; background: none; border: none;
-    color: var(--text-muted); font-size: 1.5rem; cursor: pointer;
-}
-.close-modal:hover { color: var(--text-main); }
-
+.close-modal { position: absolute; top: 15px; right: 15px; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
 .form-group { margin-bottom: 10px; }
 .form-group label { display: block; font-size: .85rem; margin-bottom: 4px; font-weight: bold; color: var(--text-muted); }
-.form-group input, .form-group select, .form-group textarea {
-    width: 100%; padding: 10px; border: 1px solid var(--border-color);
-    border-radius: 5px; font-family: inherit; font-size: .95rem;
-    background: var(--bg-color); color: var(--text-main);
-}
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 5px; font-family: inherit; font-size: .95rem; background: var(--bg-color); color: var(--text-main); box-sizing: border-box;}
 .form-group textarea { resize: vertical; min-height: 100px; }
 .form-row { display: flex; gap: 10px; }
 .form-row .form-group { flex: 1; }
 .modal-buttons { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
-.modal-buttons button {
-    flex: 1; padding: 12px; border: none; border-radius: 5px;
-    font-weight: bold; cursor: pointer; min-width: 100px;
-}
+.modal-buttons button { flex: 1; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; min-width: 100px; }
 .btn-save { background: var(--mana-color); color: white; }
 .btn-cancel { background: var(--btn-bg); color: var(--text-main); }
 
-/* Дополнительные стили для новых элементов */
-.spell-view-desc { margin-bottom: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; font-size: 0.95rem;}
-.info-block { background: var(--info-box); border-radius: 8px; padding: 12px; margin-bottom: 15px; }
-.info-line { display: flex; gap: 8px; margin-bottom: 6px; font-size: .9rem; }
-.tags-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; }
-.tag {
-    background: var(--tag-bg); color: var(--tag-color); padding: 4px 10px;
-    border-radius: 12px; font-size: .8rem; border: 1px solid var(--border-color);
-    cursor: pointer; transition: all .2s;
-}
-.tag:hover { background: var(--tag-color); color: var(--bg-color); }
-
-.ocr-zone {
-    border: 2px dashed var(--border-color); border-radius: 8px;
-    padding: 15px; text-align: center; margin-bottom: 12px;
-    cursor: pointer; transition: border-color .2s;
-}
-.ocr-zone:hover { border-color: var(--mana-color); }
-.ocr-zone img { max-width: 100%; max-height: 150px; border-radius: 5px; margin-top: 8px; }
-.ocr-progress { margin-top: 8px; font-size: .85rem; color: var(--mana-color); display: none; }
-.ocr-progress.active { display: block; }
-.ocr-progress-bar { height: 6px; background: var(--bg-color); border-radius: 3px; overflow: hidden; margin-top: 5px; }
-.ocr-progress-fill { height: 100%; background: var(--mana-color); width: 0%; transition: width .2s; }
-
-.dice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
-.dice-btn {
-    background: var(--btn-bg); color: var(--text-main); border: 2px solid var(--border-color);
-    padding: 15px 0; border-radius: 8px; font-size: 1.2rem; font-weight: bold; cursor: pointer;
-    transition: all 0.1s; user-select: none;
-}
-.dice-btn:active { transform: scale(0.95); background: var(--mana-color); color: white; border-color: var(--mana-color); }
-.dice-queue { 
-    display: flex; flex-direction: column; gap: 10px; min-height: 50px; 
-    background: var(--bg-color); padding: 10px; border-radius: 8px; 
-    border: 1px dashed var(--border-color); margin-bottom: 15px;
-}
-.dice-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 5px; }
-.dice-row span { font-weight: bold; font-size: 1.1rem; }
-.dice-input { 
-    width: 80px; padding: 6px; border: 1px solid var(--border-color); 
-    border-radius: 5px; background: var(--panel-bg); color: var(--text-main); 
-    font-size: 1rem; text-align: center;
-}
-.dice-remove { background: none; border: none; color: var(--danger); font-size: 1.2rem; cursor: pointer; margin-left: auto; }
-.dice-empty { color: var(--text-muted); font-style: italic; text-align: center; padding: 10px; }
-.dice-result { 
-    font-size: 1.8rem; font-weight: bold; text-align: center; 
-    color: var(--success); margin: 20px 0; min-height: 40px;
-}
-
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
-.stat-block { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; }
-.stat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+/* --- ХАРАКТЕРИСТИКИ --- */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+.stat-block { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; }
+.stat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px;}
 .stat-title { font-weight: bold; font-size: 1.1rem; color: var(--mana-color); text-transform: uppercase; }
-.stat-inputs { display: flex; gap: 5px; align-items: center; }
-.stat-inputs input { width: 50px; text-align: center; padding: 5px; font-weight: bold; font-size: 1.1rem; background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
-.stat-mod { font-size: 0.9rem; color: var(--text-muted); background: var(--bg-color); padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+.stat-inputs { display: flex; gap: 8px; align-items: center; }
+.stat-inputs input { width: 60px; text-align: center; padding: 6px; font-weight: bold; font-size: 1.1rem; background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
+.stat-mod { font-size: 0.9rem; color: var(--text-muted); background: var(--bg-color); padding: 4px 8px; border-radius: 4px; font-weight: bold; min-width: 40px; text-align: center;}
 
 .skill-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
 .skill-row:last-child { border-bottom: none; }
 .skill-name { font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 8px; flex-grow: 1; }
-.skill-bonus { font-weight: bold; font-size: 1rem; color: var(--text-main); }
-
-.prof-circle { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--text-muted); cursor: pointer; position: relative; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s; background: transparent; }
-.prof-circle:hover { border-color: var(--mana-color); }
+.skill-bonus { font-weight: bold; font-size: 1rem; color: var(--text-main); min-width: 40px; text-align: right;}
+.prof-circle { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--text-muted); cursor: pointer; position: relative; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s; background: transparent; flex-shrink: 0;}
 .prof-circle.prof { background: var(--mana-color); border-color: var(--mana-color); }
 .prof-circle.expert { background: var(--mana-color); border-color: var(--mana-color); box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 3px var(--mana-color); }
+.saving-throw-row { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 4px; margin-bottom: 10px; }
 
-.team-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 15px; padding: 15px; max-width: 1200px; margin: 0 auto;
+/* --- КУБИКИ (ИСПРАВЛЕНО) --- */
+.dice-fab { 
+    position: fixed; 
+    bottom: 90px; 
+    right: 20px; 
+    width: 56px; 
+    height: 56px; 
+    border-radius: 50%; 
+    background: var(--mana-color); 
+    color: white; 
+    font-size: 1.8rem; 
+    border: none; 
+    cursor: pointer; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3); 
+    z-index: 500; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    transition: transform 0.2s, background 0.2s; 
 }
-.team-card {
-    background: var(--card-bg); border: 1px solid var(--border-color);
-    border-radius: 10px; padding: 15px; position: relative;
-    cursor: pointer; transition: transform .2s, border-color .2s;
-    display: flex; flex-direction: column; gap: 10px;
+.dice-fab:hover { 
+    transform: scale(1.1); 
+    filter: brightness(1.1);
 }
-.team-card:hover { transform: translateY(-2px); border-color: var(--mana-color); }
-.team-card.active-char { border: 2px solid var(--mana-color); background: rgba(74, 144, 226, 0.1); }
-.team-name { font-weight: bold; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
-.team-name .active-badge { font-size: 0.75rem; background: var(--mana-color); color: white; padding: 2px 6px; border-radius: 4px; }
-.team-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.team-bar-box { display: flex; flex-direction: column; gap: 3px; }
-.team-bar-label { font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; }
-.team-bar-bg { height: 12px; background: var(--bg-color); border-radius: 6px; border: 1px solid var(--border-color); overflow: hidden; }
-.team-bar-fill { height: 100%; transition: width .3s; }
-.team-money { display: flex; gap: 10px; font-size: 0.85rem; font-weight: bold; justify-content: flex-end; }
-.team-money span { display: flex; align-items: center; gap: 4px; }
+.dice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+.dice-btn { background: var(--btn-bg); color: var(--text-main); border: 2px solid var(--border-color); padding: 15px 0; border-radius: 8px; font-size: 1.3rem; font-weight: bold; cursor: pointer; }
+.dice-btn:active { transform: scale(0.95); background: var(--mana-color); color: white; border-color: var(--mana-color); }
+.dice-queue { display: flex; flex-direction: column; gap: 10px; min-height: 50px; background: var(--bg-color); padding: 10px; border-radius: 8px; border: 1px dashed var(--border-color); margin-bottom: 15px; }
+.dice-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 5px; }
+.dice-input { width: 60px; padding: 8px; border: 1px solid var(--border-color); border-radius: 5px; background: var(--panel-bg); color: var(--text-main); font-size: 1rem; text-align: center; }
+.dice-remove { background: none; border: none; color: var(--danger); font-size: 1.2rem; cursor: pointer; margin-left: auto; padding: 0 10px;}
+.dice-result { font-size: 2rem; font-weight: bold; text-align: center; color: var(--success); margin: 20px 0; min-height: 40px; }
 
-.stat-modal-tabs { display: flex; gap: 5px; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; overflow-x: auto; }
-.stat-modal-tab { padding: 8px 15px; border-radius: 8px; background: var(--btn-bg); color: var(--text-main); border: 1px solid var(--border-color); cursor: pointer; font-weight: bold; font-size: 0.9rem; white-space: nowrap; }
-.stat-modal-tab.active { background: var(--mana-color); color: white; border-color: var(--mana-color); }
-.stat-tab-content { display: none; }
-.stat-tab-content.active { display: block; }
-
-.color-picker {
-    position: absolute; top: 50px; right: 10px;
-    background: var(--card-bg); border: 1px solid var(--border-color);
-    padding: 10px; border-radius: 8px; display: none; z-index: 300;
-    grid-template-columns: repeat(4, 1fr); gap: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-}
+/* --- ЦВЕТА --- */
+.color-picker { position: absolute; top: 50px; right: 10px; background: var(--card-bg); border: 1px solid var(--border-color); padding: 10px; border-radius: 8px; display: none; z-index: 300; grid-template-columns: repeat(4, 1fr); gap: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
 .color-picker.active { display: grid; }
-.color-swatch {
-    width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
-    border: 2px solid transparent; transition: transform 0.2s;
-}
+.color-swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.2s; }
 .color-swatch:hover { transform: scale(1.2); }
 .color-swatch.active { border-color: white; box-shadow: 0 0 5px white; }
 
-#toast {
-    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,.9); color: white; padding: 12px 24px;
-    border-radius: 20px; opacity: 0; transition: opacity .3s;
-    pointer-events: none; z-index: 2000; text-align: center;
-    border: 1px solid var(--border-color); max-width: 90%;
-}
+/* --- ТОСТ --- */
+#toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.9); color: white; padding: 12px 24px; border-radius: 20px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 2000; text-align: center; border: 1px solid var(--border-color); max-width: 90%; }
 #toast.show { opacity: 1; }
-.icon { width: 20px; text-align: center; }
 .help-text { font-size: .75rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
 
-/* Вспомогательные классы */
-.hidden { display: none !important; }
+@media (max-width: 600px) {
+    .stat-header { flex-direction: row; }
+    .stat-inputs input { width: 50px; }
+    .modal { padding: 15px; }
+}
 </style>
 </head>
 <body>
@@ -423,6 +218,8 @@ button { font-family: inherit; }
     <div class="auth-box">
         <h2>D&D Менеджер</h2>
         
+        <div id="saved-accounts-list" class="saved-accounts"></div>
+
         <div class="auth-tabs">
             <div class="auth-tab active" onclick="switchAuthTab('login', this)">Вход</div>
             <div class="auth-tab" onclick="switchAuthTab('register', this)">Регистрация</div>
@@ -430,40 +227,25 @@ button { font-family: inherit; }
 
         <div id="auth-login" class="auth-form">
             <input type="email" id="login-email" placeholder="Email">
-            <input type="password" id="login-password" placeholder="Пароль">
-            <button class="btn-save" style="width: 100%; padding: 12px; border-radius: 8px; margin-top: 10px;" onclick="loginUser()">Войти</button>
+            <div class="input-wrapper">
+                <input type="password" id="login-password" placeholder="Пароль">
+                <span class="eye-icon" onclick="togglePasswordVisibility('login-password')">👁️</span>
+            </div>
+            <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 15px; cursor: pointer; font-size: 0.9rem; color: var(--text-muted); justify-content: center;">
+                <input type="checkbox" id="remember-me" style="width: auto; margin: 0;"> Запомнить меня
+            </label>
+            <button class="btn-save" style="width: 100%; padding: 12px; border-radius: 8px;" onclick="loginUser()">Войти</button>
         </div>
 
         <div id="auth-register" class="auth-form" style="display: none;">
             <input type="text" id="reg-name" placeholder="Ваше имя">
             <input type="email" id="reg-email" placeholder="Email">
-            <input type="password" id="reg-password" placeholder="Пароль">
+            <div class="input-wrapper">
+                <input type="password" id="reg-password" placeholder="Пароль">
+                <span class="eye-icon" onclick="togglePasswordVisibility('reg-password')">👁️</span>
+            </div>
             <button class="btn-save" style="width: 100%; padding: 12px; border-radius: 8px;" onclick="registerUser()">Зарегистрироваться</button>
         </div>
-    </div>
-</div>
-
-<!-- ЭКРАН ВЫБОРА РОЛИ -->
-<div class="auth-container" id="role-screen" style="display: none;">
-    <div class="auth-box">
-        <h2>Выберите роль</h2>
-        <p style="color: var(--text-muted); margin-bottom: 20px;">Кем вы хотите быть в этой группе?</p>
-        
-        <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.1rem; margin-bottom: 10px; border-radius: 8px;" onclick="selectRole('dm')">👑 Я Мастер</button>
-        <button class="btn-icon" style="width: 100%; padding: 15px; font-size: 1.1rem; border-radius: 8px; background: var(--success); color:white;" onclick="selectRole('player')">⚔️ Я Игрок</button>
-    </div>
-</div>
-
-<!-- ЭКРАН КОМНАТ -->
-<div class="auth-container" id="room-screen" style="display: none;">
-    <div class="auth-box">
-        <h2>Ваши комнаты</h2>
-        <div class="room-list" id="room-list"></div>
-        <div class="form-group">
-            <input type="text" id="new-room-name" placeholder="Название новой комнаты">
-            <button class="btn-save" style="width: 100%; padding: 12px; border-radius: 8px; margin-top: 10px;" onclick="createRoom()">➕ Создать комнату</button>
-        </div>
-        <button class="btn-cancel" style="width: 100%; padding: 10px; margin-top: 10px; border-radius: 8px;" onclick="logout()">Выйти из аккаунта</button>
     </div>
 </div>
 
@@ -495,32 +277,9 @@ button { font-family: inherit; }
 <div id="page-database" class="page-content active">
     <div class="search-container">
         <div class="search-bar">
-            <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()" onfocus="showQuickTags()">
-            <button class="btn-icon" id="sort-btn" onclick="toggleSort()" title="Сортировать по алфавиту">А-Я</button>
-            
-            <div class="filter-wrapper">
-                <button class="btn-icon" id="filter-btn" onclick="toggleLevelFilter(event)" title="Фильтр по уровням">Уровни ▾</button>
-                <div class="filter-dropdown" id="level-dropdown">
-                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; padding-left: 4px;">Выберите уровни:</div>
-                    <label><input type="checkbox" value="0" class="level-cb"> Заговоры (0)</label>
-                    <label><input type="checkbox" value="1" class="level-cb"> 1 уровень</label>
-                    <label><input type="checkbox" value="2" class="level-cb"> 2 уровень</label>
-                    <label><input type="checkbox" value="3" class="level-cb"> 3 уровень</label>
-                    <label><input type="checkbox" value="4" class="level-cb"> 4 уровень</label>
-                    <label><input type="checkbox" value="5" class="level-cb"> 5 уровень</label>
-                    <label><input type="checkbox" value="6" class="level-cb"> 6 уровень</label>
-                    <label><input type="checkbox" value="7" class="level-cb"> 7 уровень</label>
-                    <label><input type="checkbox" value="8" class="level-cb"> 8 уровень</label>
-                    <label><input type="checkbox" value="9" class="level-cb"> 9 уровень</label>
-                    <div class="filter-actions">
-                        <button class="btn-cancel" onclick="resetLevels(event)">Сброс</button>
-                    </div>
-                </div>
-            </div>
-
+            <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()">
             <button class="btn-icon btn-add-db" onclick="openSpellModal()" title="Новое заклинание">+</button>
         </div>
-        <div class="quick-tags" id="quick-tags-container"></div>
     </div>
     <div class="container" id="db-container"></div>
 </div>
@@ -532,7 +291,6 @@ button { font-family: inherit; }
             <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--mana-color);" onclick="openStatsModal()">📊 Данные</button>
             <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--warning); color:white;" onclick="openWeaponsModal()">⚔️ Оружие</button>
         </div>
-
         <div class="stat-row">
             <div class="stat-box">
                 <div class="stat-label"><span>❤️ ХП</span></div>
@@ -551,10 +309,9 @@ button { font-family: inherit; }
                 </div>
             </div>
         </div>
-
         <div class="settings-row">
-            <label>Макс. ХП: <input type="number" id="max-hp-input" value="100" min="1" max="9999" onchange="updateSettings()"></label>
-            <label>Макс. мана: <input type="number" id="max-mana-input" value="50" min="1" max="9999" onchange="updateSettings()"></label>
+            <label>Макс. ХП: <input type="number" id="max-hp-input" value="100" min="1" onchange="updateSettings()"></label>
+            <label>Макс. мана: <input type="number" id="max-mana-input" value="50" min="1" onchange="updateSettings()"></label>
             <label>Кор. отдых:
                 <select id="short-rest-input" onchange="updateSettings()">
                     <option value="20">20%</option>
@@ -562,26 +319,10 @@ button { font-family: inherit; }
                 </select>
             </label>
         </div>
-
         <div class="wallet">
-            <div class="coin-box coin-gold">
-                <span class="coin-icon"></span>
-                <button class="coin-btn" onclick="changeMoney('gold', -1)">-</button>
-                <span id="money-gold">0</span>
-                <button class="coin-btn" onclick="changeMoney('gold', 1)">+</button>
-            </div>
-            <div class="coin-box coin-silver">
-                <span class="coin-icon"></span>
-                <button class="coin-btn" onclick="changeMoney('silver', -1)">-</button>
-                <span id="money-silver">0</span>
-                <button class="coin-btn" onclick="changeMoney('silver', 1)">+</button>
-            </div>
-            <div class="coin-box coin-copper">
-                <span class="coin-icon"></span>
-                <button class="coin-btn" onclick="changeMoney('copper', -1)">-</button>
-                <span id="money-copper">0</span>
-                <button class="coin-btn" onclick="changeMoney('copper', 1)">+</button>
-            </div>
+            <div class="coin-box coin-gold"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('gold', -1)">-</button><span id="money-gold">0</span><button class="coin-btn" onclick="changeMoney('gold', 1)">+</button></div>
+            <div class="coin-box coin-silver"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('silver', -1)">-</button><span id="money-silver">0</span><button class="coin-btn" onclick="changeMoney('silver', 1)">+</button></div>
+            <div class="coin-box coin-copper"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('copper', -1)">-</button><span id="money-copper">0</span><button class="coin-btn" onclick="changeMoney('copper', 1)">+</button></div>
         </div>
     </div>
     <div class="tabs-container" id="tabs-container"></div>
@@ -595,126 +336,77 @@ button { font-family: inherit; }
 
 <!-- ГРУППА -->
 <div id="page-team" class="page-content">
-    <div class="header" id="dm-team-header" style="padding: 15px; text-align: center; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); margin-bottom: 15px;">
+    <div class="header" style="padding: 15px; text-align: center;">
         <h2 style="margin: 0 0 10px 0; font-size: 1.2rem;">Управление группой</h2>
         <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
             <button class="btn-save" style="padding: 12px 20px; font-size: 1rem; max-width: 200px; border-radius: 8px;" onclick="teamShortRest()">⛺ Короткий отдых</button>
             <button class="btn-save" style="padding: 12px 20px; font-size: 1rem; max-width: 200px; border-radius: 8px; background: var(--success);" onclick="teamLongRest()">🌙 Длинный отдых</button>
         </div>
-        <p class="help-text" style="margin-top: 10px;">Кнопки восстанавливают ХП и Ману всем членам группы сразу.</p>
     </div>
     <div class="team-grid" id="team-container"></div>
 </div>
 
 <button class="dice-fab" onclick="openModal('modal-dice')" title="Бросить кубики">🎲</button>
 
-<!-- Модалка НАСТРОЕК ПЕРСОНАЖА -->
+<!-- МОДАЛКИ -->
 <div class="modal-overlay" id="modal-char-settings">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
         <h2>Управление персонажем</h2>
         <div style="display:flex; flex-direction:column; gap:10px;">
-            <button class="btn-save" id="btn-create-char" onclick="createCharacter()">➕ Создать нового персонажа</button>
+            <button class="btn-save" onclick="createCharacter()">➕ Создать нового персонажа</button>
             <button class="btn-cancel" onclick="renameCharacter()">✏️ Переименовать текущего</button>
             <button class="btn-cancel" style="color:var(--danger); border-color:var(--danger);" onclick="deleteCharacter()">🗑️ Удалить текущего</button>
         </div>
     </div>
 </div>
 
-<!-- Модалка НАСТРОЕК КОМНАТЫ -->
 <div class="modal-overlay" id="modal-room-settings">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-room-settings')">✕</button>
         <h2>Настройки комнаты</h2>
-        <div style="display:flex; flex-direction:column; gap:10px;">
-            <p>Текущая комната: <b id="current-room-display"></b></p>
-            <button class="btn-cancel" onclick="switchToRoomScreen()">🔄 Сменить комнату</button>
-        </div>
+        <p>Текущая комната: <b id="current-room-display"></b></p>
+        <button class="btn-cancel" style="width:100%; padding:10px; margin-top:10px;" onclick="logout()">Выйти из аккаунта</button>
     </div>
 </div>
 
-<!-- Модалка ХАРАКТЕРИСТИК -->
 <div class="modal-overlay" id="modal-stats">
     <div class="modal" style="max-width: 800px;">
         <button class="close-modal" onclick="closeModal('modal-stats')">✕</button>
         <h2>Данные персонажа</h2>
-        
-        <div class="stat-modal-tabs">
+        <div class="stat-modal-tabs" style="display:flex; gap:5px; margin-bottom:15px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
             <div class="stat-modal-tab active" onclick="switchStatTab('tab-stats', this)">📊 Характеристики</div>
-            <div class="stat-modal-tab" onclick="switchStatTab('tab-proficiencies', this)">📜 Владения</div>
-            <div class="stat-modal-tab" onclick="switchStatTab('tab-features', this)">✨ Способности</div>
-            <div class="stat-modal-tab" onclick="switchStatTab('tab-class-features', this)">🎭 Особенности класса</div>
         </div>
-
         <div id="tab-stats" class="stat-tab-content active">
             <p class="help-text" style="margin-bottom:15px;">Клик по кружочку меняет владение: Пусто (0) -> Закрашено (+2) -> Ободок (+4).</p>
             <div class="stats-grid" id="stats-container"></div>
         </div>
-
-        <div id="tab-proficiencies" class="stat-tab-content">
-            <div class="form-group">
-                <label>Владения (языки, инструменты, доспехи, оружие)</label>
-                <textarea id="proficiencies-text" style="min-height: 300px; font-size: 1rem;" placeholder="Например:&#10;- Языки: Общий, Эльфийский&#10;- Инструменты: Воровские инструменты&#10;- Доспехи: Легкие, Средние"></textarea>
-            </div>
-        </div>
-
-        <div id="tab-features" class="stat-tab-content">
-            <div class="form-group">
-                <label>Способности и черты (расовые, черты)</label>
-                <textarea id="features-text" style="min-height: 300px; font-size: 1rem;" placeholder="Например:&#10;Тёмное зрение (60 футов)&#10;Сопротивление урону огнём&#10;Дополнительная атака"></textarea>
-            </div>
-        </div>
-
-        <div id="tab-class-features" class="stat-tab-content">
-            <div class="form-group">
-                <label>Особенности класса (ярость, превосходства, источники магии и т.д.)</label>
-                <textarea id="class-features-text" style="min-height: 300px; font-size: 1rem;" placeholder="Например:&#10;Ярость (2 раза в день)&#10;Боевые превосходства (4 кубика d8)&#10;Источник магии: Бард"></textarea>
-            </div>
-        </div>
-
-        <div class="modal-buttons" style="position: sticky; bottom: -20px; background: var(--panel-bg); padding: 10px 0; margin-top: 20px; border-top: 1px solid var(--border-color);">
+        <div class="modal-buttons" style="margin-top:20px;">
             <button class="btn-save" onclick="saveStats()">Сохранить изменения</button>
         </div>
     </div>
 </div>
 
-<!-- Модалка ОРУЖИЯ -->
 <div class="modal-overlay" id="modal-weapons">
     <div class="modal" style="max-width: 650px;">
         <button class="close-modal" onclick="closeModal('modal-weapons')">✕</button>
         <h2>Оружие</h2>
-        
-        <table class="weapon-table" id="weapon-table">
-            <thead>
-                <tr>
-                    <th>Название</th>
-                    <th style="width:70px;">Бонус</th>
-                    <th style="width:120px;">Урон</th>
-                    <th style="width:120px;">Действия</th>
-                    <th style="width:40px;"></th>
-                </tr>
-            </thead>
+        <table class="weapon-table" style="width:100%; border-collapse:collapse; margin-bottom:15px; font-size:0.9rem;">
+            <thead><tr><th>Название</th><th>Бонус</th><th>Урон</th><th>Действия</th><th></th></tr></thead>
             <tbody id="weapon-list"></tbody>
         </table>
-        
-        <div class="weapon-actions">
-            <button class="btn-cancel" onclick="addWeapon()">+ Добавить оружие</button>
+        <div class="weapon-actions" style="display:flex; gap:10px; justify-content:flex-end;">
+            <button class="btn-cancel" onclick="addWeapon()">+ Добавить</button>
             <button class="btn-save" onclick="saveWeapons()">Сохранить</button>
         </div>
-        <p class="help-text" style="margin-top:10px;">Кнопка «Атака» бросает d20 + ваш бонус. Кнопка «Урон» бросает указанный кубик.</p>
     </div>
 </div>
 
-<!-- Модалка КУБИКОВ -->
 <div class="modal-overlay" id="modal-dice">
     <div class="modal" style="max-width: 400px;">
         <button class="close-modal" onclick="closeModal('modal-dice')">✕</button>
         <h2>Бросок кубиков</h2>
-        
-        <div class="dice-queue" id="dice-queue">
-            <div class="dice-empty">Выберите кубики ниже</div>
-        </div>
-
+        <div class="dice-queue" id="dice-queue"><div class="dice-empty">Выберите кубики ниже</div></div>
         <div class="dice-grid">
             <button class="dice-btn" onclick="addDie(4)">d4</button>
             <button class="dice-btn" onclick="addDie(6)">d6</button>
@@ -723,111 +415,32 @@ button { font-family: inherit; }
             <button class="dice-btn" onclick="addDie(12)">d12</button>
             <button class="dice-btn" onclick="addDie(20)">d20</button>
             <button class="dice-btn" onclick="addDie(100)">d100</button>
-            <button class="dice-btn" onclick="clearDice()" style="color: var(--danger); border-color: var(--danger);">Очистить</button>
+            <button class="dice-btn" onclick="clearDice()" style="color: var(--danger); border-color: var(--danger); grid-column: span 2;">Очистить</button>
         </div>
-
         <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.2rem; border-radius: 8px;" onclick="rollDice()">Кинуть!</button>
-        
         <div class="dice-result" id="dice-result"></div>
     </div>
 </div>
 
-<!-- Модалка ПРОСМОТРА заклинания -->
-<div class="modal-overlay" id="modal-view-spell">
-    <div class="modal">
-        <button class="close-modal" onclick="closeModal('modal-view-spell')">✕</button>
-        <h2 id="view-name">Название</h2>
-        <div class="card-subtitle" id="view-subtitle" style="margin-bottom:15px; font-size:1rem;"></div>
-        
-        <div class="info-block" id="view-info-block"></div>
-        <div class="spell-view-desc" id="view-desc"></div>
-        <div class="tags-container" id="view-tags"></div>
-        <button class="btn-add-to-list" id="view-add-btn" onclick="addFromViewModal()" style="margin-bottom:10px;"></button>
-        <button class="btn-cancel" style="width:100%; padding:12px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;" onclick="closeModal('modal-view-spell')">Закрыть</button>
-    </div>
-</div>
-
-<!-- Модалка РЕДАКТИРОВАНИЯ -->
 <div class="modal-overlay" id="modal-add-spell">
     <div class="modal">
         <h2 id="modal-title">Новое заклинание</h2>
         <input type="hidden" id="edit-spell-id" value="">
-
-        <div class="form-group">
-            <label>📝 Вставить текст заклинания</label>
-            <textarea id="paste-text-input" placeholder="4. Мелкие фокусы..." style="min-height:110px; font-size:.85rem;"></textarea>
-            <div style="display:flex; gap:8px; margin-top:8px;">
-                <button type="button" class="btn-save" style="flex:1; padding:8px;" onclick="parsePastedText()">📋 Заполнить поля</button>
-                <button type="button" class="btn-cancel" style="flex:0 0 auto; padding:8px 14px;" onclick="clearPasteText()" title="Очистить">✕</button>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label>📸 Распознать скриншот</label>
-            <div class="ocr-zone" id="ocr-zone" onclick="document.getElementById('ocr-file').click()">
-                <div>Нажмите, чтобы загрузить скриншот</div>
-                <div class="ocr-progress" id="ocr-progress">
-                    <span id="ocr-status">Обработка...</span>
-                    <div class="ocr-progress-bar"><div class="ocr-progress-fill" id="ocr-progress-fill"></div></div>
-                </div>
-                <img id="ocr-preview" style="display:none;" alt="">
-            </div>
-            <input type="file" id="ocr-file" accept="image/*" style="display:none;">
-        </div>
-
-        <div class="form-group">
-            <label>Название *</label>
-            <input type="text" id="add-name" placeholder="Огненный снаряд">
-        </div>
-        <div class="form-group">
-            <label>Английское название</label>
-            <input type="text" id="add-eng" placeholder="Fire Bolt">
+        <div class="form-group"><label>Название *</label><input type="text" id="add-name" placeholder="Огненный снаряд"></div>
+        <div class="form-row">
+            <div class="form-group"><label>Уровень (0–9)</label><input type="number" id="add-level" value="0" min="0" max="9"></div>
+            <div class="form-group"><label>Время</label><input type="text" id="add-time" placeholder="1 действие"></div>
         </div>
         <div class="form-row">
-            <div class="form-group">
-                <label>Уровень (0–9)</label>
-                <input type="number" id="add-level" value="0" min="0" max="9">
-            </div>
-            <div class="form-group">
-                <label>Время</label>
-                <input type="text" id="add-time" placeholder="1 действие">
-            </div>
+            <div class="form-group"><label>Дистанция</label><input type="text" id="add-range" placeholder="120 футов"></div>
+            <div class="form-group"><label>Длительность</label><input type="text" id="add-duration" placeholder="Мгновенная"></div>
         </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label>Дистанция</label>
-                <input type="text" id="add-range" placeholder="120 футов">
-            </div>
-            <div class="form-group">
-                <label>Длительность</label>
-                <input type="text" id="add-duration" placeholder="Мгновенная">
-            </div>
-        </div>
-        <div class="form-group">
-            <label>Компоненты</label>
-            <input type="text" id="add-components" placeholder="Вербальный, Соматический">
-        </div>
-        <div class="form-group">
-            <label>Теги (через пробел)</label>
-            <input type="text" id="add-tags" placeholder="#урон #огонь">
-        </div>
-        <div class="form-group">
-            <label>Описание *</label>
-            <textarea id="add-desc" placeholder="Вы бросаете комок огня..."></textarea>
-        </div>
+        <div class="form-group"><label>Компоненты</label><input type="text" id="add-components" placeholder="Вербальный, Соматический"></div>
+        <div class="form-group"><label>Теги (через пробел)</label><input type="text" id="add-tags" placeholder="#урон #огонь"></div>
+        <div class="form-group"><label>Описание *</label><textarea id="add-desc" placeholder="Вы бросаете комок огня..."></textarea></div>
         <div class="modal-buttons">
             <button class="btn-cancel" onclick="closeModal('modal-add-spell')">Отмена</button>
             <button class="btn-save" onclick="saveNewSpell()">Сохранить</button>
-        </div>
-    </div>
-</div>
-
-<div class="modal-overlay" id="modal-choose-folder">
-    <div class="modal">
-        <h2>В какой список добавить?</h2>
-        <div id="folder-choose-list" style="display:flex; flex-direction:column; gap:10px; margin-bottom:15px;"></div>
-        <div class="modal-buttons">
-            <button class="btn-cancel" onclick="closeModal('modal-choose-folder')">Отмена</button>
         </div>
     </div>
 </div>
@@ -850,40 +463,15 @@ button { font-family: inherit; }
 <script>
 'use strict';
 
-// --- НАСТРОЙКИ API (MungilBase) ---
 const API_BASE = '/api/v1';
-let currentUser = null;
-let currentRoom = 'default'; 
-let myRole = 'dm'; 
-let userRooms = [{ name: 'default' }]; 
-
-// --- Утилита для запросов к серверу ---
-async function apiRequest(path, method = 'GET', body = null) {
-    const headers = { 'Content-Type': 'application/json' };
-    const token = localStorage.getItem('auth_token');
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch(`${API_BASE}${path}`, {
-        method, headers, body: body ? JSON.stringify(body) : null
-    });
-    
-    if (!res.ok) {
-        if (res.status === 401) { logout(); }
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Ошибка сервера');
-    }
-    return res.json();
-}
-
-// --- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ---
 const MANA_COSTS = { 0: 2, 1: 10, 2: 25, 3: 30, 4: 50, 5: 100, 6: 150, 7: 200, 8: 250, 9: 350 };
 const STORAGE_KEYS = { activeChar: 'dnd_active_char_v10', theme: 'dnd_theme', accentColor: 'dnd_accent_color' };
 
+let currentUser = null;
+let currentRoom = 'default'; 
 let characters = [];
 let activeCharId = null;
 let spellDatabase = [];
-let sortByAlphabet = false; 
-let selectedLevels = [];    
 let characterSpells = {};
 let maxMana = 50;
 let currentMana = 0;
@@ -898,8 +486,7 @@ let featuresText = '';
 let classFeaturesText = '';
 let weapons = []; 
 let shortRestPercent = 30;
-let pendingSpellId = null;
-let currentViewSpellId = null;
+let currentFolder = "Все";
 let diceQueue = []; 
 let currentColor = 'blue';
 
@@ -923,54 +510,106 @@ const COLOR_THEMES = {
     cyan:   { darkBg: '#1a2e2e', darkPanel: '#163e3e', darkCard: '#0f6060', lightBg: '#e0f7fa', lightPanel: '#ffffff', accent: '#00bcd4' }
 };
 
-// --- ФУНКЦИИ АВТОРИЗАЦИИ ---
+// --- API ---
+async function apiRequest(path, method = 'GET', body = null) {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('auth_token');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}${path}`, { method, headers, body: body ? JSON.stringify(body) : null });
+    if (!res.ok) {
+        if (res.status === 401) { logout(); }
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `Ошибка сервера: ${res.status}`);
+    }
+    return res.json();
+}
+
+// --- Авторизация ---
+function getSavedAccounts() {
+    return JSON.parse(localStorage.getItem('dnd_saved_accounts') || '[]');
+}
+
+function saveAccount(email, token, userId, room) {
+    let accounts = getSavedAccounts();
+    accounts = accounts.filter(a => a.email !== email);
+    accounts.push({ email, token, userId, room });
+    localStorage.setItem('dnd_saved_accounts', JSON.stringify(accounts));
+    renderSavedAccounts();
+}
+
+function renderSavedAccounts() {
+    const list = document.getElementById('saved-accounts-list');
+    const accounts = getSavedAccounts();
+    if (accounts.length === 0) { list.innerHTML = ''; return; }
+    list.innerHTML = '<div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">Быстрый вход:</div>';
+    accounts.forEach(acc => {
+        const btn = document.createElement('div');
+        btn.className = 'saved-acc-item';
+        btn.innerHTML = `<span>👤 ${acc.email}</span><span style="font-size: 0.8rem; color: var(--mana-color);">Войти ➔</span>`;
+        btn.onclick = () => quickLogin(acc);
+        list.appendChild(btn);
+    });
+}
+
+async function quickLogin(acc) {
+    localStorage.setItem('auth_token', acc.token);
+    localStorage.setItem('user_id', acc.userId);
+    localStorage.setItem('user_room', acc.room);
+    currentUser = { id: acc.userId };
+    document.getElementById('auth-screen').style.display = 'none';
+    startApp();
+}
+
+function togglePasswordVisibility(id) {
+    const input = document.getElementById(id);
+    input.type = input.type === 'password' ? 'text' : 'password';
+}
+
 async function registerUser() {
     const name = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
-    
     if (!name || !email || !password) { showToast('Заполните все поля', '#f39c12'); return; }
-    
     try {
         await apiRequest('/auth/register', 'POST', { email, password });
         const data = await apiRequest('/auth/login', 'POST', { email, password });
-        localStorage.setItem('auth_token', data.tokens.accessToken);
-        localStorage.setItem('user_id', data.user.id);
-        // Создаем уникальную комнату для этого пользователя
-        localStorage.setItem('user_room', 'room_' + data.user.id); 
+        const token = data.tokens.accessToken;
+        const userId = data.user.id;
+        const room = 'room_' + userId;
+        localStorage.setItem('auth_token', token);
+        localStorage.setItem('user_id', userId);
+        localStorage.setItem('user_room', room);
         currentUser = data.user;
-
-        await apiRequest('/characters', 'POST', {
-            name: name,
-            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'] }
-        });
-
+        saveAccount(email, token, userId, room);
         showToast('Регистрация успешна!', '#4caf50');
         document.getElementById('auth-screen').style.display = 'none';
-        document.getElementById('room-screen').style.display = 'flex';
-        loadRooms();
+        startApp();
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 async function loginUser() {
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
-    
+    const remember = document.getElementById('remember-me').checked;
     try {
         const data = await apiRequest('/auth/login', 'POST', { email, password });
-        localStorage.setItem('auth_token', data.tokens.accessToken);
-        localStorage.setItem('user_id', data.user.id);
+        const token = data.tokens.accessToken;
+        const userId = data.user.id;
+        const room = 'room_' + userId;
+        localStorage.setItem('auth_token', token);
+        localStorage.setItem('user_id', userId);
+        localStorage.setItem('user_room', room);
         currentUser = data.user;
-        
+        if (remember) saveAccount(email, token, userId, room);
         document.getElementById('auth-screen').style.display = 'none';
-        document.getElementById('room-screen').style.display = 'flex';
-        loadRooms();
+        startApp();
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 function logout() {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('user_id');
+    localStorage.removeItem('user_room');
     window.location.reload();
 }
 
@@ -981,51 +620,13 @@ function switchAuthTab(tab, btn) {
     document.getElementById('auth-register').style.display = tab === 'register' ? 'block' : 'none';
 }
 
-async function loadRooms() {
-    if (!currentUser) return;
-    userRooms = [{ name: 'default' }];
-    renderRoomList();
-}
-
-function renderRoomList() {
-    const list = document.getElementById('room-list');
-    list.innerHTML = '';
-    userRooms.forEach(room => {
-        const div = document.createElement('div');
-        div.className = 'room-item';
-        div.innerHTML = `
-            <div>
-                <div class="room-name">${room.name}</div>
-                <div class="room-role">Основная комната</div>
-            </div>
-            <button class="btn-save" style="width:auto; padding:6px 12px;" onclick="enterRoom('${room.name}')">Войти</button>
-        `;
-        list.appendChild(div);
-    });
-}
-
-async function createRoom() { showToast('Используется одна комната по умолчанию', '#f39c12'); }
-
-async function enterRoom(name) {
-    currentRoom = name;
-    myRole = 'dm';
-    document.getElementById('room-screen').style.display = 'none';
-    startApp();
-}
-
-function selectRole(role) { myRole = role; startApp(); }
-
+// --- Запуск ---
 async function startApp() {
     document.getElementById('auth-screen').style.display = 'none';
-    document.getElementById('role-screen').style.display = 'none';
-    document.getElementById('room-screen').style.display = 'none';
     document.getElementById('main-app-bar').style.display = 'flex';
     document.getElementById('main-app-tabs').style.display = 'flex';
     document.querySelectorAll('.page-content').forEach(c => c.style.display = 'block');
-    
-    document.getElementById('role-indicator').textContent = myRole === 'dm' ? '👑' : '⚔️';
-    document.getElementById('current-room-display').textContent = currentRoom;
-    
+    document.getElementById('current-room-display').textContent = localStorage.getItem('user_room') || 'default';
     await loadCloudData();
     updateProfileSelect();
     filterDatabase();
@@ -1033,98 +634,30 @@ async function startApp() {
     renderPlayerCards();
     renderTeam();
     updateUI();
+    loadThemeSettings();
 }
 
-// --- ЗАГРУЗКА И СОХРАНЕНИЕ ---
 async function loadCloudData() {
     try {
-        const charsData = await apiRequest('/characters');
+        const room = localStorage.getItem('user_room') || 'default';
+        const charsData = await apiRequest(`/characters?room_id=${room}`);
         characters = charsData.map(c => ({ ...c.data, id: c.id, name: c.name }));
-        
         if (characters.length === 0) {
-    const created = await apiRequest('/characters', 'POST', { 
-        name: 'Мой Герой', 
-        owner_id: localStorage.getItem('user_id'),
-        room_id: localStorage.getItem('user_room') || 'default', // <--- Берем уникальную комнату
-        data: { 
-            maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, 
-            money: { gold: 0, silver: 0, copper: 0 }, 
-            stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, 
-            skills: {}, savingThrows: {}, 
-            proficiencies: '', features: '', classFeatures: '', 
-            weapons: [], shortRest: 30, folders: ['Все'] 
+            await createCharacter(true);
+        } else {
+            const savedActive = localStorage.getItem(STORAGE_KEYS.activeChar);
+            activeCharId = characters.find(c => c.id === savedActive) ? savedActive : characters[0].id;
+            loadCharacterSettings();
         }
-    });
-    characters = [{ ...created.data, id: created.id, name: created.name }];
-}
-        
-        const savedActive = localStorage.getItem(STORAGE_KEYS.activeChar);
-        activeCharId = characters.find(c => c.id === savedActive) ? savedActive : characters[0].id;
-
-        const myRoom = localStorage.getItem('user_room') || 'default';
-        // Запрашиваем только заклинания из нашей комнаты
-        const spellsData = await apiRequest(`/spells?room_id=${myRoom}`); 
+        const spellsData = await apiRequest(`/spells?room_id=${room}`);
         spellDatabase = spellsData.map(s => ({ ...s.data, id: s.id, name: s.name }));
-        
-        characterSpells = {};
-        characters.forEach(c => characterSpells[c.id] = []);
     } catch (e) { 
         console.error('Ошибка загрузки:', e); 
         showToast('Ошибка загрузки данных', '#f44336');
     }
 }
 
-async function saveToCloud() {
-    for (const c of characters) {
-        try {
-            await apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c });
-        } catch(e) { console.error('Ошибка сохранения персонажа', e); }
-    }
-}
-
-function saveAll() { saveToCloud(); }
-
-// --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
-function escapeHtml(str) { return str ? String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;') : ''; }
-function uid() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
-function showToast(msg, color = '#333') {
-    const toast = document.getElementById('toast');
-    toast.textContent = msg; toast.style.backgroundColor = color;
-    toast.classList.add('show');
-    clearTimeout(toast._timer);
-    toast._timer = setTimeout(() => toast.classList.remove('show'), 2500);
-}
-function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-function openModal(id) { document.getElementById(id).classList.add('active'); }
-function getModifier(val) { return Math.floor((val - 10) / 2); }
-
-function applyThemeColor(colorKey) {
-    const theme = COLOR_THEMES[colorKey];
-    if (!theme) return;
-    currentColor = colorKey;
-    const isLight = document.body.classList.contains('light-theme');
-    const root = document.documentElement;
-    root.style.setProperty('--mana-color', theme.accent);
-    if (isLight) {
-        root.style.setProperty('--bg-color', theme.lightBg); root.style.setProperty('--panel-bg', theme.lightPanel); root.style.setProperty('--card-bg', theme.lightPanel);
-        root.style.setProperty('--text-main', '#333'); root.style.setProperty('--text-muted', '#666'); root.style.setProperty('--border-color', '#ccc');
-        root.style.setProperty('--btn-bg', '#e0e0e0'); root.style.setProperty('--tag-bg', theme.lightBg); root.style.setProperty('--tag-color', theme.accent);
-    } else {
-        root.style.setProperty('--bg-color', theme.darkBg); root.style.setProperty('--panel-bg', theme.darkPanel); root.style.setProperty('--card-bg', theme.darkCard);
-        root.style.setProperty('--text-main', '#e0e0e0'); root.style.setProperty('--text-muted', '#a0a0a0'); root.style.setProperty('--border-color', '#2a2a4a');
-        root.style.setProperty('--btn-bg', '#2a2a4a'); root.style.setProperty('--tag-bg', '#2a2a4a'); root.style.setProperty('--tag-color', theme.accent);
-    }
-    document.querySelectorAll('.color-swatch').forEach(sw => sw.classList.toggle('active', sw.dataset.color === colorKey));
-    localStorage.setItem(STORAGE_KEYS.accentColor, colorKey);
-}
-
-function toggleColorPicker(e) { e.stopPropagation(); document.getElementById('color-picker').classList.toggle('active'); }
-document.addEventListener('click', (e) => {
-    const picker = document.getElementById('color-picker');
-    const btn = document.querySelector('button[onclick="toggleColorPicker(event)"]');
-    if (picker && !picker.contains(e.target) && e.target !== btn) picker.classList.remove('active');
-});
-
+// --- Персонажи ---
 function updateProfileSelect() {
     const select = document.getElementById('char-select');
     select.innerHTML = '';
@@ -1136,12 +669,52 @@ function updateProfileSelect() {
     });
 }
 
+async function createCharacter(silent = false) {
+    const name = silent ? 'Мой Герой' : prompt('Имя нового персонажа:');
+    if (!name || !name.trim()) return;
+    try {
+        const room = localStorage.getItem('user_room') || 'default';
+        const created = await apiRequest('/characters', 'POST', {
+            name: name.trim(),
+            owner_id: localStorage.getItem('user_id'),
+            room_id: room,
+            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'] }
+        });
+        characters.push({ ...created.data, id: created.id, name: created.name });
+        activeCharId = created.id;
+        localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
+        saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
+        if (!silent) { showToast('Персонаж создан!', '#4caf50'); closeModal('modal-char-settings'); }
+    } catch (e) { if(!silent) showToast(e.message, '#f44336'); }
+}
+
 function switchCharacter(e) {
     saveCharacterSettings(); 
     activeCharId = e.target.value;
-    loadCharacterSettings(); updateProfileSelect(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
     localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
+    loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
     showToast(`Персонаж: ${characters.find(x=>x.id===activeCharId).name}`, 'var(--mana-color)');
+}
+
+function renameCharacter() {
+    const c = characters.find(x => x.id === activeCharId);
+    const name = prompt('Новое имя:', c.name);
+    if (!name || !name.trim()) return;
+    c.name = name.trim();
+    saveCharacterSettings(); updateProfileSelect(); renderTeam();
+    closeModal('modal-char-settings');
+}
+
+function deleteCharacter() {
+    if (characters.length <= 1) { showToast('Нельзя удалить последнего', '#f44336'); return; }
+    const c = characters.find(x => x.id === activeCharId);
+    if (!confirm(`Удалить "${c.name}"?`)) return;
+    apiRequest(`/characters/${c.id}`, 'DELETE').catch(()=>{});
+    characters = characters.filter(x => x.id !== activeCharId);
+    activeCharId = characters[0].id; 
+    localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
+    saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
+    closeModal('modal-char-settings');
 }
 
 function saveCharacterSettings() {
@@ -1150,9 +723,8 @@ function saveCharacterSettings() {
     c.maxMana = maxMana; c.currentMana = currentMana; c.shortRest = shortRestPercent;
     c.maxHp = maxHp; c.currentHp = currentHp; c.money = { ...money };
     c.stats = { ...stats }; c.skills = { ...skills }; c.savingThrows = { ...savingThrows };
-    c.proficiencies = proficienciesText; c.features = featuresText; c.classFeatures = classFeaturesText;
     c.weapons = JSON.parse(JSON.stringify(weapons));
-    saveAll();
+    apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(e => console.error("Save error", e));
 }
 
 function loadCharacterSettings() {
@@ -1161,172 +733,94 @@ function loadCharacterSettings() {
     maxMana = Math.max(1, parseInt(c.maxMana) || 50); currentMana = c.currentMana !== undefined ? Math.min(maxMana, Math.max(0, parseInt(c.currentMana) || 0)) : maxMana;
     maxHp = Math.max(1, parseInt(c.maxHp) || 100); currentHp = c.currentHp !== undefined ? Math.min(maxHp, Math.max(0, parseInt(c.currentHp) || 0)) : maxHp;
     money = c.money || { gold: 0, silver: 0, copper: 0 }; stats = c.stats || { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
-    skills = c.skills || {}; savingThrows = c.savingThrows || {}; proficienciesText = c.proficiencies || ''; featuresText = c.features || ''; classFeaturesText = c.classFeatures || '';
+    skills = c.skills || {}; savingThrows = c.savingThrows || {};
     Object.values(SKILLS_LIST).flat().forEach(s => { if(skills[s.id] === undefined) skills[s.id] = 0; });
     Object.keys(STAT_NAMES).forEach(k => { if(savingThrows[k] === undefined) savingThrows[k] = 0; });
     weapons = c.weapons ? JSON.parse(JSON.stringify(c.weapons)) : [];
     shortRestPercent = parseInt(c.shortRest) || 30;
     document.getElementById('max-hp-input').value = maxHp; document.getElementById('max-mana-input').value = maxMana; document.getElementById('short-rest-input').value = shortRestPercent;
+    updateUI();
 }
 
-async function createCharacter() {
-    const name = prompt('Имя нового персонажа:');
-    if (!name || !name.trim()) return;
-    try {
-        const created = await apiRequest('/characters', 'POST', {
-            name: name.trim(),
-            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'] }
-        });
-        characters.push({ ...created.data, id: created.id, name: created.name });
-        activeCharId = created.id;
-        saveAll(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
-        showToast('Персонаж создан!', '#4caf50'); closeModal('modal-char-settings');
-    } catch (e) { showToast(e.message, '#f44336'); }
+// --- UI Персонажа ---
+function updateUI() {
+    document.getElementById('current-mana').textContent = currentMana;
+    document.getElementById('max-mana-display').textContent = maxMana;
+    document.getElementById('current-hp').textContent = currentHp;
+    document.getElementById('max-hp-display').textContent = maxHp;
+    document.getElementById('mana-bar').style.width = Math.min(100, Math.max(0, (currentMana / maxMana) * 100)) + '%';
+    document.getElementById('hp-bar').style.width = Math.min(100, Math.max(0, (currentHp / maxHp) * 100)) + '%';
+    document.getElementById('money-gold').textContent = money.gold || 0;
+    document.getElementById('money-silver').textContent = money.silver || 0;
+    document.getElementById('money-copper').textContent = money.copper || 0;
 }
 
-function deleteCharacter() {
-    if (characters.length <= 1) { showToast('Нельзя удалить последнего', '#f44336'); return; }
-    const c = characters.find(x => x.id === activeCharId);
-    if (!confirm(`Удалить "${c.name}"?`)) return;
-    characters = characters.filter(x => x.id !== activeCharId); delete characterSpells[activeCharId];
-    activeCharId = characters[0].id; saveAll(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
-    showToast('Удалён', '#f39c12'); closeModal('modal-char-settings');
+function changeHp(amount) {
+    currentHp = Math.min(maxHp, Math.max(0, currentHp + amount));
+    saveCharacterSettings(); updateUI();
+}
+function changeMoney(type, amount) {
+    money[type] = Math.max(0, (money[type] || 0) + amount);
+    saveCharacterSettings(); updateUI();
+}
+function updateSettings() {
+    maxHp = parseInt(document.getElementById('max-hp-input').value) || 100;
+    maxMana = parseInt(document.getElementById('max-mana-input').value) || 50;
+    shortRestPercent = parseInt(document.getElementById('short-rest-input').value) || 30;
+    if (currentHp > maxHp) currentHp = maxHp;
+    if (currentMana > maxMana) currentMana = maxMana;
+    saveCharacterSettings(); updateUI();
 }
 
-function renameCharacter() {
-    const c = characters.find(x => x.id === activeCharId);
-    const name = prompt('Новое имя:', c.name);
-    if (!name || !name.trim()) return;
-    c.name = name.trim();
-    saveAll(); updateProfileSelect(); renderTeam();
-    showToast('Имя изменено', '#4caf50'); closeModal('modal-char-settings');
+function shortRest() {
+    currentMana = Math.min(maxMana, currentMana + Math.floor(maxMana * (shortRestPercent / 100)));
+    currentHp = Math.min(maxHp, currentHp + Math.floor(maxHp * (shortRestPercent / 100)));
+    saveCharacterSettings(); updateUI(); showToast('⛺ Отдых', '#f39c12');
+}
+function longRest() {
+    currentMana = maxMana; currentHp = maxHp;
+    saveCharacterSettings(); updateUI(); showToast('🌙 Полный отдых', '#27ae60');
+}
+function openPotionModal() { openModal('modal-potion'); }
+function drinkPotion(roll) {
+    currentMana = Math.min(maxMana, currentMana + roll * 2);
+    saveCharacterSettings(); updateUI(); closeModal('modal-potion');
 }
 
-function renderTeam() {
-    const container = document.getElementById('team-container');
-    container.innerHTML = '';
-    characters.forEach(c => {
-        const isActive = c.id === activeCharId;
-        const hpPercent = Math.min(100, Math.max(0, ((c.currentHp||0) / (c.maxHp||1)) * 100));
-        const manaPercent = Math.min(100, Math.max(0, ((c.currentMana||0) / (c.maxMana||1)) * 100));
-        const card = document.createElement('div');
-        card.className = `team-card ${isActive ? 'active-char' : ''}`;
-        if (myRole === 'dm' || c.owner === currentUser.id) {
-            card.onclick = () => {
-                if (!isActive) {
-                    document.getElementById('char-select').value = c.id;
-                    switchCharacter({ target: { value: c.id } });
-                    document.querySelector('.main-tab[data-tab="player"]').click();
-                }
-            };
-        } else { card.style.cursor = 'default'; }
-        card.innerHTML = `
-            <div class="team-name">${escapeHtml(c.name)} ${isActive ? '<span class="active-badge">Активен</span>' : ''}</div>
-            <div class="team-stats">
-                <div class="team-bar-box"><div class="team-bar-label"><span>❤️ ХП</span><span>${c.currentHp||0}/${c.maxHp||0}</span></div><div class="team-bar-bg"><div class="team-bar-fill" style="width:${hpPercent}%; background:var(--hp-color);"></div></div></div>
-                <div class="team-bar-box"><div class="team-bar-label"><span>🔮 Мана</span><span>${c.currentMana||0}/${c.maxMana||0}</span></div><div class="team-bar-bg"><div class="team-bar-fill" style="width:${manaPercent}%; background:var(--mana-color);"></div></div></div>
-            </div>
-            <div class="team-money"><span style="color:var(--gold)">● ${c.money?.gold||0}</span><span style="color:var(--silver)">● ${c.money?.silver||0}</span><span style="color:var(--copper)">● ${c.money?.copper||0}</span></div>
-        `;
-        container.appendChild(card);
-    });
-}
-
-function teamShortRest() {
-    if (myRole !== 'dm') return;
-    characters.forEach(c => {
-        const restoreMana = Math.floor((c.maxMana || 50) * ((c.shortRest || 30) / 100));
-        const restoreHp = Math.floor((c.maxHp || 100) * ((c.shortRest || 30) / 100));
-        c.currentMana = Math.min(c.maxMana || 50, (c.currentMana || 0) + restoreMana);
-        c.currentHp = Math.min(c.maxHp || 100, (c.currentHp || 0) + restoreHp);
-    });
-    saveAll(); loadCharacterSettings(); updateUI(); renderTeam();
-    showToast('⛺ Группа отдохнула!', '#f39c12');
-}
-
-function teamLongRest() {
-    if (myRole !== 'dm') return;
-    characters.forEach(c => { c.currentMana = c.maxMana || 50; c.currentHp = c.maxHp || 100; });
-    saveAll(); loadCharacterSettings(); updateUI(); renderTeam();
-    showToast('🌙 Группа восстановлена!', '#27ae60');
-}
-
-// --- ОСТАЛЬНЫЕ ФУНКЦИИ ИНТЕРФЕЙСА ---
-
-function switchMainTab(tabId, el) {
-    document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
-    el.classList.add('active');
-    document.getElementById('page-' + tabId).classList.add('active');
-}
-
-function switchStatTab(tabId, btn) {
-    document.querySelectorAll('.stat-tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.stat-modal-tab').forEach(el => el.classList.remove('active'));
-    document.getElementById(tabId).classList.add('active');
-    btn.classList.add('active');
-}
-
-function openStatsModal() {
-    renderStats();
-    document.getElementById('proficiencies-text').value = proficienciesText;
-    document.getElementById('features-text').value = featuresText;
-    document.getElementById('class-features-text').value = classFeaturesText;
-    openModal('modal-stats');
-}
-
+// --- Статы ---
+function openStatsModal() { renderStats(); openModal('modal-stats'); }
 function renderStats() {
     const container = document.getElementById('stats-container');
     container.innerHTML = '';
     Object.keys(STAT_NAMES).forEach(key => {
         const val = stats[key];
-        const mod = getModifier(val);
+        const mod = Math.floor((val - 10) / 2);
         const modSign = mod >= 0 ? '+' + mod : mod;
-        
-        const block = document.createElement('div');
-        block.className = 'stat-block';
-        
         let skillsHtml = '';
         if (SKILLS_LIST[key]) {
             SKILLS_LIST[key].forEach(skill => {
                 const profLevel = skills[skill.id] || 0;
-                let circleClass = 'prof-circle';
-                let circleInner = '';
-                if (profLevel === 1) circleClass += ' prof';
-                if (profLevel === 2) circleClass += ' expert';
-                
-                const totalBonus = mod + (profLevel * 2);
-                const totalSign = totalBonus >= 0 ? '+' + totalBonus : totalBonus;
-                
-                skillsHtml += `
-                    <div class="skill-row">
-                        <div class="skill-name" onclick="cycleSkillProficiency('${skill.id}')">
-                            <div class="${circleClass}"></div> ${skill.name}
-                        </div>
-                        <div class="skill-bonus">${totalSign}</div>
-                    </div>
-                `;
+                const total = mod + (profLevel * 2);
+                const sign = total >= 0 ? '+' + total : total;
+                skillsHtml += `<div class="skill-row"><div class="skill-name" onclick="cycleSkill('${skill.id}')"><div class="prof-circle ${profLevel===1?'prof':profLevel===2?'expert':''}"></div> ${skill.name}</div><div class="skill-bonus">${sign}</div></div>`;
             });
         }
-        
         const saveProf = savingThrows[key] || 0;
-        let saveCircleClass = 'prof-circle';
-        if (saveProf === 1) saveCircleClass += ' prof';
-        
         const saveTotal = mod + (saveProf * 2);
         const saveSign = saveTotal >= 0 ? '+' + saveTotal : saveTotal;
-
+        const block = document.createElement('div');
+        block.className = 'stat-block';
         block.innerHTML = `
             <div class="stat-header">
                 <div class="stat-title">${STAT_NAMES[key]}</div>
                 <div class="stat-inputs">
-                    <input type="number" value="${val}" min="1" max="30" onchange="changeStat('${key}', this.value)">
+                    <input type="number" value="${val}" onchange="stats['${key}']=parseInt(this.value)||10; renderStats();">
                     <span class="stat-mod">${modSign}</span>
                 </div>
             </div>
             <div class="saving-throw-row">
-                <div class="saving-throw-label" onclick="cycleSaveProficiency('${key}')" style="cursor:pointer; display:flex; align-items:center; gap:8px;">
-                    <div class="${saveCircleClass}"></div> Спасбросок
+                <div class="saving-throw-label" onclick="cycleSave('${key}')" style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+                    <div class="prof-circle ${saveProf===1?'prof':''}"></div> Спасбросок
                 </div>
                 <div class="skill-bonus">${saveSign}</div>
             </div>
@@ -1335,533 +829,245 @@ function renderStats() {
         container.appendChild(block);
     });
 }
+function cycleSkill(id) { skills[id] = ((skills[id]||0)+1)%3; renderStats(); }
+function cycleSave(key) { savingThrows[key] = ((savingThrows[key]||0)+1)%2; renderStats(); }
+function saveStats() { saveCharacterSettings(); closeModal('modal-stats'); showToast('Сохранено', '#4caf50'); }
 
-function changeStat(key, val) {
-    stats[key] = parseInt(val) || 10;
-    renderStats();
-}
-
-function cycleSkillProficiency(skillId) {
-    skills[skillId] = ((skills[skillId] || 0) + 1) % 3;
-    renderStats();
-}
-
-function cycleSaveProficiency(key) {
-    savingThrows[key] = ((savingThrows[key] || 0) + 1) % 2;
-    renderStats();
-}
-
-function saveStats() {
-    proficienciesText = document.getElementById('proficiencies-text').value;
-    featuresText = document.getElementById('features-text').value;
-    classFeaturesText = document.getElementById('class-features-text').value;
-    saveCharacterSettings(); loadCharacterSettings(); renderTeam();
-    showToast('Данные сохранены', '#4caf50'); closeModal('modal-stats');
-}
-
-function openWeaponsModal() {
-    renderWeapons();
-    openModal('modal-weapons');
-}
-
+// --- Оружие ---
+function openWeaponsModal() { renderWeapons(); openModal('modal-weapons'); }
 function renderWeapons() {
     const list = document.getElementById('weapon-list');
     list.innerHTML = '';
     weapons.forEach((w, i) => {
         const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td><input type="text" value="${escapeHtml(w.name)}" onchange="updateWeapon(${i}, 'name', this.value)"></td>
-            <td><input type="text" value="${escapeHtml(w.bonus)}" onchange="updateWeapon(${i}, 'bonus', this.value)"></td>
-            <td><input type="text" value="${escapeHtml(w.dmg)}" onchange="updateWeapon(${i}, 'dmg', this.value)"></td>
-            <td>
-                <button class="weapon-roll-btn" onclick="rollWeaponAttack(${i})">Атака</button>
-                <button class="weapon-roll-btn dmg" onclick="rollWeaponDamage(${i})">Урон</button>
-            </td>
-            <td><button class="dice-remove" onclick="removeWeapon(${i})">✕</button></td>
-        `;
+        tr.innerHTML = `<td><input type="text" value="${w.name||''}" onchange="weapons[${i}].name=this.value" style="width:100%; padding:4px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px;"></td>
+                        <td><input type="text" value="${w.bonus||'+0'}" onchange="weapons[${i}].bonus=this.value" style="width:100%; padding:4px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px;"></td>
+                        <td><input type="text" value="${w.dmg||'1d6'}" onchange="weapons[${i}].dmg=this.value" style="width:100%; padding:4px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px;"></td>
+                        <td><button onclick="rollWep(${i}, 'atk')" style="padding:4px 8px; background:var(--mana-color); color:white; border:none; border-radius:4px; cursor:pointer;">Атк</button> <button onclick="rollWep(${i}, 'dmg')" style="padding:4px 8px; background:var(--danger); color:white; border:none; border-radius:4px; cursor:pointer;">Урон</button></td>
+                        <td><button onclick="weapons.splice(${i},1); renderWeapons();" style="background:none; border:none; color:var(--danger); cursor:pointer;">✕</button></td>`;
         list.appendChild(tr);
     });
 }
-
-function addWeapon() {
-    weapons.push({ name: 'Новое оружие', bonus: '+0', dmg: '1d6' });
-    renderWeapons();
-}
-
-function updateWeapon(index, field, value) {
-    weapons[index][field] = value;
-}
-
-function removeWeapon(index) {
-    weapons.splice(index, 1);
-    renderWeapons();
-}
-
-function saveWeapons() {
-    saveCharacterSettings();
-    showToast('Оружие сохранено', '#4caf50');
-    closeModal('modal-weapons');
-}
-
-function rollWeaponAttack(index) {
-    const w = weapons[index];
-    let bonusNum = 0;
-    const match = String(w.bonus).match(/[+-]?\d+/);
-    if (match) bonusNum = parseInt(match[0]);
-    
-    const roll = Math.floor(Math.random() * 20) + 1;
-    const total = roll + bonusNum;
-    
-    const resultDiv = document.getElementById('dice-result');
-    if(resultDiv) {
-        resultDiv.innerHTML = `${w.name}: <span style="color:var(--mana-color)">d20 (${roll})</span> ${bonusNum >= 0 ? '+' : ''}${bonusNum} = <span style="color:var(--gold); font-size:2.2rem;">${total}</span>`;
-    }
+function addWeapon() { weapons.push({ name: 'Меч', bonus: '+2', dmg: '1d8' }); renderWeapons(); }
+function saveWeapons() { saveCharacterSettings(); closeModal('modal-weapons'); }
+function rollWep(i, type) {
+    const w = weapons[i];
+    let res = 0;
+    if (type === 'atk') res = Math.floor(Math.random() * 20) + 1 + (parseInt(w.bonus) || 0);
+    else { const m = w.dmg.match(/(\d+)d(\d+)/); if(m) { for(let j=0; j<parseInt(m[1]); j++) res += Math.floor(Math.random()*parseInt(m[2]))+1; } else res = parseInt(w.dmg)||0; }
     openModal('modal-dice');
+    document.getElementById('dice-result').innerHTML = `${w.name} (${type}): <b>${res}</b>`;
 }
 
-function rollWeaponDamage(index) {
-    const w = weapons[index];
-    let dmgStr = String(w.dmg).toLowerCase().replace(/\s/g, '');
-    const diceRegex = /(\d*)d(\d+)([+-]\d+)?/g;
-    let total = 0;
-    let details = [];
-    let match;
-    
-    while ((match = diceRegex.exec(dmgStr)) !== null) {
-        const count = parseInt(match[1]) || 1;
-        const sides = parseInt(match[2]);
-        const mod = parseInt(match[3]) || 0;
-        
-        let rolls = [];
-        for(let i=0; i<count; i++) {
-            const r = Math.floor(Math.random() * sides) + 1;
-            rolls.push(r);
-            total += r;
-        }
-        total += mod;
-        details.push(`${count}d${sides}(${rolls.join(',')})${mod ? (mod > 0 ? '+' : '') + mod : ''}`);
-    }
-    
-    if (details.length === 0) {
-        const flat = parseInt(dmgStr);
-        if (!isNaN(flat)) { total = flat; details.push(`${flat}`); }
-        else { details.push('Неверный формат'); }
-    }
-    
-    const resultDiv = document.getElementById('dice-result');
-    if(resultDiv) {
-        resultDiv.innerHTML = `${w.name} (Урон): <br><span style="font-size:1rem; color:var(--text-muted);">${details.join(' + ')}</span><br> = <span style="color:var(--danger); font-size:2.2rem;">${total}</span>`;
-    }
-    openModal('modal-dice');
+// --- Кубики ---
+function addDie(sides) { diceQueue.push({ id: Date.now().toString(), sides, count: 1, mod: 0 }); renderDiceQueue(); }
+function renderDiceQueue() {
+    const c = document.getElementById('dice-queue');
+    if(!diceQueue.length) { c.innerHTML = '<div style="color:var(--text-muted); text-align:center;">Пусто</div>'; return; }
+    c.innerHTML = '';
+    diceQueue.forEach(d => {
+        c.innerHTML += `<div class="dice-row"><span>d${d.sides}</span><input class="dice-input" type="number" value="${d.count}" onchange="diceQueue.find(x=>x.id==='${d.id}').count=parseInt(this.value)||1"><input class="dice-input" type="number" value="${d.mod}" onchange="diceQueue.find(x=>x.id==='${d.id}').mod=parseInt(this.value)||0"><button class="dice-remove" onclick="diceQueue=diceQueue.filter(x=>x.id!=='${d.id}'); renderDiceQueue();">✕</button></div>`;
+    });
+}
+function clearDice() { diceQueue = []; renderDiceQueue(); document.getElementById('dice-result').innerHTML = ''; }
+function rollDice() {
+    let total = 0, det = [];
+    diceQueue.forEach(d => {
+        let r = [];
+        for(let i=0; i<d.count; i++) { const v = Math.floor(Math.random()*d.sides)+1; r.push(v); total+=v; }
+        total += d.mod;
+        det.push(`${d.count}d${d.sides}(${r.join(',')})${d.mod?(d.mod>0?'+'+d.mod:d.mod):''}`);
+    });
+    document.getElementById('dice-result').innerHTML = `<div style="font-size:1rem;color:var(--text-muted);">${det.join(' + ')}</div><br>${total}`;
 }
 
-// --- ЗАКЛИНАНИЯ ---
+// --- Заклинания ---
 function filterDatabase() {
     const query = document.getElementById('search-input').value.toLowerCase().trim();
     const container = document.getElementById('db-container');
     container.innerHTML = '';
-
-    const filtered = spellDatabase.filter(spell => {
-        if (selectedLevels.length > 0 && !selectedLevels.includes(spell.level)) return false;
-        if (!query) return true;
-        const text = (spell.name + " " + (spell.tags || []).join(" ")).toLowerCase();
-        return query.split(' ').every(part => text.includes(part));
-    });
-
-    if (filtered.length === 0) { container.innerHTML = '<p style="text-align:center; width:100%;">Ничего не найдено.</p>'; return; }
-
-    filtered.forEach(spell => {
+    const filtered = spellDatabase.filter(s => !query || (s.name + " " + (s.tags||[]).join(" ")).toLowerCase().includes(query));
+    filtered.forEach(s => {
         const card = document.createElement('div');
         card.className = 'card';
-        const tagsHtml = (spell.tags || []).map(t => `<span class="tag" onclick="event.stopPropagation(); addTagToSearch('${t}')">${t}</span>`).join('');
-        
         card.innerHTML = `
-            <div class="card-header" onclick="openViewSpellModal('${spell.id}')">
-                <div>
-                    <div class="card-title">${escapeHtml(spell.name)}</div>
-                    <div class="card-subtitle">${spell.level === 0 ? 'Заговор' : spell.level + ' ур.'}</div>
-                </div>
-                <div class="expand-icon">▼</div>
+            <div class="card-header" onclick="this.parentElement.classList.toggle('expanded')">
+                <div><div class="card-title">${escapeHtml(s.name)}</div><div class="card-subtitle">${s.level===0?'Заговор':s.level+' ур.'}</div></div>
+                <div>▼</div>
             </div>
-            <div class="card-details">
-                <div class="desc-text">${escapeHtml(spell.desc || '')}</div>
-                <div class="tags-container">${tagsHtml}</div>
-                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${spell.id}')">➕ В список персонажа</button>
-            </div>
-        `;
-
-        const editBtn = document.createElement('button');
-        editBtn.className = 'edit-btn'; editBtn.innerHTML = '✏️';
-        editBtn.onclick = (e) => { e.stopPropagation(); openSpellModal(spell); };
-        card.querySelector('.card-header').appendChild(editBtn);
-
+            <div class="card-details" style="display:none; padding:15px; border-top:1px solid var(--border-color);">
+                <div style="margin-bottom:10px;">${escapeHtml(s.desc||'')}</div>
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${(s.tags||[]).map(t=>`<span style="background:var(--tag-bg); color:var(--tag-color); padding:2px 8px; border-radius:12px; font-size:0.8rem;">${t}</span>`).join('')}</div>
+                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список</button>
+            </div>`;
+        const edit = document.createElement('button');
+        edit.className = 'edit-btn'; edit.innerHTML = '✏️'; edit.onclick = (e) => { e.stopPropagation(); openSpellModal(s); };
+        card.querySelector('.card-header').appendChild(edit);
         container.appendChild(card);
     });
-}
-
-function addTagToSearch(tag) {
-    const input = document.getElementById('search-input');
-    let val = input.value.trim();
-    if (val && !val.endsWith(' ')) val += ' ';
-    if (!val.includes(tag)) input.value = val + tag + ' ';
-    filterDatabase();
 }
 
 function renderTabs() {
-    const container = document.getElementById('tabs-container');
-    if(!container) return;
-    container.innerHTML = '';
-    const c = characters.find(x => x.id === activeCharId);
-    if (!c) return;
-    const folders = c.folders || ['Все'];
-    
+    const c = document.getElementById('tabs-container');
+    c.innerHTML = '';
+    const char = characters.find(x=>x.id===activeCharId);
+    const folders = char?.folders || ['Все'];
     folders.forEach(f => {
-        const btn = document.createElement('button');
-        btn.className = `tab-btn ${f === currentFolder ? 'active' : ''}`;
-        btn.textContent = f;
-        btn.onclick = () => { currentFolder = f; renderTabs(); renderPlayerCards(); };
-        container.appendChild(btn);
+        const b = document.createElement('button');
+        b.className = `tab-btn ${f===currentFolder?'active':''}`;
+        b.textContent = f;
+        b.onclick = () => { currentFolder = f; renderTabs(); renderPlayerCards(); };
+        c.appendChild(b);
     });
-    
-    const addBtn = document.createElement('button');
-    addBtn.className = 'btn-new-tab'; addBtn.textContent = '+ Новая папка';
-    addBtn.onclick = () => {
-        const name = prompt('Название списка:');
-        if (name && name.trim() && !folders.includes(name.trim())) {
-            folders.push(name.trim());
-            saveAll(); renderTabs();
-        }
-    };
-    container.appendChild(addBtn);
+    const a = document.createElement('button');
+    a.className = 'btn-new-tab'; a.textContent = '+ Папка';
+    a.onclick = () => { const n = prompt('Имя папки:'); if(n && !folders.includes(n)) { folders.push(n); saveCharacterSettings(); renderTabs(); } };
+    c.appendChild(a);
 }
 
 function renderPlayerCards() {
-    const container = document.getElementById('player-container');
-    if(!container) return;
-    container.innerHTML = '';
-    const c = characters.find(x => x.id === activeCharId);
-    if (!c) return;
-    const folders = c.folders || ['Все'];
-    
-    let mySpells = spellDatabase.filter(s => s.folder === currentFolder && s.owner === activeCharId);
-    if (currentFolder === 'Все') mySpells = spellDatabase.filter(s => !s.folder);
-
-    mySpells.forEach(spell => {
-        const cost = MANA_COSTS[spell.level] || 0;
+    const c = document.getElementById('player-container');
+    c.innerHTML = '';
+    const char = characters.find(x=>x.id===activeCharId);
+    let my = spellDatabase.filter(s => s.folder === currentFolder && s.owner === activeCharId);
+    if(currentFolder === 'Все') my = spellDatabase.filter(s => !s.folder);
+    my.forEach(s => {
+        const cost = MANA_COSTS[s.level] || 0;
         const card = document.createElement('div');
         card.className = 'card';
-        card.innerHTML = `
-            <div class="card-header" style="cursor:default;"><div><div class="card-title">${escapeHtml(spell.name)}</div></div></div>
-            <button class="card-action" data-cost="${cost}" onclick="castSpell(${cost}, '${escapeHtml(spell.name)}')">Сотворить (${cost})</button>
-        `;
-        container.appendChild(card);
+        card.innerHTML = `<div class="card-header"><div class="card-title">${escapeHtml(s.name)}</div></div><button class="card-action" onclick="castSpell(${cost}, '${escapeHtml(s.name)}')">Сотворить (${cost})</button>`;
+        c.appendChild(card);
     });
-    updateUI();
 }
 
-async function addToMyList(spellId) {
-    const baseSpell = spellDatabase.find(s => s.id === spellId);
-    if (!baseSpell) return;
+async function addToMyList(id) {
+    const base = spellDatabase.find(s=>s.id===id);
+    if(!base) return;
+    const char = characters.find(x=>x.id===activeCharId);
+    const folders = char.folders || ['Все'];
+    let target = folders.length > 1 ? folders[1] : 'Бой';
+    if(!folders.includes(target)) folders.push(target);
     
-    const c = characters.find(x => x.id === activeCharId);
-    const folders = c.folders || ['Все'];
-    const targetFolder = folders.length > 1 ? folders[1] : 'Бой';
-    
-    if (!folders.includes(targetFolder)) { folders.push(targetFolder); }
-
+    const payload = {
+        room_id: localStorage.getItem('user_room') || 'default',
+        name: base.name,
+        data: { ...base, folder: target, owner: activeCharId }
+    };
     try {
-        const newSpellData = { ...baseSpell, folder: targetFolder, owner: activeCharId };
-        delete newSpellData.id;
-        const created = await apiRequest('/spells', 'POST', { name: newSpellData.name, data: newSpellData });
-        spellDatabase.push({ ...created.data, id: created.id, name: created.name });
-        showToast(`Добавлено в ${targetFolder}`, '#4caf50');
-    } catch(e) { showToast('Ошибка добавления', '#f44336'); }
-}
-
-function updateUI() {
-    const curMana = document.getElementById('current-mana');
-    const maxManaEl = document.getElementById('max-mana-display');
-    const curHp = document.getElementById('current-hp');
-    const maxHpEl = document.getElementById('max-hp-display');
-    
-    if(curMana) curMana.textContent = currentMana;
-    if(maxManaEl) maxManaEl.textContent = maxMana;
-    if(curHp) curHp.textContent = currentHp;
-    if(maxHpEl) maxHpEl.textContent = maxHp;
-    
-    const manaBar = document.getElementById('mana-bar');
-    if(manaBar) {
-        const percent = Math.min(100, Math.max(0, (currentMana / maxMana) * 100));
-        manaBar.style.width = percent + '%';
-        manaBar.style.background = percent < 20 ? 'var(--danger)' : 'var(--mana-color)';
-    }
-    const hpBar = document.getElementById('hp-bar');
-    if(hpBar) {
-        const percent = Math.min(100, Math.max(0, (currentHp / maxHp) * 100));
-        hpBar.style.width = percent + '%';
-    }
-    
-    document.getElementById('money-gold').textContent = money.gold || 0;
-    document.getElementById('money-silver').textContent = money.silver || 0;
-    document.getElementById('money-copper').textContent = money.copper || 0;
+        const res = await apiRequest('/spells', 'POST', payload);
+        spellDatabase.push({ ...res.data, id: res.id, name: res.name });
+        saveCharacterSettings(); renderPlayerCards(); showToast('Добавлено', '#4caf50');
+    } catch(e) { showToast(e.message, '#f44336'); }
 }
 
 async function castSpell(cost, name) {
-    if (currentMana >= cost) {
-        currentMana -= cost; saveCharacterSettings(); updateUI();
-        showToast(`✨ ${name} (-${cost})`, '#4caf50');
-    } else { showToast('Мало маны!', '#f44336'); }
-}
-
-async function shortRest() {
-    const restore = Math.floor(maxMana * (shortRestPercent / 100));
-    currentMana = Math.min(maxMana, currentMana + restore);
-    const restoreHp = Math.floor(maxHp * (shortRestPercent / 100));
-    currentHp = Math.min(maxHp, currentHp + restoreHp);
-    saveCharacterSettings(); updateUI(); renderTeam();
-    showToast(`⛺ Отдых: +${restore} маны, +${restoreHp} ХП`, '#f39c12');
-}
-
-async function longRest() {
-    currentMana = maxMana; currentHp = maxHp;
-    saveCharacterSettings(); updateUI(); renderTeam();
-    showToast('🌙 Полный отдых', '#27ae60');
-}
-
-function openPotionModal() { openModal('modal-potion'); }
-async function drinkPotion(roll) {
-    const restore = roll * 2;
-    currentMana = Math.min(maxMana, currentMana + restore);
-    saveCharacterSettings(); updateUI(); closeModal('modal-potion');
-    showToast(`🧪 Зелье: +${restore} маны`, '#8e44ad');
-}
-
-// --- МОДАЛКИ ЗАКЛИНАНИЙ ---
-function openViewSpellModal(spellId) {
-    const spell = spellDatabase.find(s => s.id === spellId);
-    if (!spell) return;
-    currentViewSpellId = spellId;
-    
-    document.getElementById('view-name').textContent = spell.name;
-    document.getElementById('view-subtitle').textContent = spell.level === 0 ? 'Заговор' : (spell.level + ' уровень');
-    
-    const infoBlock = document.getElementById('view-info-block');
-    let infoHtml = '';
-    if (spell.time) infoHtml += `<div class="info-line"><span class="icon">⏳</span> Время: ${escapeHtml(spell.time)}</div>`;
-    if (spell.range) infoHtml += `<div class="info-line"><span class="icon">📏</span> Дистанция: ${escapeHtml(spell.range)}</div>`;
-    if (spell.duration) infoHtml += `<div class="info-line"><span class="icon">⏱️</span> Длительность: ${escapeHtml(spell.duration)}</div>`;
-    if (spell.components) infoHtml += `<div class="info-line"><span class="icon">🖐️</span> Компоненты: ${escapeHtml(spell.components)}</div>`;
-    infoBlock.innerHTML = infoHtml || '<div class="info-line">Нет данных</div>';
-    
-    document.getElementById('view-desc').textContent = spell.desc || '';
-    
-    const tagsContainer = document.getElementById('view-tags');
-    tagsContainer.innerHTML = (spell.tags || []).map(t => `<span class="tag" onclick="addTagToSearch('${t}')">${t}</span>`).join('');
-    
-    const cost = MANA_COSTS[spell.level] || 0;
-    const addBtn = document.getElementById('view-add-btn');
-    addBtn.textContent = `➕ Добавить (${cost} маны)`;
-    addBtn.onclick = () => { addToMyList(spellId); closeModal('modal-view-spell'); };
-
-    openModal('modal-view-spell');
+    if(currentMana < cost) { showToast('Мало маны!', '#f44336'); return; }
+    currentMana -= cost;
+    saveCharacterSettings(); updateUI();
+    showToast(`✨ ${name} (-${cost})`, '#4caf50');
 }
 
 function openSpellModal(spell = null) {
     openModal('modal-add-spell');
-    if (spell) {
-        document.getElementById('modal-title').textContent = 'Редактировать';
-        document.getElementById('edit-spell-id').value = spell.id;
-        document.getElementById('add-name').value = spell.name || '';
-        document.getElementById('add-eng').value = spell.eng || '';
-        document.getElementById('add-level').value = spell.level || 0;
-        document.getElementById('add-time').value = spell.time || '';
-        document.getElementById('add-range').value = spell.range || '';
-        document.getElementById('add-duration').value = spell.duration || '';
-        document.getElementById('add-components').value = spell.components || '';
-        document.getElementById('add-tags').value = (spell.tags || []).join(' ');
-        document.getElementById('add-desc').value = spell.desc || '';
-    } else {
-        document.getElementById('modal-title').textContent = 'Новое заклинание';
-        document.getElementById('edit-spell-id').value = '';
-        document.getElementById('add-name').value = '';
-        document.getElementById('add-eng').value = '';
-        document.getElementById('add-level').value = '0';
-        document.getElementById('add-time').value = '';
-        document.getElementById('add-range').value = '';
-        document.getElementById('add-duration').value = '';
-        document.getElementById('add-components').value = '';
-        document.getElementById('add-tags').value = '';
-        document.getElementById('add-desc').value = '';
-    }
+    document.getElementById('modal-title').textContent = spell ? 'Редактировать' : 'Новое';
+    document.getElementById('edit-spell-id').value = spell?.id || '';
+    document.getElementById('add-name').value = spell?.name || '';
+    document.getElementById('add-level').value = spell?.level || 0;
+    document.getElementById('add-desc').value = spell?.desc || '';
+    document.getElementById('add-tags').value = (spell?.tags || []).join(' ');
+    document.getElementById('add-time').value = spell?.time || '';
+    document.getElementById('add-range').value = spell?.range || '';
+    document.getElementById('add-duration').value = spell?.duration || '';
+    document.getElementById('add-components').value = spell?.components || '';
 }
 
 async function saveNewSpell() {
     const id = document.getElementById('edit-spell-id').value;
     const name = document.getElementById('add-name').value.trim();
     const desc = document.getElementById('add-desc').value.trim();
-    const level = parseInt(document.getElementById('add-level').value) || 0;
-    const tags = document.getElementById('add-tags').value.split(' ').filter(t => t).map(t => t.startsWith('#') ? t : '#'+t);
-
-    if (!name || !desc) { showToast('Заполните обязательные поля', '#f39c12'); return; }
-
-    const myRoom = localStorage.getItem('user_room') || 'default';
-    
-    // Ищем вот эту строку (const payload = ...) и добавляем туда room_id
-    const payload = { 
-        room_id: myRoom, // <--- ДОБАВЛЯЕМ СЮДА
-        name: name, 
-        data: { 
-            name: name, 
-            desc: desc, 
-            level: level, 
-            tags: tags, 
-            eng: document.getElementById('add-eng').value.trim(), 
-            time: document.getElementById('add-time').value.trim(), 
-            range: document.getElementById('add-range').value.trim(), 
-            duration: document.getElementById('add-duration').value.trim(), 
-            components: document.getElementById('add-components').value.trim() 
-        } 
+    if(!name || !desc) { showToast('Заполните поля', '#f39c12'); return; }
+    const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
+    const payload = {
+        room_id: localStorage.getItem('user_room') || 'default',
+        name,
+        data: { name, desc, level: parseInt(document.getElementById('add-level').value)||0, tags, time: document.getElementById('add-time').value, range: document.getElementById('add-range').value, duration: document.getElementById('add-duration').value, components: document.getElementById('add-components').value }
     };
     try {
-        if (id) {
+        if(id) {
             await apiRequest(`/spells/${id}`, 'PATCH', payload);
-            const idx = spellDatabase.findIndex(s => s.id === id);
-            if (idx !== -1) spellDatabase[idx] = { ...spellDatabase[idx], ...payload.data };
-            showToast('Обновлено', '#4caf50');
+            const i = spellDatabase.findIndex(s=>s.id===id);
+            if(i!==-1) spellDatabase[i] = { ...spellDatabase[i], ...payload.data };
         } else {
-            const created = await apiRequest('/spells', 'POST', payload);
-            spellDatabase.push({ ...created.data, id: created.id, name: created.name });
-            showToast('Добавлено', '#4caf50');
+            const res = await apiRequest('/spells', 'POST', payload);
+            spellDatabase.push({ ...res.data, id: res.id, name: res.name });
         }
-        filterDatabase(); closeModal('modal-add-spell');
-    } catch (e) { showToast(e.message, '#f44336'); }
+        filterDatabase(); closeModal('modal-add-spell'); showToast('Сохранено', '#4caf50');
+    } catch(e) { showToast(e.message, '#f44336'); }
 }
 
-// --- OCR И ПАРСИНГ ---
-document.getElementById('ocr-file').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    
-    const preview = document.getElementById('ocr-preview');
-    preview.src = URL.createObjectURL(file);
-    preview.style.display = 'block';
-    
-    const progressDiv = document.getElementById('ocr-progress');
-    const statusSpan = document.getElementById('ocr-status');
-    const fillDiv = document.getElementById('ocr-progress-fill');
-    
-    progressDiv.classList.add('active');
-    statusSpan.textContent = 'Загрузка движка...';
-    fillDiv.style.width = '0%';
-    
-    try {
-        const worker = await Tesseract.createWorker('rus');
-        statusSpan.textContent = 'Распознавание...';
-        const ret = await worker.recognize(file);
-        document.getElementById('paste-text-input').value = ret.data.text;
-        statusSpan.textContent = 'Готово!';
-        fillDiv.style.width = '100%';
-        await worker.terminate();
-        setTimeout(() => progressDiv.classList.remove('active'), 1000);
-    } catch (err) {
-        statusSpan.textContent = 'Ошибка OCR';
-        showToast('Ошибка распознавания', '#f44336');
-    }
+// --- Тема и цвета ---
+function toggleTheme() {
+    document.body.classList.toggle('light-theme');
+    localStorage.setItem(STORAGE_KEYS.theme, document.body.classList.contains('light-theme') ? 'light' : 'dark');
+}
+function toggleColorPicker(e) {
+    e.stopPropagation();
+    document.getElementById('color-picker').classList.toggle('active');
+}
+function applyColor(key) {
+    const t = COLOR_THEMES[key];
+    if(!t) return;
+    document.documentElement.style.setProperty('--mana-color', t.accent);
+    const isL = document.body.classList.contains('light-theme');
+    document.documentElement.style.setProperty('--bg-color', isL ? t.lightBg : t.darkBg);
+    document.documentElement.style.setProperty('--panel-bg', isL ? t.lightPanel : t.darkPanel);
+    document.documentElement.style.setProperty('--card-bg', isL ? t.lightPanel : t.darkCard);
+    localStorage.setItem(STORAGE_KEYS.accentColor, key);
+}
+function loadThemeSettings() {
+    if(localStorage.getItem(STORAGE_KEYS.theme) === 'light') document.body.classList.add('light-theme');
+    const c = localStorage.getItem(STORAGE_KEYS.accentColor) || 'blue';
+    applyColor(c);
+    const p = document.getElementById('color-picker');
+    p.innerHTML = Object.keys(COLOR_THEMES).map(k=>`<div class="color-swatch" style="background:${COLOR_THEMES[k].accent}" onclick="applyColor('${k}'); document.getElementById('color-picker').classList.remove('active')"></div>`).join('');
+}
+document.addEventListener('click', e => {
+    const p = document.getElementById('color-picker');
+    if(p && !p.contains(e.target) && !e.target.closest('button[onclick="toggleColorPicker(event)"]')) p.classList.remove('active');
 });
 
-function parsePastedText() {
-    const raw = document.getElementById('paste-text-input').value;
-    if (!raw.trim()) { showToast('Вставьте текст', '#f39c12'); return; }
-
-    // Простой парсер (оставляем как было в вашем коде)
-    const lines = raw.split('\n').map(l => l.trim()).filter(l => l);
-    let name = '', level = 0, time = '', range = '', duration = '', components = '', desc = '', tags = [];
-    
-    let descStarted = false;
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (!name && /^[А-ЯЁA-Z0-9]/.test(line) && !line.includes(':')) {
-            name = line.replace(/^\d+\.\s*/, '');
-            continue;
-        }
-        const lower = line.toLowerCase();
-        if (lower.includes('время') || lower.includes('сотворен')) time = line.split(':')[1]?.trim() || '';
-        else if (lower.includes('дистанц')) range = line.split(':')[1]?.trim() || '';
-        else if (lower.includes('длительн')) duration = line.split(':')[1]?.trim() || '';
-        else if (lower.includes('компонент')) components = line.split(':')[1]?.trim() || '';
-        else if (lower.includes('уровень') || lower.includes('заговор')) {
-            const match = line.match(/\d+/);
-            if (match) level = parseInt(match[0]);
-        }
-        else if (!descStarted && line.length > 20) {
-            descStarted = true;
-            desc += line + ' ';
-        } else if (descStarted) {
-            desc += line + ' ';
-        }
-    }
-    
-    if (name) document.getElementById('add-name').value = name;
-    document.getElementById('add-level').value = level;
-    if (time) document.getElementById('add-time').value = time;
-    if (range) document.getElementById('add-range').value = range;
-    if (duration) document.getElementById('add-duration').value = duration;
-    if (components) document.getElementById('add-components').value = components;
-    if (desc) document.getElementById('add-desc').value = desc.trim();
-    
-    showToast('Поля заполнены (проверьте)', '#4caf50');
+// --- Утилиты ---
+function escapeHtml(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
+function switchMainTab(id, el) {
+    document.querySelectorAll('.main-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.page-content').forEach(p=>p.classList.remove('active'));
+    el.classList.add('active'); document.getElementById('page-'+id).classList.add('active');
+}
+function switchStatTab(id, el) {
+    document.querySelectorAll('.stat-tab-content').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.stat-modal-tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById(id).classList.add('active'); el.classList.add('active');
+}
+function renderTeam() {
+    document.getElementById('team-container').innerHTML = characters.map(c => `
+        <div class="card" style="padding:15px;">
+            <div style="font-weight:bold; margin-bottom:10px;">${escapeHtml(c.name)}</div>
+            <div style="font-size:0.8rem;">HP: ${c.currentHp||0}/${c.maxHp||0}</div>
+            <div style="font-size:0.8rem;">Мана: ${c.currentMana||0}/${c.maxMana||0}</div>
+        </div>
+    `).join('');
 }
 
-function clearPasteText() { document.getElementById('paste-text-input').value = ''; }
-
-// --- КУБИКИ ---
-function addDie(sides) { diceQueue.push({ id: uid(), sides, count: 1, modifier: 0 }); renderDiceQueue(); }
-function renderDiceQueue() {
-    const container = document.getElementById('dice-queue');
-    if (diceQueue.length === 0) { container.innerHTML = '<div class="dice-empty">Выберите кубики ниже</div>'; return; }
-    container.innerHTML = '';
-    diceQueue.forEach(die => {
-        const div = document.createElement('div');
-        div.className = 'dice-row';
-        div.innerHTML = `
-            <span>d${die.sides}</span>
-            <input type="number" class="dice-input" value="${die.count}" min="1" max="20" onchange="updateDie('${die.id}', 'count', this.value)">
-            <span>шт</span>
-            <input type="number" class="dice-input" value="${die.modifier}" onchange="updateDie('${die.id}', 'modifier', this.value)">
-            <button class="dice-remove" onclick="removeDie('${die.id}')">✕</button>
-        `;
-        container.appendChild(div);
-    });
-}
-function updateDie(id, field, val) { const die = diceQueue.find(d => d.id === id); if(die) { die[field] = parseInt(val) || 0; if(field==='count' && die[field]<1) die[field]=1; } }
-function removeDie(id) { diceQueue = diceQueue.filter(d => d.id !== id); renderDiceQueue(); }
-function clearDice() { diceQueue = []; renderDiceQueue(); document.getElementById('dice-result').innerHTML = ''; }
-
-function rollDice() {
-    if (diceQueue.length === 0) return;
-    let total = 0;
-    let details = [];
-    diceQueue.forEach(die => {
-        let rolls = [];
-        for(let i=0; i<die.count; i++) { const r = Math.floor(Math.random() * die.sides) + 1; rolls.push(r); total += r; }
-        total += die.modifier;
-        details.push(`${die.count}d${die.sides}(${rolls.join(',')})${die.modifier ? (die.modifier > 0 ? '+' : '') + die.modifier : ''}`);
-    });
-    document.getElementById('dice-result').innerHTML = `<span style="font-size:1rem; color:var(--text-muted);">${details.join(' + ')}</span><br> = ${total}`;
-}
-
-// --- ЗАПУСК ---
+// Запуск
 (async () => {
+    renderSavedAccounts();
     const token = localStorage.getItem('auth_token');
-    if (token) {
-        try {
-            currentUser = { id: localStorage.getItem('user_id') };
-            document.getElementById('auth-screen').style.display = 'none';
-            document.getElementById('room-screen').style.display = 'flex';
-            loadRooms();
-        } catch (e) {
-            document.getElementById('auth-screen').style.display = 'flex';
-        }
+    if(token) {
+        currentUser = { id: localStorage.getItem('user_id') };
+        startApp();
     } else {
         document.getElementById('auth-screen').style.display = 'flex';
     }
