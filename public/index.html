@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16213e">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>D&D Менеджер (Cloud)</title>
+<style>
+:root {
+    --bg-color: #1a1a2e; --panel-bg: #16213e; --card-bg: #0f3460;
+    --text-main: #e0e0e0; --text-muted: #a0a0a0; --border-color: #2a2a4a;
+    --mana-color: #4a90e2; --btn-bg: #2a2a4a; --success: #4caf50;
+    --danger: #f44336; --tag-bg: #2a2a4a; --tag-color: #6ab0f3;
+    --info-box: #1f2b4d; --warning: #f39c12;
+    --hp-color: #e74c3c; --hp-bg: #2c3e50;
+    --gold: #f1c40f; --silver: #bdc3c7; --copper: #d35400;
+}
+body.light-theme {
+    --bg-color: #f4f4f4; --panel-bg: #ffffff; --card-bg: #ffffff;
+    --text-main: #333; --text-muted: #666; --border-color: #ccc;
+    --btn-bg: #e0e0e0; --tag-bg: #e8f0fe; --tag-color: #1967d2;
+    --info-box: #f0f4f8;
+}
+* { box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: var(--bg-color); color: var(--text-main);
+    margin: 0; padding: 0 0 90px 0;
+    transition: background-color .3s, color .3s;
+    overflow-x: hidden;
+}
+button { font-family: inherit; }
+
+/* --- АВТОРИЗАЦИЯ --- */
+.auth-container { position: fixed; inset: 0; background: var(--bg-color); z-index: 6000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+.auth-box { background: var(--panel-bg); padding: 30px; border-radius: 12px; border: 1px solid var(--border-color); width: 100%; max-width: 400px; text-align: center; }
+.auth-box h2 { margin-top: 0; color: var(--mana-color); }
+.auth-tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+.auth-tab { flex: 1; padding: 10px; background: var(--btn-bg); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 8px; cursor: pointer; font-weight: bold; }
+.auth-tab.active { background: var(--mana-color); color: white; border-color: var(--mana-color); }
+.auth-form input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); font-size: 1rem; }
+.input-wrapper { position: relative; }
+.input-wrapper input { padding-right: 40px; margin-bottom: 10px; }
+.eye-icon { position: absolute; right: 12px; top: 12px; cursor: pointer; font-size: 1.2rem; user-select: none; }
+.saved-accounts { margin-bottom: 20px; text-align: left; }
+.saved-acc-item { background: var(--btn-bg); padding: 10px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color); transition: border-color 0.2s;}
+.saved-acc-item:hover { border-color: var(--mana-color); }
+
+/* --- ПРОФИЛЬ --- */
+.profile-bar { background: var(--panel-bg); padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 8px; }
+.profile-name { font-weight: bold; display: flex; align-items: center; gap: 8px; }
+.profile-select { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); padding: 5px; border-radius: 5px; max-width: 150px; }
+.theme-toggle { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-main); padding: 5px;}
+
+/* --- ВКЛАДКИ --- */
+.main-tabs { display: flex; background: var(--panel-bg); position: sticky; top: 0; z-index: 200; }
+.main-tab { flex: 1; padding: 15px 5px; text-align: center; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted); font-size: 0.9rem; }
+.main-tab.active { border-bottom-color: var(--mana-color); color: var(--mana-color); }
+.page-content { display: none; width: 100%; }
+.page-content.active { display: block; }
+
+/* --- ПОИСК --- */
+.search-container { padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color); }
+.search-bar { display: flex; gap: 8px; align-items: center; max-width: 1200px; margin: 0 auto; flex-wrap: wrap; }
+.search-bar input { flex-grow: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 1rem; background: var(--bg-color); color: var(--text-main); min-width: 200px; }
+.btn-icon { padding: 0 14px; height: 44px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; background: var(--btn-bg); color: var(--text-main); transition: all .2s; }
+.btn-add-db { background: var(--success); color: white; }
+
+/* --- КАРТОЧКИ --- */
+.container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; padding: 15px; max-width: 1200px; margin: 0 auto; box-sizing: border-box; }
+.card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; position: relative; box-shadow: 0 4px 6px rgba(0,0,0,.1); display: flex; flex-direction: column; width: 100%; }
+.card-header { padding: 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,.1); flex-grow: 1; }
+.card-title { font-weight: bold; font-size: 1.1rem; margin: 0; padding-right: 60px; word-break: break-word; }
+.card-subtitle { font-size: .85rem; color: var(--text-muted); margin-top: 4px; }
+.edit-btn { position: absolute; top: 12px; right: 40px; background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text-muted); padding: 5px; }
+.btn-add-to-list { width: 100%; padding: 12px; background: var(--mana-color); color: white; border: none; font-weight: bold; cursor: pointer; }
+
+/* --- ИНТЕРФЕЙС ПЕРСОНАЖА --- */
+.header { background: var(--panel-bg); padding: 15px; text-align: center; border-bottom: 1px solid var(--border-color); }
+.stat-row { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-bottom: 15px; }
+.stat-box { flex: 1; min-width: 140px; max-width: 300px; }
+.stat-label { font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+.bar-bg { width: 100%; height: 20px; background: var(--bg-color); border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
+.bar-fill { height: 100%; transition: width .3s, background .3s; }
+.hp-controls { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.1rem; font-weight: bold; }
+.hp-btn { background: none; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); cursor: pointer; width: 28px; height: 28px; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+.settings-row { display: flex; justify-content: center; gap: 15px; font-size: .9rem; flex-wrap: wrap; margin-bottom: 10px;}
+.settings-row input, .settings-row select { padding: 4px; background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
+.settings-row input[type="number"] { width: 60px; text-align: center; }
+
+.wallet { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.coin-box { background: var(--bg-color); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; }
+.coin-box span { font-weight: bold; font-size: 1.1rem; }
+.coin-icon { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
+.coin-gold .coin-icon { background: var(--gold); }
+.coin-silver .coin-icon { background: var(--silver); }
+.coin-copper .coin-icon { background: var(--copper); }
+.coin-btn { background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 1.2rem; padding: 0 5px; }
+
+.tabs-container { display: flex; gap: 8px; overflow-x: auto; padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); width: 100%; box-sizing: border-box;}
+.tabs-container::-webkit-scrollbar { display: none; }
+.tab-btn { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 20px; background: var(--bg-color); color: var(--text-main); white-space: nowrap; cursor: pointer; font-size: .9rem; }
+.tab-btn.active { background: var(--mana-color); color: white; border-color: var(--mana-color); }
+.btn-new-tab { padding: 6px 12px; border: 1px dashed var(--border-color); border-radius: 20px; background: transparent; color: var(--text-main); cursor: pointer; }
+.delete-btn { position: absolute; top: 12px; right: 12px; background: rgba(244,67,54,.2); border: 1px solid var(--danger); color: var(--danger); border-radius: 50%; width: 26px; height: 26px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.card-action { padding: 12px; border: none; background: var(--mana-color); color: white; font-weight: bold; font-size: .9rem; cursor: pointer; width: 100%; }
+.card-action:disabled { background: #555; color: #999; cursor: not-allowed; }
+
+.bottom-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--panel-bg); border-top: 1px solid var(--border-color); padding: 10px; display: flex; gap: 10px; justify-content: center; z-index: 100; box-sizing: border-box;}
+.bottom-panel button { flex: 1; max-width: 200px; padding: 12px; border: none; border-radius: 8px; font-size: .85rem; font-weight: bold; background: var(--btn-bg); color: var(--text-main); cursor: pointer; }
+
+/* --- МОДАЛКИ --- */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 10px; backdrop-filter: blur(3px); }
+.modal-overlay.active { display: flex; }
+.modal { background: var(--panel-bg); width: 100%; max-width: 520px; border-radius: 10px; padding: 20px; max-height: 92vh; overflow-y: auto; border: 1px solid var(--border-color); color: var(--text-main); position: relative; box-sizing: border-box;}
+.modal h2 { margin-top: 0; font-size: 1.3rem; padding-right: 30px; }
+.close-modal { position: absolute; top: 15px; right: 15px; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
+.form-group { margin-bottom: 10px; }
+.form-group label { display: block; font-size: .85rem; margin-bottom: 4px; font-weight: bold; color: var(--text-muted); }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 5px; font-family: inherit; font-size: .95rem; background: var(--bg-color); color: var(--text-main); box-sizing: border-box;}
+.form-group textarea { resize: vertical; min-height: 100px; }
+.form-row { display: flex; gap: 10px; }
+.form-row .form-group { flex: 1; }
+.modal-buttons { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+.modal-buttons button { flex: 1; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; min-width: 100px; }
+.btn-save { background: var(--mana-color); color: white; }
+.btn-cancel { background: var(--btn-bg); color: var(--text-main); }
+
+/* --- ХАРАКТЕРИСТИКИ --- */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+.stat-block { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; }
+.stat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;}
+.stat-title { font-weight: bold; font-size: 1.1rem; color: var(--mana-color); text-transform: uppercase; }
+.stat-inputs { display: flex; gap: 8px; align-items: center; }
+.stat-inputs input { width: 60px; text-align: center; padding: 6px; font-weight: bold; font-size: 1.1rem; background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; }
+.stat-mod { font-size: 0.9rem; color: var(--text-muted); background: var(--bg-color); padding: 4px 8px; border-radius: 4px; font-weight: bold; min-width: 40px; text-align: center;}
+
+.skill-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.skill-row:last-child { border-bottom: none; }
+.skill-name { font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 8px; flex-grow: 1; }
+.skill-bonus { font-weight: bold; font-size: 1rem; color: var(--text-main); min-width: 40px; text-align: right;}
+.prof-circle { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--text-muted); cursor: pointer; position: relative; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s; background: transparent; flex-shrink: 0;}
+.prof-circle.prof { background: var(--mana-color); border-color: var(--mana-color); }
+.prof-circle.expert { background: var(--mana-color); border-color: var(--mana-color); box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 3px var(--mana-color); }
+.saving-throw-row { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 4px; margin-bottom: 10px; }
+
+/* --- КУБИКИ --- */
+.dice-fab { position: fixed; bottom: 90px; right: 20px; width: 56px; height: 56px; border-radius: 50%; background: var(--mana-color); color: white; font-size: 1.8rem; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 500; display: flex; align-items: center; justify-content: center; transition: transform 0.2s, background 0.2s; }
+.dice-fab:hover { transform: scale(1.1); filter: brightness(1.1); }
+.dice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+.dice-btn { background: var(--btn-bg); color: var(--text-main); border: 2px solid var(--border-color); padding: 15px 0; border-radius: 8px; font-size: 1.3rem; font-weight: bold; cursor: pointer; }
+.dice-btn:active { transform: scale(0.95); background: var(--mana-color); color: white; border-color: var(--mana-color); }
+.dice-queue { display: flex; flex-direction: column; gap: 10px; min-height: 50px; background: var(--bg-color); padding: 10px; border-radius: 8px; border: 1px dashed var(--border-color); margin-bottom: 15px; }
+.dice-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 5px; }
+.dice-input { width: 60px; padding: 8px; border: 1px solid var(--border-color); border-radius: 5px; background: var(--panel-bg); color: var(--text-main); font-size: 1rem; text-align: center; }
+.dice-remove { background: none; border: none; color: var(--danger); font-size: 1.2rem; cursor: pointer; margin-left: auto; padding: 0 10px;}
+.dice-result { font-size: 2rem; font-weight: bold; text-align: center; color: var(--success); margin: 20px 0; min-height: 40px; }
+
+/* --- ЦВЕТА --- */
+.color-picker { position: absolute; top: 50px; right: 10px; background: var(--card-bg); border: 1px solid var(--border-color); padding: 10px; border-radius: 8px; display: none; z-index: 300; grid-template-columns: repeat(4, 1fr); gap: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+.color-picker.active { display: grid; }
+.color-swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.2s; }
+.color-swatch:hover { transform: scale(1.2); }
+.color-swatch.active { border-color: white; box-shadow: 0 0 5px white; }
+
+/* --- ТОСТ --- */
+#toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.9); color: white; padding: 12px 24px; border-radius: 20px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 2000; text-align: center; border: 1px solid var(--border-color); max-width: 90%; }
+#toast.show { opacity: 1; }
+.help-text { font-size: .75rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+
+/* АДАПТИВНОСТЬ ДЛЯ ТЕЛЕФОНОВ */
+@media (max-width: 600px) {
+    .stat-header { flex-direction: column; align-items: flex-start; }
+    .stat-inputs { margin-top: 5px; }
+    .stat-inputs input { width: 50px; }
+    .modal { padding: 15px; }
+    .container { grid-template-columns: 1fr; padding: 10px; }
+    .bottom-panel button { font-size: 0.75rem; padding: 10px 5px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ЭКРАН АВТОРИЗАЦИИ -->
+<div class="auth-container" id="auth-screen" style="display: none;">
+    <div class="auth-box">
+        <h2>D&D Менеджер</h2>
+        <div id="saved-accounts-list" class="saved-accounts"></div>
+        <div class="auth-tabs">
+            <div class="auth-tab active" onclick="switchAuthTab('login', this)">Вход</div>
+            <div class="auth-tab" onclick="switchAuthTab('register', this)">Регистрация</div>
+        </div>
+        <div id="auth-login" class="auth-form">
+            <input type="email" id="login-email" placeholder="Email">
+            <div class="input-wrapper">
+                <input type="password" id="login-password" placeholder="Пароль">
+                <span class="eye-icon" onclick="togglePasswordVisibility('login-password')">👁️</span>
+            </div>
+            <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 15px; cursor: pointer; font-size: 0.9rem; color: var(--text-muted); justify-content: center;">
+                <input type="checkbox" id="remember-me" style="width: auto; margin: 0;"> Запомнить меня
+            </label>
+            <button class="btn-save" style="width: 100%; padding: 12px; border-radius: 8px;" onclick="loginUser()">Войти</button>
+        </div>
+        <div id="auth-register" class="auth-form" style="display: none;">
+            <input type="text" id="reg-name" placeholder="Ваше имя">
+            <input type="email" id="reg-email" placeholder="Email">
+            <div class="input-wrapper">
+                <input type="password" id="reg-password" placeholder="Пароль">
+                <span class="eye-icon" onclick="togglePasswordVisibility('reg-password')">👁️</span>
+            </div>
+            <button class="btn-save" style="width: 100%; padding: 12px; border-radius: 8px;" onclick="registerUser()">Зарегистрироваться</button>
+        </div>
+    </div>
+</div>
+
+<!-- ЭКРАН ВЫБОРА РЕЖИМА -->
+<div class="auth-container" id="mode-screen" style="display: none;">
+    <div class="auth-box">
+        <h2>Выберите режим</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">Куда вы хотите отправиться?</p>
+        <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.1rem; margin-bottom: 10px; border-radius: 8px;" onclick="enterMode('solo')">👤 Личная песочница</button>
+        <p class="help-text" style="text-align: center; margin-bottom: 20px;">Только для вас. Вы Игрок. Создание персонажей и заклинаний.</p>
+        <button class="btn-icon" style="width: 100%; padding: 15px; font-size: 1.1rem; border-radius: 8px; background: var(--success); color:white;" onclick="enterMode('game')">👥 Игровая комната</button>
+        <p class="help-text" style="text-align: center; margin-top: 5px;">Для игры с друзьями. Есть роли Мастера и Игроков.</p>
+        <button class="btn-cancel" style="width: 100%; padding: 10px; margin-top: 20px; border-radius: 8px;" onclick="logout()">Выйти из аккаунта</button>
+    </div>
+</div>
+
+<!-- ЭКРАН ВЫБОРА РОЛИ -->
+<div class="auth-container" id="role-screen" style="display: none;">
+    <div class="auth-box">
+        <h2>Выберите роль</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">Кем вы хотите быть в этой группе?</p>
+        <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.1rem; margin-bottom: 10px; border-radius: 8px;" onclick="selectRole('dm')">👑 Я Мастер</button>
+        <button class="btn-icon" style="width: 100%; padding: 15px; font-size: 1.1rem; border-radius: 8px; background: var(--success); color:white;" onclick="selectRole('player')">⚔️ Я Игрок</button>
+    </div>
+</div>
+
+<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+<div class="profile-bar" id="main-app-bar" style="display: none;">
+    <div class="profile-name">
+        <span id="role-indicator" style="font-size: 1.2rem; margin-right: 5px;" title="Ваша роль">👑</span>
+        👤 <select id="char-select" class="profile-select" onchange="switchCharacter(event)"></select>
+        <button onclick="openModal('modal-char-settings')" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.2rem;" title="Настройки персонажа">⚙️</button>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center; position:relative;">
+        <button onclick="openModal('modal-room-settings')" class="theme-toggle" title="Настройки комнаты">🏠</button>
+        <button onclick="exportData()" class="theme-toggle" title="Экспорт JSON">💾</button>
+        <button onclick="importData()" class="theme-toggle" title="Импорт JSON">📥</button>
+        <button class="theme-toggle" onclick="toggleColorPicker(event)" title="Цвет акцента">🎨</button>
+        <button class="theme-toggle" onclick="toggleTheme()" title="Сменить тему">🌓</button>
+        <button class="theme-toggle" onclick="logout()" title="Выйти" style="color: var(--danger);">🚪</button>
+        <div class="color-picker" id="color-picker"></div>
+    </div>
+</div>
+
+<div class="main-tabs" id="main-app-tabs" style="display: none;">
+    <div class="main-tab active" data-tab="database" onclick="switchMainTab('database', this)">📖 База</div>
+    <div class="main-tab" data-tab="player" onclick="switchMainTab('player', this)">⚔️ Мой список</div>
+    <div class="main-tab" data-tab="team" onclick="switchMainTab('team', this)">👥 Группа</div>
+</div>
+
+<!-- БАЗА ЗАКЛИНАНИЙ -->
+<div id="page-database" class="page-content active">
+    <div class="search-container">
+        <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()">
+            <button class="btn-icon btn-add-db" onclick="openSpellModal()" title="Новое заклинание">+</button>
+        </div>
+    </div>
+    <div class="container" id="db-container"></div>
+</div>
+
+<!-- СПИСОК ПЕРСОНАЖА -->
+<div id="page-player" class="page-content">
+    <div class="header">
+        <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
+            <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--mana-color);" onclick="openStatsModal()">📊 Данные</button>
+            <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--warning); color:white;" onclick="openWeaponsModal()">⚔️ Оружие</button>
+        </div>
+        <div class="stat-row">
+            <div class="stat-box">
+                <div class="stat-label"><span>❤️ ХП</span></div>
+                <div class="bar-bg"><div class="bar-fill" id="hp-bar" style="background: var(--hp-color);"></div></div>
+                <div class="hp-controls" style="margin-top: 5px;">
+                    <button class="hp-btn" onclick="changeHp(-1)">-</button>
+                    <span><span id="current-hp">0</span> / <span id="max-hp-display">0</span></span>
+                    <button class="hp-btn" onclick="changeHp(1)">+</button>
+                </div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label"><span>🔮 Мана</span></div>
+                <div class="bar-bg"><div class="bar-fill" id="mana-bar" style="background: var(--mana-color);"></div></div>
+                <div class="hp-controls" style="margin-top: 5px;">
+                    <span><span id="current-mana">0</span> / <span id="max-mana-display">0</span></span>
+                </div>
+            </div>
+        </div>
+        <div class="settings-row">
+            <label>Макс. ХП: <input type="number" id="max-hp-input" value="100" min="1" onchange="updateSettings()"></label>
+            <label>Макс. мана: <input type="number" id="max-mana-input" value="50" min="1" onchange="updateSettings()"></label>
+            <label>Кор. отдых:
+                <select id="short-rest-input" onchange="updateSettings()">
+                    <option value="20">20%</option>
+                    <option value="30">30%</option>
+                </select>
+            </label>
+        </div>
+        <div class="wallet">
+            <div class="coin-box coin-gold"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('gold', -1)">-</button><span id="money-gold">0</span><button class="coin-btn" onclick="changeMoney('gold', 1)">+</button></div>
+            <div class="coin-box coin-silver"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('silver', -1)">-</button><span id="money-silver">0</span><button class="coin-btn" onclick="changeMoney('silver', 1)">+</button></div>
+            <div class="coin-box coin-copper"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('copper', -1)">-</button><span id="money-copper">0</span><button class="coin-btn" onclick="changeMoney('copper', 1)">+</button></div>
+        </div>
+    </div>
+    <div class="tabs-container" id="tabs-container"></div>
+    <div class="container" id="player-container"></div>
+    <div class="bottom-panel">
+        <button onclick="shortRest()">Кор. отдых</button>
+        <button onclick="longRest()">Длинный отдых</button>
+        <button onclick="openPotionModal()">Зелье (1d4×2)</button>
+    </div>
+</div>
+
+<!-- ГРУППА -->
+<div id="page-team" class="page-content">
+    <div class="header" style="padding: 15px; text-align: center;">
+        <h2 style="margin: 0 0 10px 0; font-size: 1.2rem;">Управление группой</h2>
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+            <button class="btn-save" style="padding: 12px 20px; font-size: 1rem; max-width: 200px; border-radius: 8px;" onclick="teamShortRest()">⛺ Короткий отдых</button>
+            <button class="btn-save" style="padding: 12px 20px; font-size: 1rem; max-width: 200px; border-radius: 8px; background: var(--success);" onclick="teamLongRest()">🌙 Длинный отдых</button>
+        </div>
+    </div>
+    <div class="team-grid" id="team-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; padding: 15px;"></div>
+</div>
+
+<button class="dice-fab" onclick="openModal('modal-dice')" title="Бросить кубики">🎲</button>
+
+<!-- МОДАЛКИ -->
+<div class="modal-overlay" id="modal-char-settings">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
+        <h2>Управление персонажем</h2>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn-save" onclick="createCharacter()">➕ Создать нового персонажа</button>
+            <button class="btn-cancel" onclick="renameCharacter()">✏️ Переименовать текущего</button>
+            <button class="btn-cancel" style="color:var(--danger); border-color:var(--danger);" onclick="deleteCharacter()">🗑️ Удалить текущего</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-room-settings">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-room-settings')">✕</button>
+        <h2>Настройки комнаты</h2>
+        <p>Текущая комната: <b id="current-room-display"></b></p>
+        <button class="btn-cancel" style="width:100%; padding:10px; margin-top:10px;" onclick="logout()">Выйти из аккаунта</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-stats">
+    <div class="modal" style="max-width: 800px;">
+        <button class="close-modal" onclick="closeModal('modal-stats')">✕</button>
+        <h2>Данные персонажа</h2>
+        <div class="stat-modal-tabs" style="display:flex; gap:5px; margin-bottom:15px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+            <div class="stat-modal-tab active" onclick="switchStatTab('tab-stats', this)">📊 Характеристики</div>
+        </div>
+        <div id="tab-stats" class="stat-tab-content active">
+            <p class="help-text" style="margin-bottom:15px;">Клик по кружочку меняет владение: Пусто (0) -> Закрашено (+2) -> Ободок (+4).</p>
+            <div class="stats-grid" id="stats-container"></div>
+        </div>
+        <div class="modal-buttons" style="margin-top:20px;">
+            <button class="btn-save" onclick="saveStats()">Сохранить изменения</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-weapons">
+    <div class="modal" style="max-width: 650px;">
+        <button class="close-modal" onclick="closeModal('modal-weapons')">✕</button>
+        <h2>Оружие</h2>
+        <table class="weapon-table" style="width:100%; border-collapse:collapse; margin-bottom:15px; font-size:0.9rem;">
+            <thead><tr><th>Название</th><th>Бонус</th><th>Урон</th><th>Действия</th><th></th></tr></thead>
+            <tbody id="weapon-list"></tbody>
+        </table>
+        <div class="weapon-actions" style="display:flex; gap:10px; justify-content:flex-end;">
+            <button class="btn-cancel" onclick="addWeapon()">+ Добавить</button>
+            <button class="btn-save" onclick="saveWeapons()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-dice">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-dice')">✕</button>
+        <h2>Бросок кубиков</h2>
+        <div class="dice-queue" id="dice-queue"><div class="dice-empty">Выберите кубики ниже</div></div>
+        <div class="dice-grid">
+            <button class="dice-btn" onclick="addDie(4)">d4</button>
+            <button class="dice-btn" onclick="addDie(6)">d6</button>
+            <button class="dice-btn" onclick="addDie(8)">d8</button>
+            <button class="dice-btn" onclick="addDie(10)">d10</button>
+            <button class="dice-btn" onclick="addDie(12)">d12</button>
+            <button class="dice-btn" onclick="addDie(20)">d20</button>
+            <button class="dice-btn" onclick="addDie(100)">d100</button>
+            <button class="dice-btn" onclick="clearDice()" style="color: var(--danger); border-color: var(--danger); grid-column: span 2;">Очистить</button>
+        </div>
+        <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.2rem; border-radius: 8px;" onclick="rollDice()">Кинуть!</button>
+        <div class="dice-result" id="dice-result"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-spell">
+    <div class="modal">
+        <h2 id="modal-title">Новое заклинание</h2>
+        <input type="hidden" id="edit-spell-id" value="">
+        <div class="form-group"><label>Название *</label><input type="text" id="add-name" placeholder="Огненный снаряд"></div>
+        <div class="form-row">
+            <div class="form-group"><label>Уровень (0–9)</label><input type="number" id="add-level" value="0" min="0" max="9"></div>
+            <div class="form-group"><label>Время</label><input type="text" id="add-time" placeholder="1 действие"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Дистанция</label><input type="text" id="add-range" placeholder="120 футов"></div>
+            <div class="form-group"><label>Длительность</label><input type="text" id="add-duration" placeholder="Мгновенная"></div>
+        </div>
+        <div class="form-group"><label>Компоненты</label><input type="text" id="add-components" placeholder="Вербальный, Соматический"></div>
+        <div class="form-group"><label>Теги (через пробел)</label><input type="text" id="add-tags" placeholder="#урон #огонь"></div>
+        <div class="form-group"><label>Описание *</label><textarea id="add-desc" placeholder="Вы бросаете комок огня..."></textarea></div>
+        <div class="modal-buttons">
+            <button class="btn-cancel" onclick="closeModal('modal-add-spell')">Отмена</button>
+            <button class="btn-save" onclick="saveNewSpell()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-potion">
+    <div class="modal" style="text-align:center;">
+        <h2>Результат броска 1d4</h2>
+        <div style="display:flex; justify-content:center; gap:10px; margin:20px 0;">
+            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="drinkPotion(1)">1</button>
+            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="drinkPotion(2)">2</button>
+            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="drinkPotion(3)">3</button>
+            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="drinkPotion(4)">4</button>
+        </div>
+        <button class="btn-cancel" style="width:100%;" onclick="closeModal('modal-potion')">Отмена</button>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+const API_BASE = '/api/v1';
+const MANA_COSTS = { 0: 2, 1: 10, 2: 25, 3: 30, 4: 50, 5: 100, 6: 150, 7: 200, 8: 250, 9: 350 };
+const STORAGE_KEYS = { activeChar: 'dnd_active_char_v10', theme: 'dnd_theme', accentColor: 'dnd_accent_color' };
+
+let currentUser = null;
+let currentRoom = 'default'; 
+let myRole = 'dm'; 
+let characters = [];
+let activeCharId = null;
+let spellDatabase = [];
+let characterSpells = {};
+let maxMana = 50;
+let currentMana = 0;
+let maxHp = 100;
+let currentHp = 100;
+let money = { gold: 0, silver: 0, copper: 0 };
+let stats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+let skills = {}; 
+let savingThrows = {}; 
+let proficienciesText = '';
+let featuresText = '';
+let classFeaturesText = '';
+let weapons = []; 
+let shortRestPercent = 30;
+let currentFolder = "Все";
+let diceQueue = []; 
+let currentColor = 'blue';
+
+const STAT_NAMES = { str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' };
+const SKILLS_LIST = {
+    str: [{ id: 'athletics', name: 'Атлетика' }],
+    dex: [{ id: 'acrobatics', name: 'Акробатика' }, { id: 'sleight_of_hand', name: 'Ловкость рук' }, { id: 'stealth', name: 'Скрытность' }],
+    int: [{ id: 'arcana', name: 'Магия' }, { id: 'history', name: 'История' }, { id: 'investigation', name: 'Анализ' }, { id: 'nature', name: 'Природа' }, { id: 'religion', name: 'Религия' }],
+    wis: [{ id: 'animal_handling', name: 'Уход за животными' }, { id: 'insight', name: 'Проницательность' }, { id: 'medicine', name: 'Медицина' }, { id: 'perception', name: 'Восприятие' }, { id: 'survival', name: 'Выживание' }],
+    cha: [{ id: 'deception', name: 'Обман' }, { id: 'intimidation', name: 'Запугивание' }, { id: 'performance', name: 'Выступление' }, { id: 'persuasion', name: 'Убеждение' }]
+};
+
+const COLOR_THEMES = {
+    blue:   { darkBg: '#1a1a2e', darkPanel: '#16213e', darkCard: '#0f3460', lightBg: '#f4f4f4', lightPanel: '#ffffff', accent: '#4a90e2' },
+    red:    { darkBg: '#2e1a1a', darkPanel: '#3e1616', darkCard: '#600f0f', lightBg: '#f4f0f0', lightPanel: '#ffffff', accent: '#e74c3c' },
+    green:  { darkBg: '#1a2e1f', darkPanel: '#163e22', darkCard: '#0f6020', lightBg: '#f0f4f0', lightPanel: '#ffffff', accent: '#2ecc71' },
+    purple: { darkBg: '#2e1a2e', darkPanel: '#3e163e', darkCard: '#600f60', lightBg: '#f4f0f4', lightPanel: '#ffffff', accent: '#9b59b6' },
+    pink:   { darkBg: '#2e1a24', darkPanel: '#3e162b', darkCard: '#600f3f', lightBg: '#fce4ec', lightPanel: '#ffffff', accent: '#e91e63' },
+    orange: { darkBg: '#2e221a', darkPanel: '#3e2916', darkCard: '#603b0f', lightBg: '#fff3e0', lightPanel: '#ffffff', accent: '#e67e22' },
+    yellow: { darkBg: '#2e2e1a', darkPanel: '#3e3e16', darkCard: '#605e0f', lightBg: '#fffde7', lightPanel: '#ffffff', accent: '#f1c40f' },
+    cyan:   { darkBg: '#1a2e2e', darkPanel: '#163e3e', darkCard: '#0f6060', lightBg: '#e0f7fa', lightPanel: '#ffffff', accent: '#00bcd4' }
+};
+
+// --- API ---
+async function apiRequest(path, method = 'GET', body = null) {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('auth_token');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}${path}`, { method, headers, body: body ? JSON.stringify(body) : null });
+    if (!res.ok) {
+        if (res.status === 401) { logout(); }
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `Ошибка сервера: ${res.status}`);
+    }
+    return res.json();
+}
+
+// --- Авторизация ---
+function getSavedAccounts() { return JSON.parse(localStorage.getItem('dnd_saved_accounts') || '[]'); }
+function saveAccount(email, token, userId, room) {
+    let accounts = getSavedAccounts();
+    accounts = accounts.filter(a => a.email !== email);
+    accounts.push({ email, token, userId, room });
+    localStorage.setItem('dnd_saved_accounts', JSON.stringify(accounts));
+    renderSavedAccounts();
+}
+function renderSavedAccounts() {
+    const list = document.getElementById('saved-accounts-list');
+    const accounts = getSavedAccounts();
+    if (accounts.length === 0) { list.innerHTML = ''; return; }
+    list.innerHTML = '<div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">Быстрый вход:</div>';
+    accounts.forEach(acc => {
+        const btn = document.createElement('div');
+        btn.className = 'saved-acc-item';
+        btn.innerHTML = `<span>👤 ${acc.email}</span><span style="font-size: 0.8rem; color: var(--mana-color);">Войти ➔</span>`;
+        btn.onclick = () => quickLogin(acc);
+        list.appendChild(btn);
+    });
+}
+async function quickLogin(acc) {
+    localStorage.setItem('auth_token', acc.token);
+    localStorage.setItem('user_id', acc.userId);
+    localStorage.setItem('user_room', acc.room);
+    currentUser = { id: acc.userId };
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('mode-screen').style.display = 'flex';
+}
+function togglePasswordVisibility(id) {
+    const input = document.getElementById(id);
+    input.type = input.type === 'password' ? 'text' : 'password';
+}
+async function registerUser() {
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!name || !email || !password) { showToast('Заполните все поля', '#f39c12'); return; }
+    try {
+        await apiRequest('/auth/register', 'POST', { email, password });
+        const data = await apiRequest('/auth/login', 'POST', { email, password });
+        const token = data.tokens.accessToken;
+        const userId = data.user.id;
+        const room = 'room_solo_' + userId;
+        localStorage.setItem('auth_token', token);
+        localStorage.setItem('user_id', userId);
+        localStorage.setItem('user_room', room);
+        currentUser = data.user;
+        saveAccount(email, token, userId, room);
+        showToast('Регистрация успешна!', '#4caf50');
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('mode-screen').style.display = 'flex';
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+async function loginUser() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    const remember = document.getElementById('remember-me').checked;
+    try {
+        const data = await apiRequest('/auth/login', 'POST', { email, password });
+        const token = data.tokens.accessToken;
+        const userId = data.user.id;
+        const room = 'room_solo_' + userId;
+        localStorage.setItem('auth_token', token);
+        localStorage.setItem('user_id', userId);
+        localStorage.setItem('user_room', room);
+        currentUser = data.user;
+        if (remember) saveAccount(email, token, userId, room);
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('mode-screen').style.display = 'flex';
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+function logout() {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('user_id');
+    localStorage.removeItem('user_room');
+    window.location.reload();
+}
+function switchAuthTab(tab, btn) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('auth-login').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('auth-register').style.display = tab === 'register' ? 'block' : 'none';
+}
+function enterMode(mode) {
+    if(mode === 'solo') {
+        myRole = 'player';
+        currentRoom = 'room_solo_' + currentUser.id;
+        localStorage.setItem('user_room', currentRoom);
+        document.getElementById('mode-screen').style.display = 'none';
+        startApp();
+    } else {
+        document.getElementById('mode-screen').style.display = 'none';
+        document.getElementById('role-screen').style.display = 'flex';
+    }
+}
+function selectRole(role) {
+    myRole = role;
+    currentRoom = 'room_game_' + currentUser.id + '_' + Date.now(); 
+    localStorage.setItem('user_room', currentRoom);
+    document.getElementById('role-screen').style.display = 'none';
+    startApp();
+}
+
+// --- Запуск приложения ---
+async function startApp() {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('mode-screen').style.display = 'none';
+    document.getElementById('role-screen').style.display = 'none';
+    document.getElementById('main-app-bar').style.display = 'flex';
+    document.getElementById('main-app-tabs').style.display = 'flex';
+    
+    // Принудительно скрываем все страницы, показываем только Базу
+    document.querySelectorAll('.page-content').forEach(c => c.style.display = 'none');
+    document.getElementById('page-database').style.display = 'block';
+    document.getElementById('page-database').classList.add('active');
+    document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('.main-tab[data-tab="database"]').classList.add('active');
+
+    document.getElementById('current-room-display').textContent = currentRoom;
+    document.getElementById('role-indicator').textContent = myRole === 'dm' ? '👑' : '⚔️';
+    
+    await loadCloudData();
+    updateProfileSelect();
+    filterDatabase();
+    renderTabs();
+    renderPlayerCards();
+    renderTeam();
+    updateUI();
+    loadThemeSettings();
+}
+
+async function loadCloudData() {
+    try {
+        const charsResponse = await apiRequest(`/characters?room_id=${currentRoom}`);
+        
+        let charsArray = [];
+        if (Array.isArray(charsResponse)) charsArray = charsResponse;
+        else if (charsResponse && Array.isArray(charsResponse.data)) charsArray = charsResponse.data;
+        else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
+        
+        characters = charsArray.map(c => ({ ...c.data, id: c.id, name: c.name }));
+
+        if (characters.length === 0) {
+            await createCharacter(true);
+        } else {
+            const savedActive = localStorage.getItem(STORAGE_KEYS.activeChar);
+            activeCharId = characters.find(c => c.id === savedActive) ? savedActive : characters[0].id;
+            loadCharacterSettings();
+        }
+
+        const spellsResponse = await apiRequest(`/spells?room_id=${currentRoom}`);
+        let spellsArray = [];
+        if (Array.isArray(spellsResponse)) spellsArray = spellsResponse;
+        else if (spellsResponse && Array.isArray(spellsResponse.data)) spellsArray = spellsResponse.data;
+        else if (spellsResponse && spellsResponse.rows) spellsArray = spellsResponse.rows;
+
+        spellDatabase = spellsArray.map(s => ({ ...s.data, id: s.id, name: s.name }));
+
+    } catch (e) { 
+        console.error('Ошибка загрузки:', e); 
+        showToast('Ошибка загрузки данных', '#f44336');
+    }
+}
+
+// --- Персонажи ---
+function updateProfileSelect() {
+    const select = document.getElementById('char-select');
+    select.innerHTML = '';
+    characters.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id; opt.textContent = c.name;
+        if (c.id === activeCharId) opt.selected = true;
+        select.appendChild(opt);
+    });
+}
+async function createCharacter(silent = false) {
+    const name = silent ? 'Мой Герой' : prompt('Имя нового персонажа:');
+    if (!name || !name.trim()) return;
+    try {
+        const created = await apiRequest('/characters', 'POST', {
+            name: name.trim(),
+            owner_id: localStorage.getItem('user_id'),
+            room_id: currentRoom,
+            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'] }
+        });
+        characters.push({ ...created.data, id: created.id, name: created.name });
+        activeCharId = created.id;
+        localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
+        saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
+        if (!silent) { showToast('Персонаж создан!', '#4caf50'); closeModal('modal-char-settings'); }
+    } catch (e) { if(!silent) showToast(e.message, '#f44336'); }
+}
+function switchCharacter(e) {
+    saveCharacterSettings(); 
+    activeCharId = e.target.value;
+    localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
+    loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
+    showToast(`Персонаж: ${characters.find(x=>x.id===activeCharId).name}`, 'var(--mana-color)');
+}
+function renameCharacter() {
+    const c = characters.find(x => x.id === activeCharId);
+    const name = prompt('Новое имя:', c.name);
+    if (!name || !name.trim()) return;
+    c.name = name.trim();
+    saveCharacterSettings(); updateProfileSelect(); renderTeam();
+    closeModal('modal-char-settings');
+}
+function deleteCharacter() {
+    if (characters.length <= 1) { showToast('Нельзя удалить последнего', '#f44336'); return; }
+    const c = characters.find(x => x.id === activeCharId);
+    if (!confirm(`Удалить "${c.name}"?`)) return;
+    apiRequest(`/characters/${c.id}`, 'DELETE').catch(()=>{});
+    characters = characters.filter(x => x.id !== activeCharId);
+    activeCharId = characters[0].id; 
+    localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
+    saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
+    closeModal('modal-char-settings');
+}
+function saveCharacterSettings() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    c.maxMana = maxMana; c.currentMana = currentMana; c.shortRest = shortRestPercent;
+    c.maxHp = maxHp; c.currentHp = currentHp; c.money = { ...money };
+    c.stats = { ...stats }; c.skills = { ...skills }; c.savingThrows = { ...savingThrows };
+    c.weapons = JSON.parse(JSON.stringify(weapons));
+    apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(e => console.error("Save error", e));
+}
+function loadCharacterSettings() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    maxMana = Math.max(1, parseInt(c.maxMana) || 50); currentMana = c.currentMana !== undefined ? Math.min(maxMana, Math.max(0, parseInt(c.currentMana) || 0)) : maxMana;
+    maxHp = Math.max(1, parseInt(c.maxHp) || 100); currentHp = c.currentHp !== undefined ? Math.min(maxHp, Math.max(0, parseInt(c.currentHp) || 0)) : maxHp;
+    money = c.money || { gold: 0, silver: 0, copper: 0 }; stats = c.stats || { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+    skills = c.skills || {}; savingThrows = c.savingThrows || {};
+    Object.values(SKILLS_LIST).flat().forEach(s => { if(skills[s.id] === undefined) skills[s.id] = 0; });
+    Object.keys(STAT_NAMES).forEach(k => { if(savingThrows[k] === undefined) savingThrows[k] = 0; });
+    weapons = c.weapons ? JSON.parse(JSON.stringify(c.weapons)) : [];
+    shortRestPercent = parseInt(c.shortRest) || 30;
+    document.getElementById('max-hp-input').value = maxHp; document.getElementById('max-mana-input').value = maxMana; document.getElementById('short-rest-input').value = shortRestPercent;
+    updateUI();
+}
+
+// --- UI ---
+function updateUI() {
+    document.getElementById('current-mana').textContent = currentMana;
+    document.getElementById('max-mana-display').textContent = maxMana;
+    document.getElementById('current-hp').textContent = currentHp;
+    document.getElementById('max-hp-display').textContent = maxHp;
+    document.getElementById('mana-bar').style.width = Math.min(100, Math.max(0, (currentMana / maxMana) * 100)) + '%';
+    document.getElementById('hp-bar').style.width = Math.min(100, Math.max(0, (currentHp / maxHp) * 100)) + '%';
+    document.getElementById('money-gold').textContent = money.gold || 0;
+    document.getElementById('money-silver').textContent = money.silver || 0;
+    document.getElementById('money-copper').textContent = money.copper || 0;
+}
+function changeHp(amount) {
+    currentHp = Math.min(maxHp, Math.max(0, currentHp + amount));
+    saveCharacterSettings(); updateUI();
+}
+function changeMoney(type, amount) {
+    money[type] = Math.max(0, (money[type] || 0) + amount);
+    saveCharacterSettings(); updateUI();
+}
+function updateSettings() {
+    maxHp = parseInt(document.getElementById('max-hp-input').value) || 100;
+    maxMana = parseInt(document.getElementById('max-mana-input').value) || 50;
+    shortRestPercent = parseInt(document.getElementById('short-rest-input').value) || 30;
+    if (currentHp > maxHp) currentHp = maxHp;
+    if (currentMana > maxMana) currentMana = maxMana;
+    saveCharacterSettings(); updateUI();
+}
+function shortRest() {
+    currentMana = Math.min(maxMana, currentMana + Math.floor(maxMana * (shortRestPercent / 100)));
+    currentHp = Math.min(maxHp, currentHp + Math.floor(maxHp * (shortRestPercent / 100)));
+    saveCharacterSettings(); updateUI(); showToast('⛺ Отдых', '#f39c12');
+}
+function longRest() {
+    currentMana = maxMana; currentHp = maxHp;
+    saveCharacterSettings(); updateUI(); showToast('🌙 Полный отдых', '#27ae60');
+}
+function openPotionModal() { openModal('modal-potion'); }
+function drinkPotion(roll) {
+    currentMana = Math.min(maxMana, currentMana + roll * 2);
+    saveCharacterSettings(); updateUI(); closeModal('modal-potion');
+}
+
+// --- Статы ---
+function openStatsModal() { renderStats(); openModal('modal-stats'); }
+function renderStats() {
+    const container = document.getElementById('stats-container');
+    container.innerHTML = '';
+    Object.keys(STAT_NAMES).forEach(key => {
+        const val = stats[key];
+        const mod = Math.floor((val - 10) / 2);
+        const modSign = mod >= 0 ? '+' + mod : mod;
+        let skillsHtml = '';
+        if (SKILLS_LIST[key]) {
+            SKILLS_LIST[key].forEach(skill => {
+                const profLevel = skills[skill.id] || 0;
+                const total = mod + (profLevel * 2);
+                const sign = total >= 0 ? '+' + total : total;
+                skillsHtml += `<div class="skill-row"><div class="skill-name" onclick="cycleSkill('${skill.id}')"><div class="prof-circle ${profLevel===1?'prof':profLevel===2?'expert':''}"></div> ${skill.name}</div><div class="skill-bonus">${sign}</div></div>`;
+            });
+        }
+        const saveProf = savingThrows[key] || 0;
+        const saveTotal = mod + (saveProf * 2);
+        const saveSign = saveTotal >= 0 ? '+' + saveTotal : saveTotal;
+        const block = document.createElement('div');
+        block.className = 'stat-block';
+        block.innerHTML = `
+            <div class="stat-header">
+                <div class="stat-title">${STAT_NAMES[key]}</div>
+                <div class="stat-inputs">
+                    <input type="number" value="${val}" onchange="stats['${key}']=parseInt(this.value)||10; renderStats();">
+                    <span class="stat-mod">${modSign}</span>
+                </div>
+            </div>
+            <div class="saving-throw-row">
+                <div class="saving-throw-label" onclick="cycleSave('${key}')" style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+                    <div class="prof-circle ${saveProf===1?'prof':''}"></div> Спасбросок
+                </div>
+                <div class="skill-bonus">${saveSign}</div>
+            </div>
+            ${skillsHtml}
+        `;
+        container.appendChild(block);
+    });
+}
+function cycleSkill(id) { skills[id] = ((skills[id]||0)+1)%3; renderStats(); }
+function cycleSave(key) { savingThrows[key] = ((savingThrows[key]||0)+1)%2; renderStats(); }
+function saveStats() { saveCharacterSettings(); closeModal('modal-stats'); showToast('Сохранено', '#4caf50'); }
+
+// --- Оружие ---
+function openWeaponsModal() { renderWeapons(); openModal('modal-weapons'); }
+function renderWeapons() {
+    const list = document.getElementById('weapon-list');
+    list.innerHTML = '';
+    weapons.forEach((w, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input type="text" value="${w.name||''}" onchange="weapons[${i}].name=this.value" style="width:100%; padding:4px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px;"></td>
+                        <td><input type="text" value="${w.bonus||'+0'}" onchange="weapons[${i}].bonus=this.value" style="width:100%; padding:4px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px;"></td>
+                        <td><input type="text" value="${w.dmg||'1d6'}" onchange="weapons[${i}].dmg=this.value" style="width:100%; padding:4px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px;"></td>
+                        <td><button onclick="rollWep(${i}, 'atk')" style="padding:4px 8px; background:var(--mana-color); color:white; border:none; border-radius:4px; cursor:pointer;">Атк</button> <button onclick="rollWep(${i}, 'dmg')" style="padding:4px 8px; background:var(--danger); color:white; border:none; border-radius:4px; cursor:pointer;">Урон</button></td>
+                        <td><button onclick="weapons.splice(${i},1); renderWeapons();" style="background:none; border:none; color:var(--danger); cursor:pointer;">✕</button></td>`;
+        list.appendChild(tr);
+    });
+}
+function addWeapon() { weapons.push({ name: 'Меч', bonus: '+2', dmg: '1d8' }); renderWeapons(); }
+function saveWeapons() { saveCharacterSettings(); closeModal('modal-weapons'); }
+function rollWep(i, type) {
+    const w = weapons[i];
+    let res = 0;
+    if (type === 'atk') res = Math.floor(Math.random() * 20) + 1 + (parseInt(w.bonus) || 0);
+    else { const m = w.dmg.match(/(\d+)d(\d+)/); if(m) { for(let j=0; j<parseInt(m[1]); j++) res += Math.floor(Math.random()*parseInt(m[2]))+1; } else res = parseInt(w.dmg)||0; }
+    openModal('modal-dice');
+    document.getElementById('dice-result').innerHTML = `${w.name} (${type}): <b>${res}</b>`;
+}
+
+// --- Кубики ---
+function addDie(sides) { diceQueue.push({ id: Date.now().toString(), sides, count: 1, mod: 0 }); renderDiceQueue(); }
+function renderDiceQueue() {
+    const c = document.getElementById('dice-queue');
+    if(!diceQueue.length) { c.innerHTML = '<div style="color:var(--text-muted); text-align:center;">Пусто</div>'; return; }
+    c.innerHTML = '';
+    diceQueue.forEach(d => {
+        c.innerHTML += `<div class="dice-row"><span>d${d.sides}</span><input class="dice-input" type="number" value="${d.count}" onchange="diceQueue.find(x=>x.id==='${d.id}').count=parseInt(this.value)||1"><input class="dice-input" type="number" value="${d.mod}" onchange="diceQueue.find(x=>x.id==='${d.id}').mod=parseInt(this.value)||0"><button class="dice-remove" onclick="diceQueue=diceQueue.filter(x=>x.id!=='${d.id}'); renderDiceQueue();">✕</button></div>`;
+    });
+}
+function clearDice() { diceQueue = []; renderDiceQueue(); document.getElementById('dice-result').innerHTML = ''; }
+function rollDice() {
+    let total = 0, det = [];
+    diceQueue.forEach(d => {
+        let r = [];
+        for(let i=0; i<d.count; i++) { const v = Math.floor(Math.random()*d.sides)+1; r.push(v); total+=v; }
+        total += d.mod;
+        det.push(`${d.count}d${d.sides}(${r.join(',')})${d.mod?(d.mod>0?'+'+d.mod:d.mod):''}`);
+    });
+    document.getElementById('dice-result').innerHTML = `<div style="font-size:1rem;color:var(--text-muted);">${det.join(' + ')}</div><br>${total}`;
+}
+
+// --- Заклинания ---
+function filterDatabase() {
+    const query = document.getElementById('search-input').value.toLowerCase().trim();
+    const container = document.getElementById('db-container');
+    container.innerHTML = '';
+    const filtered = spellDatabase.filter(s => !query || (s.name + " " + (s.tags||[]).join(" ")).toLowerCase().includes(query));
+    filtered.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="card-header" onclick="this.parentElement.classList.toggle('expanded')">
+                <div><div class="card-title">${escapeHtml(s.name)}</div><div class="card-subtitle">${s.level===0?'Заговор':s.level+' ур.'}</div></div>
+                <div>▼</div>
+            </div>
+            <div class="card-details" style="display:none; padding:15px; border-top:1px solid var(--border-color);">
+                <div style="margin-bottom:10px;">${escapeHtml(s.desc||'')}</div>
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${(s.tags||[]).map(t=>`<span style="background:var(--tag-bg); color:var(--tag-color); padding:2px 8px; border-radius:12px; font-size:0.8rem;">${t}</span>`).join('')}</div>
+                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список</button>
+            </div>`;
+        const edit = document.createElement('button');
+        edit.className = 'edit-btn'; edit.innerHTML = '✏️'; edit.onclick = (e) => { e.stopPropagation(); openSpellModal(s); };
+        card.querySelector('.card-header').appendChild(edit);
+        container.appendChild(card);
+    });
+}
+
+function renderTabs() {
+    const c = document.getElementById('tabs-container');
+    c.innerHTML = '';
+    const char = characters.find(x=>x.id===activeCharId);
+    const folders = char?.folders || ['Все'];
+    folders.forEach(f => {
+        const b = document.createElement('button');
+        b.className = `tab-btn ${f===currentFolder?'active':''}`;
+        b.textContent = f;
+        b.onclick = () => { currentFolder = f; renderTabs(); renderPlayerCards(); };
+        c.appendChild(b);
+    });
+    const a = document.createElement('button');
+    a.className = 'btn-new-tab'; a.textContent = '+ Папка';
+    a.onclick = () => { const n = prompt('Имя папки:'); if(n && !folders.includes(n)) { folders.push(n); saveCharacterSettings(); renderTabs(); } };
+    c.appendChild(a);
+}
+
+function renderPlayerCards() {
+    const c = document.getElementById('player-container');
+    c.innerHTML = '';
+    const char = characters.find(x=>x.id===activeCharId);
+    let my = spellDatabase.filter(s => s.folder === currentFolder && s.owner === activeCharId);
+    if(currentFolder === 'Все') my = spellDatabase.filter(s => !s.folder);
+    my.forEach(s => {
+        const cost = MANA_COSTS[s.level] || 0;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<div class="card-header"><div class="card-title">${escapeHtml(s.name)}</div></div><button class="card-action" onclick="castSpell(${cost}, '${escapeHtml(s.name)}')">Сотворить (${cost})</button>`;
+        c.appendChild(card);
+    });
+}
+
+async function addToMyList(id) {
+    const base = spellDatabase.find(s=>s.id===id);
+    if(!base) return;
+    const char = characters.find(x=>x.id===activeCharId);
+    const folders = char.folders || ['Все'];
+    let target = folders.length > 1 ? folders[1] : 'Бой';
+    if(!folders.includes(target)) folders.push(target);
+    const payload = {
+        room_id: currentRoom,
+        name: base.name,
+        data: { ...base, folder: target, owner: activeCharId }
+    };
+    try {
+        const res = await apiRequest('/spells', 'POST', payload);
+        spellDatabase.push({ ...res.data, id: res.id, name: res.name });
+        saveCharacterSettings(); renderPlayerCards(); showToast('Добавлено', '#4caf50');
+    } catch(e) { showToast(e.message, '#f44336'); }
+}
+
+async function castSpell(cost, name) {
+    if(currentMana < cost) { showToast('Мало маны!', '#f44336'); return; }
+    currentMana -= cost;
+    saveCharacterSettings(); updateUI();
+    showToast(`✨ ${name} (-${cost})`, '#4caf50');
+}
+
+function openSpellModal(spell = null) {
+    openModal('modal-add-spell');
+    document.getElementById('modal-title').textContent = spell ? 'Редактировать' : 'Новое';
+    document.getElementById('edit-spell-id').value = spell?.id || '';
+    document.getElementById('add-name').value = spell?.name || '';
+    document.getElementById('add-level').value = spell?.level || 0;
+    document.getElementById('add-desc').value = spell?.desc || '';
+    document.getElementById('add-tags').value = (spell?.tags || []).join(' ');
+    document.getElementById('add-time').value = spell?.time || '';
+    document.getElementById('add-range').value = spell?.range || '';
+    document.getElementById('add-duration').value = spell?.duration || '';
+    document.getElementById('add-components').value = spell?.components || '';
+}
+
+async function saveNewSpell() {
+    const id = document.getElementById('edit-spell-id').value;
+    const name = document.getElementById('add-name').value.trim();
+    const desc = document.getElementById('add-desc').value.trim();
+    if(!name || !desc) { showToast('Заполните поля', '#f39c12'); return; }
+    const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
+    const payload = {
+        room_id: currentRoom,
+        name,
+        data: { name, desc, level: parseInt(document.getElementById('add-level').value)||0, tags, time: document.getElementById('add-time').value, range: document.getElementById('add-range').value, duration: document.getElementById('add-duration').value, components: document.getElementById('add-components').value }
+    };
+    try {
+        if(id) {
+            await apiRequest(`/spells/${id}`, 'PATCH', payload);
+            const i = spellDatabase.findIndex(s=>s.id===id);
+            if(i!==-1) spellDatabase[i] = { ...spellDatabase[i], ...payload.data };
+        } else {
+            const res = await apiRequest('/spells', 'POST', payload);
+            spellDatabase.push({ ...res.data, id: res.id, name: res.name });
+        }
+        filterDatabase(); closeModal('modal-add-spell'); showToast('Сохранено', '#4caf50');
+    } catch(e) { showToast(e.message, '#f44336'); }
+}
+
+// --- Тема и цвета ---
+function toggleTheme() {
+    document.body.classList.toggle('light-theme');
+    localStorage.setItem(STORAGE_KEYS.theme, document.body.classList.contains('light-theme') ? 'light' : 'dark');
+}
+function toggleColorPicker(e) {
+    e.stopPropagation();
+    document.getElementById('color-picker').classList.toggle('active');
+}
+function applyColor(key) {
+    const t = COLOR_THEMES[key];
+    if(!t) return;
+    document.documentElement.style.setProperty('--mana-color', t.accent);
+    const isL = document.body.classList.contains('light-theme');
+    document.documentElement.style.setProperty('--bg-color', isL ? t.lightBg : t.darkBg);
+    document.documentElement.style.setProperty('--panel-bg', isL ? t.lightPanel : t.darkPanel);
+    document.documentElement.style.setProperty('--card-bg', isL ? t.lightPanel : t.darkCard);
+    localStorage.setItem(STORAGE_KEYS.accentColor, key);
+}
+function loadThemeSettings() {
+    if(localStorage.getItem(STORAGE_KEYS.theme) === 'light') document.body.classList.add('light-theme');
+    const c = localStorage.getItem(STORAGE_KEYS.accentColor) || 'blue';
+    applyColor(c);
+    const p = document.getElementById('color-picker');
+    p.innerHTML = Object.keys(COLOR_THEMES).map(k=>`<div class="color-swatch" style="background:${COLOR_THEMES[k].accent}" onclick="applyColor('${k}'); document.getElementById('color-picker').classList.remove('active')"></div>`).join('');
+}
+document.addEventListener('click', e => {
+    const p = document.getElementById('color-picker');
+    if(p && !p.contains(e.target) && !e.target.closest('button[onclick="toggleColorPicker(event)"]')) p.classList.remove('active');
+});
+
+// --- Утилиты ---
+function escapeHtml(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
+function switchMainTab(id, el) {
+    document.querySelectorAll('.main-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.page-content').forEach(p=>p.classList.remove('active'));
+    el.classList.add('active'); document.getElementById('page-'+id).classList.add('active');
+}
+function switchStatTab(id, el) {
+    document.querySelectorAll('.stat-tab-content').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.stat-modal-tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById(id).classList.add('active'); el.classList.add('active');
+}
+function renderTeam() {
+    document.getElementById('team-container').innerHTML = characters.map(c => `
+        <div class="card" style="padding:15px; cursor:pointer;" onclick="switchCharFromTeam('${c.id}')">
+            <div style="font-weight:bold; margin-bottom:10px;">${escapeHtml(c.name)}</div>
+            <div style="font-size:0.8rem;">HP: ${c.currentHp||0}/${c.maxHp||0}</div>
+            <div style="font-size:0.8rem;">Мана: ${c.currentMana||0}/${c.maxMana||0}</div>
+        </div>
+    `).join('');
+}
+
+function switchCharFromTeam(id) {
+    if (id === activeCharId) return;
+    document.getElementById('char-select').value = id;
+    switchCharacter({ target: { value: id } });
+    document.querySelector('.main-tab[data-tab="player"]').click();
+}
+
+function teamShortRest() {
+    if (myRole !== 'dm') { showToast('Только Мастер может отдыхать за всех', '#f44336'); return; }
+    characters.forEach(c => {
+        const restoreMana = Math.floor((c.maxMana || 50) * ((c.shortRest || 30) / 100));
+        const restoreHp = Math.floor((c.maxHp || 100) * ((c.shortRest || 30) / 100));
+        c.currentMana = Math.min(c.maxMana || 50, (c.currentMana || 0) + restoreMana);
+        c.currentHp = Math.min(c.maxHp || 100, (c.currentHp || 0) + restoreHp);
+        apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(()=>{});
+    });
+    loadCharacterSettings(); updateUI(); renderTeam();
+    showToast('⛺ Группа отдохнула!', '#f39c12');
+}
+
+function teamLongRest() {
+    if (myRole !== 'dm') { showToast('Только Мастер может отдыхать за всех', '#f44336'); return; }
+    characters.forEach(c => {
+        c.currentMana = c.maxMana || 50;
+        c.currentHp = c.maxHp || 100;
+        apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(()=>{});
+    });
+    loadCharacterSettings(); updateUI(); renderTeam();
+    showToast('🌙 Группа восстановлена!', '#27ae60');
+}
+
+// --- ЭКСПОРТ / ИМПОРТ ---
+function exportData() {
+    const data = { characters, spellDatabase, activeCharId };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dnd_backup_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Данные экспортированы', '#4caf50');
+}
+
+function importData() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            try {
+                const data = JSON.parse(event.target.result);
+                if (data.characters && data.spellDatabase) {
+                    showToast('Импорт данных...', '#f39c12');
+                    characters = data.characters;
+                    spellDatabase = data.spellDatabase;
+                    if(data.activeCharId) activeCharId = data.activeCharId;
+                    saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
+                    showToast('Данные импортированы (локально)', '#4caf50');
+                } else {
+                    showToast('Неверный формат файла', '#f44336');
+                }
+            } catch (err) { showToast('Ошибка чтения файла', '#f44336'); }
+        };
+        reader.readAsText(file);
+    };
+    input.click();
+}
+
+// Запуск
+(async () => {
+    renderSavedAccounts();
+    const token = localStorage.getItem('auth_token');
+    if(token) {
+        currentUser = { id: localStorage.getItem('user_id') };
+        document.getElementById('mode-screen').style.display = 'flex';
+    } else {
+        document.getElementById('auth-screen').style.display = 'flex';
+    }
+})();
+</script>
+</body>
+</html>
