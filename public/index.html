@@ -478,37 +478,44 @@ button { font-family: inherit; }
         </div>
 
         <div id="tab-appearance" class="stat-tab-content">
-            <div class="form-group">
-                <label>Внешность (описание)</label>
-                <textarea id="appearance-text" style="min-height: 150px; font-size: 1rem;" placeholder="Опишите внешность персонажа..."></textarea>
-            </div>
-            <div class="form-group">
-                <label>Фото в полный рост (ссылка)</label>
-                <input type="text" id="fullbody-image-url" placeholder="https://example.com/fullbody.jpg">
-                <p class="help-text">Это фото будет открываться при нажатии на аватарку.</p>
-            </div>
-            
-            <hr style="border-color: var(--border-color); margin: 20px 0;">
-            
-            <h4>Настройка аватарки</h4>
-            <p class="help-text">Введите ссылку на ту же картинку и настройте координаты (от 0 до 100%), чтобы вырезать нужный кусок.</p>
-            <div class="form-group">
-                <label>Ссылка для аватарки (можно ту же)</label>
-                <input type="text" id="avatar-image-url" placeholder="https://example.com/fullbody.jpg">
-            </div>
-            <div class="form-row">
-                <div class="form-group"><label>Смещение X (%)</label><input type="number" id="avatar-pos-x" value="50" min="0" max="100"></div>
-                <div class="form-group"><label>Смещение Y (%)</label><input type="number" id="avatar-pos-y" value="50" min="0" max="100"></div>
-                <div class="form-group"><label>Масштаб (%)</label><input type="number" id="avatar-zoom" value="100" min="10" max="300"></div>
-            </div>
+    <div class="form-group">
+        <label>Внешность (описание)</label>
+        <textarea id="appearance-text" style="min-height: 150px; font-size: 1rem;" placeholder="Опишите внешность персонажа..."></textarea>
+    </div>
+    
+    <!-- Поле для ссылки на фото -->
+    <div class="form-group">
+        <label>Фото в полный рост (ссылка)</label>
+        <input type="text" id="fullbody-image-url" placeholder="https://example.com/fullbody.jpg" oninput="previewFullBody()">
+        <p class="help-text">Вставьте прямую ссылку на картинку.</p>
+    </div>
 
-            <div style="text-align: center; margin-top: 15px;">
-                <p class="help-text">Предпросмотр:</p>
-                <div id="avatar-preview" style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin: 0 auto; border: 2px solid var(--mana-color);">
-                    <img id="avatar-preview-img" src="" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;">
-                </div>
-            </div>
+    <!-- Само фото -->
+    <div id="fullbody-preview-container" style="text-align: center; margin-bottom: 20px; display: none;">
+        <img id="fullbody-preview-img" src="" style="max-width: 100%; max-height: 300px; border-radius: 8px; border: 1px solid var(--border-color);">
+    </div>
+    
+    <hr style="border-color: var(--border-color); margin: 20px 0;">
+    
+    <h4>Настройка аватарки</h4>
+    <p class="help-text">Введите ссылку на ту же картинку и настройте координаты (от 0 до 100%), чтобы вырезать нужный кусок.</p>
+    <div class="form-group">
+        <label>Ссылка для аватарки (можно ту же)</label>
+        <input type="text" id="avatar-image-url" placeholder="https://example.com/fullbody.jpg" oninput="updateAvatarPreview()">
+    </div>
+    <div class="form-row">
+        <div class="form-group"><label>Смещение X (%)</label><input type="number" id="avatar-pos-x" value="50" min="0" max="100" oninput="updateAvatarPreview()"></div>
+        <div class="form-group"><label>Смещение Y (%)</label><input type="number" id="avatar-pos-y" value="50" min="0" max="100" oninput="updateAvatarPreview()"></div>
+        <div class="form-group"><label>Масштаб (%)</label><input type="number" id="avatar-zoom" value="100" min="10" max="300" oninput="updateAvatarPreview()"></div>
+    </div>
+
+    <div style="text-align: center; margin-top: 15px;">
+        <p class="help-text">Предпросмотр аватарки:</p>
+        <div id="avatar-preview" style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin: 0 auto; border: 2px solid var(--mana-color);">
+            <img id="avatar-preview-img" src="" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;">
         </div>
+    </div>
+</div>
 
         <div class="modal-buttons" style="position: sticky; bottom: -20px; background: var(--panel-bg); padding: 10px 0; margin-top: 20px; border-top: 1px solid var(--border-color);">
             <button class="btn-save" onclick="saveStats()">Сохранить изменения</button>
@@ -1580,6 +1587,19 @@ function showFullBody(url) {
     if (!url) { showToast('У этого персонажа нет фото в полный рост', '#f39c12'); return; }
     document.getElementById('fullbody-img').src = url;
     openModal('modal-fullbody');
+}
+    
+function previewFullBody() {
+    const url = document.getElementById('fullbody-image-url').value.trim();
+    const container = document.getElementById('fullbody-preview-container');
+    const img = document.getElementById('fullbody-preview-img');
+    
+    if (url) {
+        img.src = url;
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
 }
 
 function switchCharFromTeam(id) {
