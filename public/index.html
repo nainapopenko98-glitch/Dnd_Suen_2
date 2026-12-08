@@ -180,6 +180,57 @@ button { font-family: inherit; }
     .modal { padding: 15px; }
     .container { grid-template-columns: 1fr; padding: 10px; }
     .bottom-panel button { font-size: 0.75rem; padding: 10px 5px; }
+
+/* --- Вкладки в характеристиках --- */
+.stat-modal-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+.stat-modal-tabs::-webkit-scrollbar {
+    display: none; /* Скрываем скроллбар */
+}
+.stat-modal-tab {
+    padding: 8px 15px;
+    border-radius: 8px;
+    background: var(--btn-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.9rem;
+    flex-shrink: 0; /* Запрещаем сжиматься */
+    transition: all 0.2s;
+}
+.stat-modal-tab:hover {
+    filter: brightness(1.2);
+}
+.stat-modal-tab.active {
+    background: var(--mana-color);
+    color: white;
+    border-color: var(--mana-color);
+}
+
+/* --- Модалка для фото в полный рост --- */
+#modal-fullbody .modal {
+    background: rgba(0,0,0,0.95);
+    border: none;
+    padding: 10px;
+    max-width: 800px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+#fullbody-img {
+    max-width: 100%;
+    max-height: 90vh;
+    border-radius: 8px;
+    object-fit: contain;
+}
 }
 </style>
 </head>
@@ -375,7 +426,7 @@ button { font-family: inherit; }
     <div class="modal" style="max-width: 800px;">
         <button class="close-modal" onclick="closeModal('modal-stats')">✕</button>
         <h2>Данные персонажа</h2>
-        <div class="stat-modal-tabs" style="display:flex; gap:5px; margin-bottom:15px; border-bottom:1px solid var(--border-color); padding-bottom:10px; overflow-x:auto;">
+        <div class="stat-modal-tabs" style="display:flex; gap:8px; margin-bottom:15px; border-bottom:1px solid var(--border-color); padding-bottom:10px; overflow-x:auto; white-space:nowrap;">
             <div class="stat-modal-tab active" onclick="switchStatTab('tab-stats', this)">📊 Характеристики</div>
             <div class="stat-modal-tab" onclick="switchStatTab('tab-proficiencies', this)">📜 Владения</div>
             <div class="stat-modal-tab" onclick="switchStatTab('tab-features', this)">✨ Способности</div>
