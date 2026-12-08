@@ -240,6 +240,16 @@ button { font-family: inherit; }
     </div>
 </div>
 
+<!-- ЭКРАН ВЫБОРА ПЕРСОНАЖА -->
+<div class="auth-container" id="char-select-screen" style="display: none;">
+    <div class="auth-box" style="max-width: 500px;">
+        <h2>Выберите персонажа</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">За кого вы будете играть в этой комнате?</p>
+        <div id="char-list-container" style="display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; margin-bottom: 15px;"></div>
+        <button class="btn-cancel" style="width: 100%; padding: 10px;" onclick="logout()">Выйти</button>
+    </div>
+</div>
+
 <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
 <div class="profile-bar" id="main-app-bar" style="display: none;">
     <div class="profile-name">
@@ -627,6 +637,79 @@ async function startApp() {
     document.getElementById('auth-screen').style.display = 'none';
     document.getElementById('mode-screen').style.display = 'none';
     document.getElementById('role-screen').style.display = 'none';
+
+    // Если мы в личной песочнице, показываем интерфейс сразу
+    if (currentRoom.startsWith('room_solo_')) {
+        myRole = 'player';
+        await loadCloudData();
+        showMainApp();
+    } else {
+        // Если в игровой комнате, показываем выбор персонажа
+        await showCharacterSelect();
+    }
+}
+
+async function showCharacterSelect() {
+    document.getElementById('char-select-screen').style.display = 'flex';
+    
+    try {
+        const charsResponse = await apiRequest(`/characters`);
+        let charsArray = [];
+        if (Array.isArray(charsResponse)) charsArray = charsResponse;
+        else if (charsResponse && Array.isArray(charsResponse.data)) charsArray = charsResponse.data;
+        else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items;
+        else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
+        
+        // Фильтруем по текущей комнате
+        const myChars = charsArray.filter(c => c.room_id === currentRoom || !c.room_id);
+        
+        const container = document.getElementById('char-list-container');
+        container.innerHTML = '';
+        
+        if (myChars.length === 0) {
+            container.innerHTML = '<p style="text-align:center;">У вас пока нет персонажей в этой комнате.</p>';
+        }
+
+        myChars.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-cancel';
+            btn.style.cssText = 'padding: 15px; text-align: left; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color);';
+            btn.innerHTML = `
+                <div>
+                    <div style="font-weight: bold; font-size: 1.1rem;">${c.name}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
+                </div>
+                <span style="color: var(--mana-color);">Выбрать ➔</span>
+            `;
+            btn.onclick = () => selectCharacterForRoom(c.id);
+            container.appendChild(btn);
+        });
+
+        // Добавляем кнопку "Создать нового"
+        const createBtn = document.createElement('button');
+        createBtn.className = 'btn-save';
+        createBtn.style.padding = '15px';
+        createBtn.textContent = '➕ Создать нового персонажа';
+        createBtn.onclick = () => {
+            const name = prompt('Имя нового персонажа:');
+            if (name) createCharacterForRoom(name);
+        };
+        container.appendChild(createBtn);
+
+    } catch(e) { console.error(e); showToast('Ошибка загрузки персонажей', '#f44336'); }
+}
+
+async function selectCharacterForRoom(charId) {
+    activeCharId = charId;
+    localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
+    
+    document.getElementById('char-select-screen').style.display = 'none';
+    
+    await loadCloudData();
+    showMainApp();
+}
+
+function showMainApp() {
     document.getElementById('main-app-bar').style.display = 'flex';
     document.getElementById('main-app-tabs').style.display = 'flex';
     
@@ -640,7 +723,6 @@ async function startApp() {
     document.getElementById('current-room-display').textContent = currentRoom;
     document.getElementById('role-indicator').textContent = myRole === 'dm' ? '👑' : '⚔️';
     
-    await loadCloudData();
     updateProfileSelect();
     filterDatabase();
     renderTabs();
@@ -652,7 +734,6 @@ async function startApp() {
 
 async function loadCloudData() {
     try {
-        // 1. Загружаем ВСЕХ персонажей (без фильтра)
         const charsResponse = await apiRequest(`/characters`);
         
         let charsArray = [];
@@ -661,10 +742,16 @@ async function loadCloudData() {
         else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items;
         else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
         
-        // ФИЛЬТРУЕМ: оставляем только тех, кто из нашей комнаты
         const myChars = charsArray.filter(c => c.room_id === currentRoom || !c.room_id);
         
-        characters = myChars.map(c => ({ ...c.data, id: c.id, name: c.name, room_id: c.room_id }));
+        characters = myChars.map(c => ({ 
+            ...c.data, 
+            id: c.id, 
+            name: c.name, 
+            room_id: c.room_id,
+            owner_id: c.owner_id,
+            avatar: c.data?.avatar || ''
+        }));
 
         if (characters.length === 0) {
             await createCharacter(true);
@@ -674,7 +761,6 @@ async function loadCloudData() {
             loadCharacterSettings();
         }
 
-        // 2. Загружаем ВСЕ заклинания
         const spellsResponse = await apiRequest(`/spells`);
         let spellsArray = [];
         if (Array.isArray(spellsResponse)) spellsArray = spellsResponse;
@@ -682,15 +768,13 @@ async function loadCloudData() {
         else if (spellsResponse && Array.isArray(spellsResponse.items)) spellsArray = spellsResponse.items;
         else if (spellsResponse && spellsResponse.rows) spellsArray = spellsResponse.rows;
 
-        // ФИЛЬТРУЕМ: оставляем только те, что из нашей комнаты (или общие)
         const mySpells = spellsArray.filter(s => s.room_id === currentRoom || !s.room_id);
-        
         spellDatabase = mySpells.map(s => ({ 
             ...s.data, 
             id: s.id, 
             name: s.name, 
             room_id: s.room_id,
-            status: s.status || 'approved' // Если поля нет, считаем что одобрено
+            status: s.status || 'approved'
         }));
 
     } catch (e) { 
@@ -703,28 +787,75 @@ async function loadCloudData() {
 function updateProfileSelect() {
     const select = document.getElementById('char-select');
     select.innerHTML = '';
-    characters.forEach(c => {
+    const myUserId = localStorage.getItem('user_id');
+    
+    const myChars = characters.filter(c => c.owner_id === myUserId);
+
+    if (myChars.length === 0) {
+        const opt = document.createElement('option');
+        opt.textContent = 'Нет персонажей';
+        select.appendChild(opt);
+        return;
+    }
+
+    myChars.forEach(c => {
         const opt = document.createElement('option');
         opt.value = c.id; opt.textContent = c.name;
         if (c.id === activeCharId) opt.selected = true;
         select.appendChild(opt);
     });
 }
-async function createCharacter(silent = false) {
-    const name = silent ? 'Мой Герой' : prompt('Имя нового персонажа:');
+
+async function createCharacterForRoom(name) {
     if (!name || !name.trim()) return;
     try {
         const created = await apiRequest('/characters', 'POST', {
             name: name.trim(),
             owner_id: localStorage.getItem('user_id'),
             room_id: currentRoom,
-            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'] }
+            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'], avatar: '' }
         });
         
-        // ИСПРАВЛЕНИЕ: Безопасное добавление
+        activeCharId = created.id;
+        localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
+        
+        await showCharacterSelect();
+        showToast('Персонаж создан!', '#4caf50');
+    } catch(e) { showToast(e.message, '#f44336'); }
+}
+
+async function createCharacter(silent = false) {
+    const name = silent ? 'Мой Герой' : prompt('Имя нового персонажа:');
+    if (!name || !name.trim()) return;
+
+    let avatar = '';
+    if (!silent) {
+        avatar = prompt('Вставьте ссылку на картинку (или оставьте пустым):') || '';
+    }
+
+    try {
+        const created = await apiRequest('/characters', 'POST', {
+            name: name.trim(),
+            owner_id: localStorage.getItem('user_id'),
+            room_id: currentRoom,
+            data: { 
+                maxMana: 50, currentMana: 50, 
+                maxHp: 100, currentHp: 100, 
+                money: { gold: 0, silver: 0, copper: 0 }, 
+                stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, 
+                skills: {}, savingThrows: {}, 
+                proficiencies: '', features: '', classFeatures: '', 
+                weapons: [], shortRest: 30, folders: ['Все'],
+                avatar: avatar
+            }
+        });
+        
         characters.push({ 
             id: created.id, 
             name: created.name || name.trim(), 
+            room_id: currentRoom,
+            avatar: avatar,
+            owner_id: localStorage.getItem('user_id'),
             ...(created.data || {})
         });
         
@@ -734,6 +865,7 @@ async function createCharacter(silent = false) {
         if (!silent) { showToast('Персонаж создан!', '#4caf50'); closeModal('modal-char-settings'); }
     } catch (e) { if(!silent) showToast(e.message, '#f44336'); }
 }
+
 function switchCharacter(e) {
     saveCharacterSettings(); 
     activeCharId = e.target.value;
@@ -927,13 +1059,10 @@ function filterDatabase() {
     const container = document.getElementById('db-container');
     container.innerHTML = '';
     
-    // Фильтруем заклинания
     const filtered = spellDatabase.filter(s => {
-        // 1. Если это не админ, и заклинание не одобрено, и оно не из его комнаты — скрываем
         if (currentUser.email !== ADMIN_EMAIL) {
             if (s.status !== 'approved' && s.room_id !== currentRoom) return false;
         }
-        // 2. Поиск по имени и тегам
         if (query && !(s.name + " " + (s.tags||[]).join(" ")).toLowerCase().includes(query)) return false;
         return true;
     });
@@ -942,7 +1071,6 @@ function filterDatabase() {
         const card = document.createElement('div');
         card.className = 'card';
         
-        // Показываем статус (только для админа)
         let statusBadge = '';
         if (currentUser.email === ADMIN_EMAIL && s.status === 'pending') {
             statusBadge = '<span style="background:var(--warning); color:white; padding:2px 8px; border-radius:12px; font-size:0.8rem; margin-left:10px;">На проверке</span>';
@@ -966,7 +1094,6 @@ function filterDatabase() {
                 }
             </div>`;
         
-        // Кнопка редактирования (только для админа или владельца)
         if (currentUser.email === ADMIN_EMAIL || s.owner === activeCharId) {
             const edit = document.createElement('button');
             edit.className = 'edit-btn'; edit.innerHTML = '✏️'; 
@@ -986,7 +1113,6 @@ async function approveSpell(id) {
         
         await apiRequest(`/spells/${id}`, 'PATCH', { status: 'approved', name: spell.name, data: spell });
         
-        // Обновляем локально
         spell.status = 'approved';
         filterDatabase();
         showToast('Заклинание одобрено и добавлено в общую базу!', '#4caf50');
@@ -996,7 +1122,6 @@ async function approveSpell(id) {
 async function rejectSpell(id) {
     try {
         await apiRequest(`/spells/${id}`, 'DELETE');
-        // Удаляем локально
         spellDatabase = spellDatabase.filter(s => s.id !== id);
         filterDatabase();
         showToast('Заклинание отклонено и удалено', '#f39c12');
@@ -1043,7 +1168,6 @@ async function addToMyList(id) {
     const folders = char.folders || ['Все'];
     let target = folders.length > 1 ? folders[1] : 'Бой';
     if(!folders.includes(target)) folders.push(target);
-
     const payload = {
         room_id: currentRoom,
         name: base.name,
@@ -1085,13 +1209,12 @@ async function saveNewSpell() {
     
     const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
     
-    // Проверяем, кто создает заклинание
     const isAdmin = (currentUser.email === ADMIN_EMAIL);
     
     const payload = {
         room_id: currentRoom,
         name,
-        status: isAdmin ? 'approved' : 'pending', // Админ — сразу в базу, Игрок — на проверку
+        status: isAdmin ? 'approved' : 'pending',
         data: { 
             name, 
             desc, 
@@ -1164,13 +1287,44 @@ function switchStatTab(id, el) {
     document.getElementById(id).classList.add('active'); el.classList.add('active');
 }
 function renderTeam() {
-    document.getElementById('team-container').innerHTML = characters.map(c => `
-        <div class="card" style="padding:15px; cursor:pointer;" onclick="switchCharFromTeam('${c.id}')">
-            <div style="font-weight:bold; margin-bottom:10px;">${escapeHtml(c.name)}</div>
-            <div style="font-size:0.8rem;">HP: ${c.currentHp||0}/${c.maxHp||0}</div>
-            <div style="font-size:0.8rem;">Мана: ${c.currentMana||0}/${c.maxMana||0}</div>
-        </div>
-    `).join('');
+    const container = document.getElementById('team-container');
+    container.innerHTML = '';
+    
+    const myUserId = localStorage.getItem('user_id');
+
+    characters.forEach(c => {
+        const isMine = (c.owner_id === myUserId);
+        const isActive = (c.id === activeCharId);
+        
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.cssText = `padding: 15px; ${isMine ? 'cursor:pointer;' : 'opacity:0.6; cursor:not-allowed;'} ${isActive ? 'border: 2px solid var(--mana-color);' : ''}`;
+        
+        let avatarHtml = '';
+        if (c.avatar) {
+            avatarHtml = `<img src="${c.avatar}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-bottom: 10px;">`;
+        } else {
+            avatarHtml = `<div style="width: 50px; height: 50px; border-radius: 50%; background: var(--btn-bg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 10px;">👤</div>`;
+        }
+
+        card.innerHTML = `
+            <div style="display: flex; gap: 10px; align-items: center;">
+                ${avatarHtml}
+                <div>
+                    <div style="font-weight:bold;">${escapeHtml(c.name)} ${isActive ? '<span style="font-size:0.7rem; background:var(--mana-color); color:white; padding:2px 5px; border-radius:5px;">Активен</span>' : ''}</div>
+                    <div style="font-size:0.8rem;">HP: ${c.currentHp||0}/${c.maxHp||0}</div>
+                    <div style="font-size:0.8rem;">Мана: ${c.currentMana||0}/${c.maxMana||0}</div>
+                    ${!isMine ? '<div style="font-size:0.7rem; color:var(--danger);">Чужой персонаж</div>' : ''}
+                </div>
+            </div>
+        `;
+
+        if (isMine) {
+            card.onclick = () => switchCharFromTeam(c.id);
+        }
+        
+        container.appendChild(card);
+    });
 }
 
 function switchCharFromTeam(id) {
@@ -1215,7 +1369,7 @@ function exportData() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Данные экспортированы', '#4caf50');
-} // <--- ЗДЕСЬ ДОЛЖНА БЫТЬ ЗАКРЫВАЮЩАЯ СКОБКА
+}
 
 function importData() {
     const input = document.createElement('input');
