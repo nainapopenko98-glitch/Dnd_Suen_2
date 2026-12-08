@@ -277,8 +277,8 @@ async function loadMyRooms() {
         container.appendChild(card);
     });
 
-    // Если я Мастер в текущей комнате, показываем панель заявок
-    if (currentRoom && currentRoom.owner_id === currentUser.id) {
+        // Если я Мастер в текущей комнате (и это НЕ песочница), показываем панель заявок
+    if (currentRoom && currentRoom.owner_id === currentUser.id && currentRoom.name !== 'Песочница') {
         document.getElementById('master-panel').style.display = 'block';
         await loadPendingRequests(currentRoom.code);
     } else {
@@ -368,7 +368,14 @@ async function joinRoomByCode() {
         let allRooms = roomsData.items || roomsData;
         if (!Array.isArray(allRooms)) allRooms = [];
         const room = allRooms.find(r => r.code === code);
+        
         if (!room) { showToast('Комната не найдена', '#f44336'); return; }
+        
+        // НОВАЯ ПРОВЕРКА: Запрещаем вход в песочницу
+        if (room.name === 'Песочница') {
+            showToast('Это личная песочница. Вход запрещен.', '#f44336');
+            return;
+        }
         
         // Отправляем заявку на вступление
         await apiRequest('/room_members', 'POST', {
