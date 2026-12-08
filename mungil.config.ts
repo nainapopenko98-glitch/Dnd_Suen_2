@@ -14,7 +14,7 @@ export default {
         { name: 'owner_id', type: 'text', required: true },
         { name: 'is_sandbox', type: 'boolean', default: false }, // <--- Новое поле
       ],
-      rules: { list: 'true', view: 'true', create: 'auth.uid != null', update: 'auth.uid == owner_id', delete: 'auth.uid == owner_id' },
+      rules: { list: 'true', view: 'true', create: 'true', update: 'auth.uid == owner_id', delete: 'auth.uid == owner_id' },
       indexes: ['code'],
     },
     {
@@ -26,7 +26,7 @@ export default {
         { name: 'avatar_file', type: 'file', maxBytes: 2000000, allowedTypes: ['image/'] },
         { name: 'fullbody_file', type: 'file', maxBytes: 5000000, allowedTypes: ['image/'] },
       ],
-      rules: { list: 'true', view: 'true', create: 'auth.uid != null', update: 'true', delete: 'true' },
+      rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
       indexes: ['owner_id'],
     },
     {
