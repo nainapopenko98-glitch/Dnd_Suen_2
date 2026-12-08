@@ -22,7 +22,7 @@
         body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-color); color: var(--text-main); margin: 0; padding: 0 0 90px 0; }
         button { font-family: inherit; cursor: pointer; }
 
-        /* Стили (сокращены для читаемости, но все работают) */
+        /* --- СТИЛИ (сокращены для читаемости) --- */
         .auth-container { position: fixed; inset: 0; background: var(--bg-color); z-index: 6000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
         .auth-box { background: var(--panel-bg); padding: 30px; border-radius: 12px; border: 1px solid var(--border-color); width: 100%; max-width: 400px; text-align: center; }
         .auth-form input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); }
@@ -71,7 +71,6 @@
         .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; position: relative; box-shadow: 0 4px 6px rgba(0,0,0,.1); display: flex; flex-direction: column; width: 100%; }
         .card-header { padding: 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,.1); flex-grow: 1; }
         .card-title { font-weight: bold; font-size: 1.1rem; margin: 0; padding-right: 60px; word-break: break-word; }
-        .card-subtitle { font-size: .85rem; color: var(--text-muted); margin-top: 4px; }
         .card-action { padding: 12px; border: none; background: var(--mana-color); color: white; font-weight: bold; font-size: .9rem; cursor: pointer; width: 100%; }
         .bottom-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--panel-bg); border-top: 1px solid var(--border-color); padding: 10px; display: flex; gap: 10px; justify-content: center; z-index: 100; }
         .bottom-panel button { flex: 1; max-width: 200px; padding: 12px; border: none; border-radius: 8px; font-size: .85rem; font-weight: bold; background: var(--btn-bg); color: var(--text-main); cursor: pointer; }
@@ -186,14 +185,10 @@
     <!-- ВКЛАДКА: ПЕРСОНАЖ -->
     <div id="page-player" class="page-content">
         <div class="header">
-            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; padding-top: 10px;">
-    <button class="btn-icon" style="width:auto; padding:10px 20px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">
-        📊 Данные
-    </button>
-    <button class="btn-icon" style="width:auto; padding:10px 20px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">
-        ⚔️ Оружие
-    </button>
-</div>
+            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
+                <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--mana-color); color:white;" onclick="openModal('modal-stats')">📊 Данные</button>
+                <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--warning); color:white;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
+            </div>
             <div class="stat-row">
                 <div class="stat-box">
                     <div class="stat-label"><span>❤️ ХП</span></div>
@@ -252,7 +247,7 @@
     <div id="page-team" class="page-content" style="padding: 15px;">
         <button class="btn-save" style="margin-bottom: 10px;" onclick="teamShortRest()">⛺ Короткий отдых</button>
         <button class="btn-save" style="margin-bottom: 10px; background: var(--success);" onclick="teamLongRest()">🌙 Длинный отдых</button>
-        <div id="team-container"></div>
+        <div id="team-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;"></div>
     </div>
 </div>
 
@@ -274,6 +269,18 @@
         <h2>Войти по коду</h2>
         <input type="text" id="join-room-code" placeholder="Код комнаты" style="width:100%; padding:10px; margin-bottom:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
         <button class="btn-save" onclick="joinRoomByCode()">Войти</button>
+    </div>
+</div>
+
+<!-- Модалка выбора персонажа для входа в комнату -->
+<div class="modal-overlay" id="modal-select-char-for-room">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-select-char-for-room')">✕</button>
+        <h2>Выберите персонажей</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:15px;">Отметьте, за кого вы хотите играть в этой комнате (можно несколько).</p>
+        <input type="hidden" id="join-room-target-room">
+        <div id="join-room-char-list" style="display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; margin-bottom:15px; background:var(--bg-color); padding:10px; border-radius:8px; border:1px solid var(--border-color);"></div>
+        <button class="btn-save" onclick="confirmJoinRoom()">Отправить заявки</button>
     </div>
 </div>
 
@@ -303,12 +310,11 @@
     </div>
 </div>
 
-<!-- ДАННЫЕ ПЕРСОНАЖА (ХАРАКТЕРИСТИКИ, ВНЕШНОСТЬ, ЗАМЕТКИ) -->
+<!-- ДАННЫЕ ПЕРСОНАЖА -->
 <div class="modal-overlay" id="modal-stats">
     <div class="modal" style="max-width: 800px;">
         <button class="close-modal" onclick="closeModal('modal-stats')">✕</button>
         <h2>Данные персонажа</h2>
-        <!-- Вкладки -->
         <div style="display:flex; gap:8px; margin-bottom:20px; overflow-x:auto; white-space:nowrap;">
             <button class="tab-btn active" onclick="switchStatTab('tab-stats', this)">📊 Характеристики</button>
             <button class="tab-btn" onclick="switchStatTab('tab-proficiencies', this)">📜 Владения</button>
@@ -418,23 +424,8 @@
     </div>
 </div>
 
-<!-- Скрытый импорт файла -->
+<!-- ИМПОРТ -->
 <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="handleImport(event)">
-
-<!-- Модалка выбора персонажа для входа в комнату -->
-<div class="modal-overlay" id="modal-select-char-for-room">
-    <div class="modal">
-        <button class="close-modal" onclick="closeModal('modal-select-char-for-room')">✕</button>
-        <h2>Выберите персонажей</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:15px;">Отметьте, за кого вы хотите играть в этой комнате (можно несколько).</p>
-        <input type="hidden" id="join-room-target-room">
-        
-        <!-- Сюда будут загружаться чекбоксы -->
-        <div id="join-room-char-list" style="display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; margin-bottom:15px; background:var(--bg-color); padding:10px; border-radius:8px; border:1px solid var(--border-color);"></div>
-        
-        <button class="btn-save" onclick="confirmJoinRoom()">Отправить заявки</button>
-    </div>
-</div>
 
 <div id="toast"></div>
 
@@ -442,20 +433,19 @@
 'use strict';
 const API_BASE = '/api/v1';
 const STORAGE_KEYS = { activeChar: 'dnd_active_char_v10', theme: 'dnd_theme', accentColor: 'dnd_accent_color' };
-const ADMIN_EMAIL = 'popenkonaina@gmail.com';
 
 let currentUser = null;
 let currentRoom = null;
 let myRooms = [];
-let characters = [];
+let characters = []; // ВСЕ персонажи в комнате (для отображения)
+let playableCharacters = []; // ТЕ, за кого может играть ТЕКУЩИЙ пользователь
 let activeCharId = null;
-let spellDatabase = [];
 let maxMana = 50, currentMana = 0;
 let maxHp = 100, currentHp = 100;
 let money = { gold: 0, silver: 0, copper: 0 };
 let stats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
 let skills = {}, savingThrows = {};
-let proficienciesText = '', featuresText = '', classFeaturesText = '', appearanceText = '', notesText = '';
+let proficienciesText = '', featuresText = '', classFeaturesText = '', appearanceText = '';
 let weapons = [], shortRestPercent = 30, currentFolder = "Все", diceQueue = [];
 
 const STAT_NAMES = { str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' };
@@ -656,7 +646,6 @@ async function joinRoomByCode() {
         if (!room) { showToast('Комната не найдена', '#f44336'); return; }
         if (room.name === 'Песочница') { showToast('Это личная песочница. Вход запрещен.', '#f44336'); return; }
         
-        // Загружаем всех персонажей пользователя для выбора
         const charsData = await apiRequest('/characters');
         let allChars = charsData.items || charsData;
         const myChars = allChars.filter(c => c.owner_id === currentUser.id);
@@ -681,7 +670,6 @@ async function joinRoomByCode() {
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 
-// Новая функция для подтверждения отправки заявки
 async function confirmJoinRoom() {
     const code = document.getElementById('join-room-target-room').value;
     const checkboxes = document.querySelectorAll('#join-room-char-list input[type="checkbox"]:checked');
@@ -692,7 +680,6 @@ async function confirmJoinRoom() {
     }
 
     try {
-        // Отправляем заявку для каждого выбранного персонажа
         for (const cb of checkboxes) {
             await apiRequest('/room_members', 'POST', { 
                 room_code: code, 
@@ -702,7 +689,6 @@ async function confirmJoinRoom() {
                 character_id: cb.value 
             });
         }
-        
         showToast(`Отправлено ${checkboxes.length} заявок! Ожидайте одобрения.`, '#f39c12');
         closeModal('modal-select-char-for-room');
         await loadMyRooms();
@@ -712,38 +698,16 @@ async function confirmJoinRoom() {
 function switchRoom(room) {
     currentRoom = room;
     document.getElementById('current-room-display').textContent = room.name;
-    
-    // Если это комната Мастера (не песочница) — принудительно обновляем заявки
     if (room.owner_id === currentUser.id && room.name !== 'Песочница') {
         document.getElementById('master-panel').style.display = 'block';
         loadPendingRequests(room.code);
     } else {
         document.getElementById('master-panel').style.display = 'none';
     }
-    
     loadCharacters();
     showToast(`Вы в комнате: ${room.name}`, 'var(--mana-color)');
 }
 
-let playableCharacters = []; // Глобальная переменная
-
-function updatePlayableChars() {
-    if (currentRoom && currentRoom.owner_id === currentUser.id) {
-        // Если я Мастер, я могу играть за всех в этой комнате
-        playableCharacters = characters;
-    } else {
-        // Если я Игрок, я могу играть только за тех, кто привязан к моему user_id
-        // и чьи заявки одобрены (это уже отфильтровано в characters)
-        const myCharIds = characters.filter(c => c.owner_id === currentUser.id).map(c => c.id);
-        playableCharacters = characters.filter(c => myCharIds.includes(c.id));
-    }
-    
-    updateCharSelect();
-}
-
-async function loadCharacters() {
-    // ... дальше идет ваш код ...
-    
 // --- ПЕРСОНАЖИ ---
 async function loadCharacters() {
     const charsData = await apiRequest('/characters');
@@ -751,10 +715,8 @@ async function loadCharacters() {
     if (!Array.isArray(allChars)) allChars = [];
 
     if (currentRoom && currentRoom.name === 'Песочница') {
-        // В песочнице все персонажи мои
         characters = allChars.filter(c => c.owner_id === currentUser.id);
     } else {
-        // В обычной комнате показываем ВСЕХ одобренных персонажей
         const membersData = await apiRequest(`/room_members?filter=room_code=="${currentRoom.code}"`);
         let allMembers = membersData.items || membersData;
         if (!Array.isArray(allMembers)) allMembers = [];
@@ -766,12 +728,9 @@ async function loadCharacters() {
         characters = allChars.filter(c => approvedMemberIds.includes(c.id));
     }
 
-    // Определяем, за кого может играть ТЕКУЩИЙ пользователь
     updatePlayableChars();
-
     renderTeam();
     
-    // Если есть доступные для игры персонажи, выбираем первого
     if (playableCharacters.length > 0) {
         if (!activeCharId || !playableCharacters.find(c => c.id === activeCharId)) {
             activeCharId = playableCharacters[0].id;
@@ -784,21 +743,28 @@ async function loadCharacters() {
     }
 }
 
+function updatePlayableChars() {
+    if (currentRoom && currentRoom.owner_id === currentUser.id) {
+        playableCharacters = characters;
+    } else {
+        const myCharIds = characters.filter(c => c.owner_id === currentUser.id).map(c => c.id);
+        playableCharacters = characters.filter(c => myCharIds.includes(c.id));
+    }
+    updateCharSelect();
+}
+
 function updateCharSelect() {
     const select = document.getElementById('char-select');
     select.innerHTML = '<option value="">-- Выберите --</option>';
-    
     if (playableCharacters.length === 0) {
         const opt = document.createElement('option');
         opt.textContent = currentRoom.owner_id === currentUser.id ? 'Нет персонажей в комнате' : 'Нет одобренных персонажей';
         select.appendChild(opt);
         return;
     }
-
     playableCharacters.forEach(c => {
         const opt = document.createElement('option');
-        opt.value = c.id; 
-        opt.textContent = c.name;
+        opt.value = c.id; opt.textContent = c.name;
         if (c.id === activeCharId) opt.selected = true;
         select.appendChild(opt);
     });
@@ -826,7 +792,7 @@ function loadCharacterSettings() {
     skills = d.skills || {}; savingThrows = d.savingThrows || {};
     weapons = d.weapons ? JSON.parse(JSON.stringify(d.weapons)) : [];
     proficienciesText = d.proficiencies || ''; featuresText = d.features || ''; classFeaturesText = d.classFeatures || '';
-    appearanceText = d.appearance || ''; notesText = d.notes || '';
+    appearanceText = d.appearance || '';
     shortRestPercent = parseInt(d.shortRest) || 30;
 
     document.getElementById('max-hp-input').value = maxHp;
@@ -839,7 +805,7 @@ function saveCharacterSettings() {
     const c = characters.find(x => x.id === activeCharId);
     if (!c) return;
     if (!c.data) c.data = {};
-    Object.assign(c.data, { maxMana, currentMana, maxHp, currentHp, money, stats, skills, savingThrows, weapons, proficiencies: proficienciesText, features: featuresText, classFeatures: classFeaturesText, appearance: appearanceText, notes: notesText, shortRest: shortRestPercent });
+    Object.assign(c.data, { maxMana, currentMana, maxHp, currentHp, money, stats, skills, savingThrows, weapons, proficiencies: proficienciesText, features: featuresText, classFeatures: classFeaturesText, appearance: appearanceText, shortRest: shortRestPercent });
     apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data }).catch(e => console.error("Save error", e));
 }
 
@@ -883,7 +849,7 @@ async function createCharacter() {
         const created = await apiRequest('/characters', 'POST', {
             name: name.trim(),
             owner_id: currentUser.id,
-            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', appearance: '', notes: '', weapons: [], shortRest: 30 }
+            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', appearance: '', weapons: [], shortRest: 30, folders: ['Все'] }
         });
         activeCharId = created.id;
         await loadCharacters();
@@ -979,7 +945,6 @@ function saveStats() {
     featuresText = document.getElementById('features-text').value;
     classFeaturesText = document.getElementById('class-features-text').value;
     appearanceText = document.getElementById('appearance-text').value;
-    notesText = document.getElementById('notes-text').value;
     saveCharacterSettings(); 
     closeModal('modal-stats'); 
     showToast('Сохранено', '#4caf50'); 
@@ -1065,12 +1030,9 @@ async function filterDatabase() {
     });
 }
 
-// --- ЗАКЛИНАНИЯ ---
 function renderTabs() {
     const c = document.getElementById('tabs-container');
     c.innerHTML = '';
-    
-    // Получаем папки из данных персонажа (если их нет, создаем базовые)
     const char = characters.find(x => x.id === activeCharId);
     let folders = char?.data?.folders || ['Все', 'Бой', 'Утилита'];
     if (!folders.includes('Все')) folders.unshift('Все');
@@ -1106,9 +1068,7 @@ async function renderPlayerCards() {
     let allSpells = spellsData.items || spellsData;
     if (!Array.isArray(allSpells)) allSpells = [];
 
-    // Фильтруем заклинания по текущей папке и активному персонажу
     let mySpells = allSpells.filter(s => s.data?.owner === activeCharId);
-    
     if (currentFolder !== 'Все') {
         mySpells = mySpells.filter(s => s.data?.folder === currentFolder);
     }
@@ -1134,14 +1094,8 @@ async function addToMyList(id) {
     const base = allSpells.find(s => s.id === id);
     if(!base) return;
     
-    // По умолчанию добавляем в текущую открытую папку (если это не "Все")
     const targetFolder = currentFolder === 'Все' ? 'Бой' : currentFolder;
-
-    const payload = { 
-        room_code: currentRoom.code, 
-        name: base.name, 
-        data: { ...base.data, owner: activeCharId, folder: targetFolder } 
-    };
+    const payload = { room_code: currentRoom.code, name: base.name, data: { ...base.data, owner: activeCharId, folder: targetFolder } };
     
     try {
         await apiRequest('/spells', 'POST', payload);
@@ -1200,7 +1154,8 @@ function renderTeam() {
 }
 
 async function teamShortRest() {
-    for (const c of characters) {
+    const targets = (currentRoom && currentRoom.owner_id === currentUser.id) ? characters : playableCharacters;
+    for (const c of targets) {
         if (!c.data) c.data = {};
         c.data.currentHp = Math.min(c.data.maxHp || 100, (c.data.currentHp || 100) + Math.floor((c.data.maxHp || 100) * 0.3));
         await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
@@ -1209,7 +1164,8 @@ async function teamShortRest() {
 }
 
 async function teamLongRest() {
-    for (const c of characters) {
+    const targets = (currentRoom && currentRoom.owner_id === currentUser.id) ? characters : playableCharacters;
+    for (const c of targets) {
         if (!c.data) c.data = {};
         c.data.currentHp = c.data.maxHp || 100;
         await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
@@ -1231,7 +1187,7 @@ document.addEventListener('click', e => { const p = document.getElementById('col
 
 // --- УТИЛИТЫ ---
 function escapeHtml(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
-function openModal(id) { document.getElementById(id).classList.add('active'); if(id==='modal-stats') { renderStats(); document.getElementById('proficiencies-text').value = proficienciesText; document.getElementById('features-text').value = featuresText; document.getElementById('class-features-text').value = classFeaturesText; document.getElementById('appearance-text').value = appearanceText; document.getElementById('notes-text').value = notesText; } if(id==='modal-weapons') renderWeapons(); }
+function openModal(id) { document.getElementById(id).classList.add('active'); if(id==='modal-stats') { renderStats(); document.getElementById('proficiencies-text').value = proficienciesText; document.getElementById('features-text').value = featuresText; document.getElementById('class-features-text').value = classFeaturesText; document.getElementById('appearance-text').value = appearanceText; } if(id==='modal-weapons') renderWeapons(); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
 function switchTab(id, el) {
@@ -1262,7 +1218,6 @@ async function handleImport(event) {
             const data = JSON.parse(e.target.result);
             if (data.characters && Array.isArray(data.characters)) {
                 for (const char of data.characters) {
-                    // Убираем id, чтобы база сама его создала
                     delete char.id;
                     char.owner_id = currentUser.id;
                     await apiRequest('/characters', 'POST', char);
@@ -1275,7 +1230,7 @@ async function handleImport(event) {
         } catch (err) { showToast('Ошибка чтения файла: ' + err.message, '#f44336'); }
     };
     reader.readAsText(file);
-    event.target.value = ''; // Сбрасываем, чтобы можно было загрузить тот же файл снова
+    event.target.value = '';
 }
 
 // --- ЗАПУСК ---
