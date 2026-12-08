@@ -29,6 +29,7 @@ export default {
       fields: [
         { name: 'room_id', type: 'text', required: true },
         { name: 'name', type: 'text', required: true },
+        { name: 'status', type: 'text', default: 'pending' },
         { name: 'data', type: 'json' },
       ],
       rules: {
