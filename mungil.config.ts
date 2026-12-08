@@ -3,6 +3,8 @@ export default {
   server: { host: '0.0.0.0', port: 8787 },
   static: { dir: './public', spa: true },
   database: { file: './data/mungil.db' },
+  // Добавляем настройки хранилища для файлов
+  storage: { local: { dir: './data/files' } },
   auth: {
     allowSignup: true,
   },
@@ -14,6 +16,9 @@ export default {
         { name: 'room_id', type: 'text', required: true },
         { name: 'name', type: 'text', required: true },
         { name: 'data', type: 'json' },
+        // ДОБАВЛЯЕМ ПОЛЯ ДЛЯ ФАЙЛОВ
+        { name: 'avatar_file', type: 'file', maxBytes: 2000000, allowedTypes: ['image/'] },
+        { name: 'fullbody_file', type: 'file', maxBytes: 5000000, allowedTypes: ['image/'] },
       ],
       rules: {
         list: 'true',
