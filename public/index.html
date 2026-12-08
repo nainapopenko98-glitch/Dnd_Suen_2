@@ -1135,14 +1135,13 @@ function openStatsModal() {
     document.getElementById('class-features-text').value = classFeaturesText;
     document.getElementById('appearance-text').value = appearanceText;
     
+    // Показываем текущую аватарку, если она есть
     const c = characters.find(x => x.id === activeCharId);
-    if (c) {
-        document.getElementById('fullbody-image-url').value = c.fullbody || '';
-        document.getElementById('avatar-image-url').value = c.avatar || '';
-        document.getElementById('avatar-pos-x').value = c.avatar_pos_x || 50;
-        document.getElementById('avatar-pos-y').value = c.avatar_pos_y || 50;
-        document.getElementById('avatar-zoom').value = c.avatar_zoom || 100;
-        updateAvatarPreview();
+    if (c && c.avatar_file) {
+        const previewImg = document.getElementById('avatar-preview-img');
+        if (previewImg) {
+            previewImg.src = `/api/v1/characters/${c.id}/files/avatar_file`;
+        }
     }
     
     openModal('modal-stats'); 
