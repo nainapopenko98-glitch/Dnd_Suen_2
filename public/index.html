@@ -448,6 +448,7 @@ button { font-family: inherit; }
             <div class="stat-modal-tab" onclick="switchStatTab('tab-proficiencies', this)">📜 Владения</div>
             <div class="stat-modal-tab" onclick="switchStatTab('tab-features', this)">✨ Способности</div>
             <div class="stat-modal-tab" onclick="switchStatTab('tab-class-features', this)">🎭 Особенности класса</div>
+            <div class="stat-modal-tab" onclick="switchStatTab('tab-appearance', this)">🖼️ Внешность</div>
         </div>
         
         <div id="tab-stats" class="stat-tab-content active">
@@ -473,6 +474,32 @@ button { font-family: inherit; }
             <div class="form-group">
                 <label>Особенности класса (ярость, превосходства, источники магии и т.д.)</label>
                 <textarea id="class-features-text" style="min-height: 300px; font-size: 1rem;" placeholder="Например:&#10;Ярость (2 раза в день)&#10;Боевые превосходства (4 кубика d8)&#10;Источник магии: Бард"></textarea>
+            </div>
+        </div>
+
+        <div id="tab-appearance" class="stat-tab-content">
+            <div class="form-group">
+                <label>Внешность (описание)</label>
+                <textarea id="appearance-text" style="min-height: 150px; font-size: 1rem;" placeholder="Опишите внешность персонажа..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Фото в полный рост (ссылка)</label>
+                <input type="text" id="fullbody-image-url" placeholder="https://example.com/fullbody.jpg">
+                <p class="help-text">Это фото будет открываться при нажатии на аватарку.</p>
+            </div>
+            
+            <hr style="border-color: var(--border-color); margin: 20px 0;">
+            
+            <h4>Настройка аватарки</h4>
+            <p class="help-text">Введите ссылку на ту же картинку и настройте координаты (от 0 до 100%), чтобы вырезать нужный кусок.</p>
+            <div class="form-group">
+                <label>Ссылка для аватарки (можно ту же)</label>
+                <input type="text" id="avatar-image-url" placeholder="https://example.com/fullbody.jpg">
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Смещение X (%)</label><input type="number" id="avatar-pos-x" value="50" min="0" max="100"></div>
+                <div class="form-group"><label>Смещение Y (%)</label><input type="number" id="avatar-pos-y" value="50" min="0" max="100"></div>
+                <div class="form-group"><label>Масштаб (%)</label><input type="number" id="avatar-zoom" value="100" min="10" max="300"></div>
             </div>
         </div>
 
@@ -588,6 +615,7 @@ let savingThrows = {};
 let proficienciesText = '';
 let featuresText = '';
 let classFeaturesText = '';
+let appearanceText = '';
 let weapons = []; 
 let shortRestPercent = 30;
 let currentFolder = "Все";
@@ -860,7 +888,10 @@ async function loadCloudData() {
             room_id: c.room_id,
             owner_id: c.owner_id,
             avatar: c.data?.avatar || '',
-            fullbody: c.data?.fullbody || ''
+            fullbody: c.data?.fullbody || '',
+            avatar_pos_x: c.data?.avatar_pos_x || 50,
+            avatar_pos_y: c.data?.avatar_pos_y || 50,
+            avatar_zoom: c.data?.avatar_zoom || 100
         }));
 
         if (characters.length === 0) {
@@ -892,29 +923,6 @@ async function loadCloudData() {
         showToast('Ошибка загрузки данных', '#f44336');
     }
 }
-    // Функция для открытия настроек персонажа
-function openCharSettings() {
-    const c = characters.find(x => x.id === activeCharId);
-    if (!c) return;
-    document.getElementById('edit-char-avatar').value = c.avatar || '';
-    document.getElementById('edit-char-fullbody').value = c.fullbody || '';
-    openModal('modal-char-settings');
-}
-
-// Функция для сохранения картинок
-async function saveCharacterImages() {
-    const c = characters.find(x => x.id === activeCharId);
-    if (!c) return;
-    
-    c.avatar = document.getElementById('edit-char-avatar').value.trim();
-    c.fullbody = document.getElementById('edit-char-fullbody').value.trim();
-    
-    await apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c });
-    
-    renderTeam();
-    updateProfileSelect();
-    showToast('Фото сохранены!', '#4caf50');
-}
 
 // --- Персонажи ---
 function updateProfileSelect() {
@@ -939,6 +947,28 @@ function updateProfileSelect() {
     });
 }
 
+function openCharSettings() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    document.getElementById('edit-char-avatar').value = c.avatar || '';
+    document.getElementById('edit-char-fullbody').value = c.fullbody || '';
+    openModal('modal-char-settings');
+}
+
+async function saveCharacterImages() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    
+    c.avatar = document.getElementById('edit-char-avatar').value.trim();
+    c.fullbody = document.getElementById('edit-char-fullbody').value.trim();
+    
+    await apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c });
+    
+    renderTeam();
+    updateProfileSelect();
+    showToast('Фото сохранены!', '#4caf50');
+}
+
 async function createCharacterForRoom(name) {
     if (!name || !name.trim()) return;
     try {
@@ -946,7 +976,7 @@ async function createCharacterForRoom(name) {
             name: name.trim(),
             owner_id: localStorage.getItem('user_id'),
             room_id: currentRoom,
-            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'], avatar: '', fullbody: '' }
+            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'], avatar: '', fullbody: '', avatar_pos_x: 50, avatar_pos_y: 50, avatar_zoom: 100 }
         });
         
         activeCharId = created.id;
@@ -974,7 +1004,7 @@ async function createCharacter(silent = false) {
                 skills: {}, savingThrows: {}, 
                 proficiencies: '', features: '', classFeatures: '', 
                 weapons: [], shortRest: 30, folders: ['Все'],
-                avatar: '', fullbody: ''
+                avatar: '', fullbody: '', avatar_pos_x: 50, avatar_pos_y: 50, avatar_zoom: 100
             }
         });
         
@@ -984,6 +1014,9 @@ async function createCharacter(silent = false) {
             room_id: currentRoom,
             avatar: '',
             fullbody: '',
+            avatar_pos_x: 50,
+            avatar_pos_y: 50,
+            avatar_zoom: 100,
             owner_id: localStorage.getItem('user_id'),
             ...(created.data || {})
         });
@@ -1031,6 +1064,7 @@ function saveCharacterSettings() {
     c.proficiencies = proficienciesText;
     c.features = featuresText;
     c.classFeatures = classFeaturesText;
+    c.appearance = appearanceText;
     apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(e => console.error("Save error", e));
 }
 function loadCharacterSettings() {
@@ -1046,6 +1080,7 @@ function loadCharacterSettings() {
     proficienciesText = c.proficiencies || '';
     featuresText = c.features || '';
     classFeaturesText = c.classFeatures || '';
+    appearanceText = c.appearance || '';
     shortRestPercent = parseInt(c.shortRest) || 30;
     document.getElementById('max-hp-input').value = maxHp; document.getElementById('max-mana-input').value = maxMana; document.getElementById('short-rest-input').value = shortRestPercent;
     updateUI();
@@ -1100,6 +1135,17 @@ function openStatsModal() {
     document.getElementById('proficiencies-text').value = proficienciesText;
     document.getElementById('features-text').value = featuresText;
     document.getElementById('class-features-text').value = classFeaturesText;
+    document.getElementById('appearance-text').value = appearanceText;
+    
+    const c = characters.find(x => x.id === activeCharId);
+    if (c) {
+        document.getElementById('fullbody-image-url').value = c.fullbody || '';
+        document.getElementById('avatar-image-url').value = c.avatar || '';
+        document.getElementById('avatar-pos-x').value = c.avatar_pos_x || 50;
+        document.getElementById('avatar-pos-y').value = c.avatar_pos_y || 50;
+        document.getElementById('avatar-zoom').value = c.avatar_zoom || 100;
+    }
+    
     openModal('modal-stats'); 
 }
 function renderStats() {
@@ -1148,6 +1194,17 @@ function saveStats() {
     proficienciesText = document.getElementById('proficiencies-text').value;
     featuresText = document.getElementById('features-text').value;
     classFeaturesText = document.getElementById('class-features-text').value;
+    appearanceText = document.getElementById('appearance-text').value;
+    
+    const c = characters.find(x => x.id === activeCharId);
+    if (c) {
+        c.fullbody = document.getElementById('fullbody-image-url').value.trim();
+        c.avatar = document.getElementById('avatar-image-url').value.trim();
+        c.avatar_pos_x = parseInt(document.getElementById('avatar-pos-x').value) || 50;
+        c.avatar_pos_y = parseInt(document.getElementById('avatar-pos-y').value) || 50;
+        c.avatar_zoom = parseInt(document.getElementById('avatar-zoom').value) || 100;
+    }
+    
     saveCharacterSettings(); 
     closeModal('modal-stats'); 
     showToast('Сохранено', '#4caf50'); 
@@ -1449,7 +1506,13 @@ function renderTeam() {
         
         let avatarHtml = '';
         if (c.avatar) {
-            avatarHtml = `<img src="${c.avatar}" onclick="event.stopPropagation(); showFullBody('${c.fullbody || ''}')" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; cursor: pointer;" title="Нажмите, чтобы посмотреть в полный рост">`;
+            const x = c.avatar_pos_x || 50;
+            const y = c.avatar_pos_y || 50;
+            const zoom = c.avatar_zoom || 100;
+            avatarHtml = `
+            <div style="width: 50px; height: 50px; border-radius: 50%; overflow: hidden; margin-bottom: 10px; cursor: pointer;" onclick="event.stopPropagation(); showFullBody('${c.fullbody || ''}')">
+                <img src="${c.avatar}" style="width: 100%; height: 100%; object-fit: cover; object-position: ${x}% ${y}%; transform: scale(${zoom / 100}); transform-origin: ${x}% ${y}%;">
+            </div>`;
         } else {
             avatarHtml = `<div style="width: 50px; height: 50px; border-radius: 50%; background: var(--btn-bg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 10px;">👤</div>`;
         }
@@ -1472,6 +1535,12 @@ function renderTeam() {
         
         container.appendChild(card);
     });
+}
+
+function showFullBody(url) {
+    if (!url) { showToast('У этого персонажа нет фото в полный рост', '#f39c12'); return; }
+    document.getElementById('fullbody-img').src = url;
+    openModal('modal-fullbody');
 }
 
 function switchCharFromTeam(id) {
