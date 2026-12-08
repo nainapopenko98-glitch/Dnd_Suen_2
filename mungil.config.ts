@@ -14,7 +14,7 @@ export default {
         { name: 'code', type: 'text', required: true, unique: true },
         { name: 'owner_id', type: 'text', required: true }, // Тот, кто создал комнату
       ],
-      rules: { list: 'true', view: 'true', create: 'auth.uid != null', update: 'auth.uid == owner_id', delete: 'auth.uid == owner_id' },
+      rules: { list: 'true', view: 'true', create: 'true', update: 'auth.uid == owner_id', delete: 'auth.uid == owner_id' },
       indexes: ['code'],
     },
     // --- Персонажи (глобальные, не привязаны к комнате) ---
