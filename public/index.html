@@ -148,7 +148,6 @@ button { font-family: inherit; }
 .prof-circle.expert { background: var(--mana-color); border-color: var(--mana-color); box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 3px var(--mana-color); }
 .saving-throw-row { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 4px; margin-bottom: 10px; }
 
-/* --- ВКЛАДКИ В ХАРАКТЕРИСТИКАХ (ИСПРАВЛЕНО) --- */
 /* --- ЖЕСТКИЕ СТИЛИ ДЛЯ ВКЛАДОК --- */
 .stat-modal-tabs {
     display: flex !important;
@@ -892,6 +891,29 @@ async function loadCloudData() {
         console.error('Ошибка загрузки:', e); 
         showToast('Ошибка загрузки данных', '#f44336');
     }
+}
+    // Функция для открытия настроек персонажа
+function openCharSettings() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    document.getElementById('edit-char-avatar').value = c.avatar || '';
+    document.getElementById('edit-char-fullbody').value = c.fullbody || '';
+    openModal('modal-char-settings');
+}
+
+// Функция для сохранения картинок
+async function saveCharacterImages() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    
+    c.avatar = document.getElementById('edit-char-avatar').value.trim();
+    c.fullbody = document.getElementById('edit-char-fullbody').value.trim();
+    
+    await apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c });
+    
+    renderTeam();
+    updateProfileSelect();
+    showToast('Фото сохранены!', '#4caf50');
 }
 
 // --- Персонажи ---
