@@ -1,23 +1,22 @@
 export default {
-  appUrl: 'http://localhost:8787',
+  appUrl: 'https://dndsuen2-production.up.railway.app', // <-- ВАШ URL RAILWAY
   server: { host: '0.0.0.0', port: 8787 },
   static: { dir: './public', spa: true },
   database: { file: './data/mungil.db' },
   storage: { local: { dir: './data/files' } },
   auth: { allowSignup: true },
   tables: [
-    // --- Комнаты ---
     {
       name: 'rooms',
       fields: [
         { name: 'name', type: 'text', required: true },
         { name: 'code', type: 'text', required: true, unique: true },
-        { name: 'owner_id', type: 'text', required: true }, // Тот, кто создал комнату
+        { name: 'owner_id', type: 'text', required: true },
+        { name: 'is_sandbox', type: 'boolean', default: false }, // <--- Новое поле
       ],
-      rules: { list: 'true', view: 'true', create: 'true', update: 'auth.uid == owner_id', delete: 'auth.uid == owner_id' },
+      rules: { list: 'true', view: 'true', create: 'auth.uid != null', update: 'auth.uid == owner_id', delete: 'auth.uid == owner_id' },
       indexes: ['code'],
     },
-    // --- Персонажи (глобальные, не привязаны к комнате) ---
     {
       name: 'characters',
       fields: [
@@ -30,20 +29,18 @@ export default {
       rules: { list: 'true', view: 'true', create: 'auth.uid != null', update: 'true', delete: 'true' },
       indexes: ['owner_id'],
     },
-    // --- Связь: персонаж в комнате (и его роль) ---
     {
       name: 'room_members',
       fields: [
         { name: 'room_code', type: 'text', required: true },
-        { name: 'character_id', type: 'text', required: true },
-        { name: 'user_id', type: 'text', required: true }, // Кто управляет этим персонажем в этой комнате
-        { name: 'role', type: 'text', default: 'player' }, // 'dm' или 'player'
-        { name: 'status', type: 'text', default: 'pending' }, // pending, approved
+        { name: 'character_id', type: 'text' }, // <--- Убрали required
+        { name: 'user_id', type: 'text', required: true },
+        { name: 'role', type: 'text', default: 'player' },
+        { name: 'status', type: 'text', default: 'pending' },
       ],
       rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
       indexes: ['room_code', 'user_id'],
     },
-    // --- Заклинания ---
     {
       name: 'spells',
       fields: [
