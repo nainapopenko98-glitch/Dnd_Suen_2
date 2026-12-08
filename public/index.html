@@ -751,11 +751,15 @@ async function loadRooms() {
     try {
         const roomsData = await apiRequest('/rooms');
         console.log('Данные от сервера:', roomsData);
-        let rooms = [];
-        if (Array.isArray(roomsData)) rooms = roomsData;
-        else if (roomsData && Array.isArray(roomsData.data)) rooms = roomsData.data;
+                let rooms = [];
+        if (Array.isArray(roomsData)) {
+            rooms = roomsData;
+        } else if (roomsData && Array.isArray(roomsData.items)) {
+            rooms = roomsData.items; // Берем данные из поля items
+        }
         
-        const myRooms = rooms.filter(r => r.owner_id === currentUser.id);
+        // Добавил проверку на user_id на всякий случай
+        const myRooms = rooms.filter(r => r.owner_id === currentUser.id || r.user_id === currentUser.id);
         
         if (myRooms.length === 0) {
             container.innerHTML = '<p style="text-align:center; color:var(--text-muted);">У вас пока нет комнат.</p>';
