@@ -725,41 +725,60 @@ function switchRoom(room) {
     showToast(`Вы в комнате: ${room.name}`, 'var(--mana-color)');
 }
 
+let playableCharacters = []; // Глобальная переменная
+
+function updatePlayableChars() {
+    if (currentRoom && currentRoom.owner_id === currentUser.id) {
+        // Если я Мастер, я могу играть за всех в этой комнате
+        playableCharacters = characters;
+    } else {
+        // Если я Игрок, я могу играть только за тех, кто привязан к моему user_id
+        // и чьи заявки одобрены (это уже отфильтровано в characters)
+        const myCharIds = characters.filter(c => c.owner_id === currentUser.id).map(c => c.id);
+        playableCharacters = characters.filter(c => myCharIds.includes(c.id));
+    }
+    
+    updateCharSelect();
+}
+
+async function loadCharacters() {
+    // ... дальше идет ваш код ...
+    
 // --- ПЕРСОНАЖИ ---
 async function loadCharacters() {
     const charsData = await apiRequest('/characters');
     let allChars = charsData.items || charsData;
     if (!Array.isArray(allChars)) allChars = [];
-    
-    // Берем всех персонажей пользователя
-    const myGlobalChars = allChars.filter(c => c.owner_id === currentUser.id);
 
     if (currentRoom && currentRoom.name === 'Песочница') {
-        // В песочнице показываем всех
-        characters = myGlobalChars;
+        // В песочнице все персонажи мои
+        characters = allChars.filter(c => c.owner_id === currentUser.id);
     } else {
-        // В обычной комнате показываем только тех, кто одобрен
+        // В обычной комнате показываем ВСЕХ одобренных персонажей
         const membersData = await apiRequest(`/room_members?filter=room_code=="${currentRoom.code}"`);
         let allMembers = membersData.items || membersData;
         if (!Array.isArray(allMembers)) allMembers = [];
         
-        const approvedCharIds = allMembers
-            .filter(m => m.user_id === currentUser.id && m.status === 'approved' && m.character_id)
+        const approvedMemberIds = allMembers
+            .filter(m => m.status === 'approved' && m.character_id)
             .map(m => m.character_id);
 
-        characters = myGlobalChars.filter(c => approvedCharIds.includes(c.id));
+        characters = allChars.filter(c => approvedMemberIds.includes(c.id));
     }
 
-    updateCharSelect();
+    // Определяем, за кого может играть ТЕКУЩИЙ пользователь
+    updatePlayableChars();
+
     renderTeam();
-    if (characters.length > 0) {
-        if (!activeCharId || !characters.find(c => c.id === activeCharId)) {
-            activeCharId = characters[0].id;
+    
+    // Если есть доступные для игры персонажи, выбираем первого
+    if (playableCharacters.length > 0) {
+        if (!activeCharId || !playableCharacters.find(c => c.id === activeCharId)) {
+            activeCharId = playableCharacters[0].id;
         }
         loadCharacterSettings();
     } else {
         activeCharId = null;
-        // Сбрасываем интерфейс, если нет персонажей
         maxHp = 100; currentHp = 100; maxMana = 50; currentMana = 0;
         updateUI();
     }
@@ -768,9 +787,18 @@ async function loadCharacters() {
 function updateCharSelect() {
     const select = document.getElementById('char-select');
     select.innerHTML = '<option value="">-- Выберите --</option>';
-    characters.forEach(c => {
+    
+    if (playableCharacters.length === 0) {
         const opt = document.createElement('option');
-        opt.value = c.id; opt.textContent = c.name;
+        opt.textContent = currentRoom.owner_id === currentUser.id ? 'Нет персонажей в комнате' : 'Нет одобренных персонажей';
+        select.appendChild(opt);
+        return;
+    }
+
+    playableCharacters.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id; 
+        opt.textContent = c.name;
         if (c.id === activeCharId) opt.selected = true;
         select.appendChild(opt);
     });
@@ -1149,18 +1177,23 @@ function renderTeam() {
     container.innerHTML = '';
     
     if (characters.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted); text-align:center;">Нет персонажей в этой комнате</p>';
+        container.innerHTML = '<p style="color:var(--text-muted); text-align:center;">В этой комнате пока нет персонажей.</p>';
         return;
     }
 
     characters.forEach(c => {
+        const isPlayable = playableCharacters.some(pc => pc.id === c.id);
+        const isActive = (c.id === activeCharId);
+        
         const div = document.createElement('div');
         div.className = 'card';
-        div.style.cssText = 'padding: 15px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px;';
+        div.style.cssText = `padding: 15px; background: var(--card-bg); border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; border-radius: 10px; opacity: ${isPlayable ? '1' : '0.7'};`;
+        
         div.innerHTML = `
-            <div style="font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${escapeHtml(c.name)}</div>
+            <div style="font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
             <div style="font-size:0.9rem;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
             <div style="font-size:0.9rem;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
+            ${isPlayable ? `<button class="btn-save" style="margin-top:10px; padding:5px; font-size:0.8rem;" onclick="switchCharacter('${c.id}')">Управлять</button>` : ''}
         `;
         container.appendChild(div);
     });
