@@ -1511,9 +1511,23 @@ function switchMainTab(id, el) {
     el.classList.add('active'); document.getElementById('page-'+id).classList.add('active');
 }
 function switchStatTab(id, el) {
-    document.querySelectorAll('.stat-tab-content').forEach(t=>t.classList.remove('active'));
-    document.querySelectorAll('.stat-modal-tab').forEach(t=>t.classList.remove('active'));
-    document.getElementById(id).classList.add('active'); el.classList.add('active');
+    // 1. Убираем класс active у всех кнопок вкладок
+    document.querySelectorAll('.stat-modal-tab').forEach(t => t.classList.remove('active'));
+    // 2. Добавляем класс active нажатой кнопке
+    el.classList.add('active');
+
+    // 3. Скрываем всё содержимое вкладок
+    document.querySelectorAll('.stat-tab-content').forEach(t => {
+        t.classList.remove('active');
+        t.style.display = 'none'; // Принудительно скрываем
+    });
+
+    // 4. Показываем нужный блок
+    const target = document.getElementById(id);
+    if (target) {
+        target.classList.add('active');
+        target.style.display = 'block'; // Принудительно показываем
+    }
 }
 function renderTeam() {
     const container = document.getElementById('team-container');
