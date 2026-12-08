@@ -1043,13 +1043,12 @@ async function addToMyList(id) {
     const folders = char.folders || ['Все'];
     let target = folders.length > 1 ? folders[1] : 'Бой';
     if(!folders.includes(target)) folders.push(target);
-   // В функции saveNewSpell
-const payload = {
-    room_id: currentRoom, // <--- Это должно быть
-    name,
-    status: isAdmin ? 'approved' : 'pending',
-    data: { ... }
-};
+
+    const payload = {
+        room_id: currentRoom,
+        name: base.name,
+        data: { ...base, folder: target, owner: activeCharId }
+    };
     try {
         const res = await apiRequest('/spells', 'POST', payload);
         spellDatabase.push({ ...res.data, id: res.id, name: res.name });
@@ -1216,7 +1215,8 @@ function exportData() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Данные экспортированы', '#4caf50');
-    }
+} // <--- ЗДЕСЬ ДОЛЖНА БЫТЬ ЗАКРЫВАЮЩАЯ СКОБКА
+
 function importData() {
     const input = document.createElement('input');
     input.type = 'file';
@@ -1231,25 +1231,21 @@ function importData() {
                 if (data.characters && data.spellDatabase) {
                     showToast('Импорт данных на сервер...', '#f39c12');
                     
-                    // 1. Сохраняем ЗАКЛИНАНИЯ на сервер (как общие, без владельца)
                     for (const spell of data.spellDatabase) {
                         try {
                             const commonSpell = { ...spell };
-                            delete commonSpell.owner; // Убираем привязку к персонажу
-                            delete commonSpell.folder; // Убираем папку
-                            
+                            delete commonSpell.owner;
+                            delete commonSpell.folder;
                             const payload = { 
                                 room_id: currentRoom, 
                                 name: spell.name, 
                                 data: commonSpell 
                             };
                             const res = await apiRequest('/spells', 'POST', payload);
-                            // Добавляем в локальный список, чтобы сразу увидеть
                             spellDatabase.push({ ...res.data, id: res.id, name: res.name });
                         } catch(e) { console.error("Ошибка импорта заклинания", e); }
                     }
 
-                    // 2. Сохраняем ПЕРСОНАЖЕЙ на сервер
                     for (const char of data.characters) {
                         try {
                             const payload = { 
@@ -1263,7 +1259,6 @@ function importData() {
                         } catch(e) { console.error("Ошибка импорта персонажа", e); }
                     }
 
-                    // Обновляем интерфейс
                     if(data.activeCharId && characters.find(c => c.id === data.activeCharId)) {
                         activeCharId = data.activeCharId;
                     } else if (characters.length > 0) {
