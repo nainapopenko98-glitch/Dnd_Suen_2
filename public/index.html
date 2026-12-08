@@ -652,7 +652,8 @@ async function startApp() {
 
 async function loadCloudData() {
     try {
-        const charsResponse = await apiRequest(`/characters?room_id=${currentRoom}`);
+        // 1. Загружаем ВСЕХ персонажей (без фильтра)
+        const charsResponse = await apiRequest(`/characters`);
         
         let charsArray = [];
         if (Array.isArray(charsResponse)) charsArray = charsResponse;
@@ -660,7 +661,10 @@ async function loadCloudData() {
         else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items;
         else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
         
-        characters = charsArray.map(c => ({ ...c.data, id: c.id, name: c.name }));
+        // ФИЛЬТРУЕМ: оставляем только тех, кто из нашей комнаты
+        const myChars = charsArray.filter(c => c.room_id === currentRoom || !c.room_id);
+        
+        characters = myChars.map(c => ({ ...c.data, id: c.id, name: c.name, room_id: c.room_id }));
 
         if (characters.length === 0) {
             await createCharacter(true);
@@ -670,7 +674,7 @@ async function loadCloudData() {
             loadCharacterSettings();
         }
 
-        // Загружаем ВСЕ заклинания
+        // 2. Загружаем ВСЕ заклинания
         const spellsResponse = await apiRequest(`/spells`);
         let spellsArray = [];
         if (Array.isArray(spellsResponse)) spellsArray = spellsResponse;
@@ -678,10 +682,14 @@ async function loadCloudData() {
         else if (spellsResponse && Array.isArray(spellsResponse.items)) spellsArray = spellsResponse.items;
         else if (spellsResponse && spellsResponse.rows) spellsArray = spellsResponse.rows;
 
-        spellDatabase = spellsArray.map(s => ({ 
+        // ФИЛЬТРУЕМ: оставляем только те, что из нашей комнаты (или общие)
+        const mySpells = spellsArray.filter(s => s.room_id === currentRoom || !s.room_id);
+        
+        spellDatabase = mySpells.map(s => ({ 
             ...s.data, 
             id: s.id, 
             name: s.name, 
+            room_id: s.room_id,
             status: s.status || 'approved' // Если поля нет, считаем что одобрено
         }));
 
@@ -1035,11 +1043,13 @@ async function addToMyList(id) {
     const folders = char.folders || ['Все'];
     let target = folders.length > 1 ? folders[1] : 'Бой';
     if(!folders.includes(target)) folders.push(target);
-    const payload = {
-        room_id: currentRoom,
-        name: base.name,
-        data: { ...base, folder: target, owner: activeCharId }
-    };
+   // В функции saveNewSpell
+const payload = {
+    room_id: currentRoom, // <--- Это должно быть
+    name,
+    status: isAdmin ? 'approved' : 'pending',
+    data: { ... }
+};
     try {
         const res = await apiRequest('/spells', 'POST', payload);
         spellDatabase.push({ ...res.data, id: res.id, name: res.name });
