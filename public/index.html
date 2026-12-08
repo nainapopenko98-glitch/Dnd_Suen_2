@@ -457,6 +457,7 @@ button { font-family: inherit; }
 const API_BASE = '/api/v1';
 const MANA_COSTS = { 0: 2, 1: 10, 2: 25, 3: 30, 4: 50, 5: 100, 6: 150, 7: 200, 8: 250, 9: 350 };
 const STORAGE_KEYS = { activeChar: 'dnd_active_char_v10', theme: 'dnd_theme', accentColor: 'dnd_accent_color' };
+const ADMIN_EMAIL = 'popenkonaina@gmail.com';
 
 let currentUser = null;
 let currentRoom = 'default'; 
@@ -669,14 +670,20 @@ async function loadCloudData() {
             loadCharacterSettings();
         }
 
-        const spellsResponse = await apiRequest(`/spells?room_id=${currentRoom}`);
+        // Загружаем ВСЕ заклинания
+        const spellsResponse = await apiRequest(`/spells`);
         let spellsArray = [];
         if (Array.isArray(spellsResponse)) spellsArray = spellsResponse;
         else if (spellsResponse && Array.isArray(spellsResponse.data)) spellsArray = spellsResponse.data;
         else if (spellsResponse && Array.isArray(spellsResponse.items)) spellsArray = spellsResponse.items;
         else if (spellsResponse && spellsResponse.rows) spellsArray = spellsResponse.rows;
 
-        spellDatabase = spellsArray.map(s => ({ ...s.data, id: s.id, name: s.name }));
+        spellDatabase = spellsArray.map(s => ({ 
+            ...s.data, 
+            id: s.id, 
+            name: s.name, 
+            status: s.status || 'approved' // Если поля нет, считаем что одобрено
+        }));
 
     } catch (e) { 
         console.error('Ошибка загрузки:', e); 
@@ -911,25 +918,81 @@ function filterDatabase() {
     const query = document.getElementById('search-input').value.toLowerCase().trim();
     const container = document.getElementById('db-container');
     container.innerHTML = '';
-    const filtered = spellDatabase.filter(s => !query || (s.name + " " + (s.tags||[]).join(" ")).toLowerCase().includes(query));
+    
+    // Фильтруем заклинания
+    const filtered = spellDatabase.filter(s => {
+        // 1. Если это не админ, и заклинание не одобрено, и оно не из его комнаты — скрываем
+        if (currentUser.email !== ADMIN_EMAIL) {
+            if (s.status !== 'approved' && s.room_id !== currentRoom) return false;
+        }
+        // 2. Поиск по имени и тегам
+        if (query && !(s.name + " " + (s.tags||[]).join(" ")).toLowerCase().includes(query)) return false;
+        return true;
+    });
+
     filtered.forEach(s => {
         const card = document.createElement('div');
         card.className = 'card';
+        
+        // Показываем статус (только для админа)
+        let statusBadge = '';
+        if (currentUser.email === ADMIN_EMAIL && s.status === 'pending') {
+            statusBadge = '<span style="background:var(--warning); color:white; padding:2px 8px; border-radius:12px; font-size:0.8rem; margin-left:10px;">На проверке</span>';
+        }
+
         card.innerHTML = `
             <div class="card-header" onclick="this.parentElement.classList.toggle('expanded')">
-                <div><div class="card-title">${escapeHtml(s.name)}</div><div class="card-subtitle">${s.level===0?'Заговор':s.level+' ур.'}</div></div>
+                <div>
+                    <div class="card-title">${escapeHtml(s.name)} ${statusBadge}</div>
+                    <div class="card-subtitle">${s.level===0?'Заговор':s.level+' ур.'}</div>
+                </div>
                 <div>▼</div>
             </div>
             <div class="card-details" style="display:none; padding:15px; border-top:1px solid var(--border-color);">
                 <div style="margin-bottom:10px;">${escapeHtml(s.desc||'')}</div>
                 <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${(s.tags||[]).map(t=>`<span style="background:var(--tag-bg); color:var(--tag-color); padding:2px 8px; border-radius:12px; font-size:0.8rem;">${t}</span>`).join('')}</div>
-                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список</button>
+                ${currentUser.email === ADMIN_EMAIL && s.status === 'pending' 
+                    ? `<button class="btn-save" style="width:100%; margin-bottom:5px;" onclick="approveSpell('${s.id}')">✅ Одобрить (в базу)</button>
+                       <button class="btn-cancel" style="width:100%;" onclick="rejectSpell('${s.id}')">❌ Отклонить</button>`
+                    : `<button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список</button>`
+                }
             </div>`;
-        const edit = document.createElement('button');
-        edit.className = 'edit-btn'; edit.innerHTML = '✏️'; edit.onclick = (e) => { e.stopPropagation(); openSpellModal(s); };
-        card.querySelector('.card-header').appendChild(edit);
+        
+        // Кнопка редактирования (только для админа или владельца)
+        if (currentUser.email === ADMIN_EMAIL || s.owner === activeCharId) {
+            const edit = document.createElement('button');
+            edit.className = 'edit-btn'; edit.innerHTML = '✏️'; 
+            edit.onclick = (e) => { e.stopPropagation(); openSpellModal(s); };
+            card.querySelector('.card-header').appendChild(edit);
+        }
+        
         container.appendChild(card);
     });
+}
+
+// Функции для Админа
+async function approveSpell(id) {
+    try {
+        const spell = spellDatabase.find(s => s.id === id);
+        if (!spell) return;
+        
+        await apiRequest(`/spells/${id}`, 'PATCH', { status: 'approved', name: spell.name, data: spell });
+        
+        // Обновляем локально
+        spell.status = 'approved';
+        filterDatabase();
+        showToast('Заклинание одобрено и добавлено в общую базу!', '#4caf50');
+    } catch(e) { showToast(e.message, '#f44336'); }
+}
+
+async function rejectSpell(id) {
+    try {
+        await apiRequest(`/spells/${id}`, 'DELETE');
+        // Удаляем локально
+        spellDatabase = spellDatabase.filter(s => s.id !== id);
+        filterDatabase();
+        showToast('Заклинание отклонено и удалено', '#f39c12');
+    } catch(e) { showToast(e.message, '#f44336'); }
 }
 
 function renderTabs() {
@@ -1010,20 +1073,36 @@ async function saveNewSpell() {
     const name = document.getElementById('add-name').value.trim();
     const desc = document.getElementById('add-desc').value.trim();
     if(!name || !desc) { showToast('Заполните поля', '#f39c12'); return; }
+    
     const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
+    
+    // Проверяем, кто создает заклинание
+    const isAdmin = (currentUser.email === ADMIN_EMAIL);
+    
     const payload = {
         room_id: currentRoom,
         name,
-        data: { name, desc, level: parseInt(document.getElementById('add-level').value)||0, tags, time: document.getElementById('add-time').value, range: document.getElementById('add-range').value, duration: document.getElementById('add-duration').value, components: document.getElementById('add-components').value }
+        status: isAdmin ? 'approved' : 'pending', // Админ — сразу в базу, Игрок — на проверку
+        data: { 
+            name, 
+            desc, 
+            level: parseInt(document.getElementById('add-level').value)||0, 
+            tags, 
+            time: document.getElementById('add-time').value, 
+            range: document.getElementById('add-range').value, 
+            duration: document.getElementById('add-duration').value, 
+            components: document.getElementById('add-components').value 
+        }
     };
+
     try {
         if(id) {
             await apiRequest(`/spells/${id}`, 'PATCH', payload);
             const i = spellDatabase.findIndex(s=>s.id===id);
-            if(i!==-1) spellDatabase[i] = { ...spellDatabase[i], ...payload.data };
+            if(i!==-1) spellDatabase[i] = { ...spellDatabase[i], ...payload.data, status: payload.status };
         } else {
             const res = await apiRequest('/spells', 'POST', payload);
-            spellDatabase.push({ ...res.data, id: res.id, name: res.name });
+            spellDatabase.push({ ...res.data, id: res.id, name: res.name, status: payload.status });
         }
         filterDatabase(); closeModal('modal-add-spell'); showToast('Сохранено', '#4caf50');
     } catch(e) { showToast(e.message, '#f44336'); }
