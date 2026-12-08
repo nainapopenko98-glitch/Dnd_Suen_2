@@ -375,14 +375,40 @@ button { font-family: inherit; }
     <div class="modal" style="max-width: 800px;">
         <button class="close-modal" onclick="closeModal('modal-stats')">✕</button>
         <h2>Данные персонажа</h2>
-        <div class="stat-modal-tabs" style="display:flex; gap:5px; margin-bottom:15px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+        <div class="stat-modal-tabs" style="display:flex; gap:5px; margin-bottom:15px; border-bottom:1px solid var(--border-color); padding-bottom:10px; overflow-x:auto;">
             <div class="stat-modal-tab active" onclick="switchStatTab('tab-stats', this)">📊 Характеристики</div>
+            <div class="stat-modal-tab" onclick="switchStatTab('tab-proficiencies', this)">📜 Владения</div>
+            <div class="stat-modal-tab" onclick="switchStatTab('tab-features', this)">✨ Способности</div>
+            <div class="stat-modal-tab" onclick="switchStatTab('tab-class-features', this)">🎭 Особенности класса</div>
         </div>
+        
         <div id="tab-stats" class="stat-tab-content active">
             <p class="help-text" style="margin-bottom:15px;">Клик по кружочку меняет владение: Пусто (0) -> Закрашено (+2) -> Ободок (+4).</p>
             <div class="stats-grid" id="stats-container"></div>
         </div>
-        <div class="modal-buttons" style="margin-top:20px;">
+
+        <div id="tab-proficiencies" class="stat-tab-content">
+            <div class="form-group">
+                <label>Владения (языки, инструменты, доспехи, оружие)</label>
+                <textarea id="proficiencies-text" style="min-height: 300px; font-size: 1rem;" placeholder="Например:&#10;- Языки: Общий, Эльфийский&#10;- Инструменты: Воровские инструменты&#10;- Доспехи: Легкие, Средние"></textarea>
+            </div>
+        </div>
+
+        <div id="tab-features" class="stat-tab-content">
+            <div class="form-group">
+                <label>Способности и черты (расовые, черты)</label>
+                <textarea id="features-text" style="min-height: 300px; font-size: 1rem;" placeholder="Например:&#10;Тёмное зрение (60 футов)&#10;Сопротивление урону огнём&#10;Дополнительная атака"></textarea>
+            </div>
+        </div>
+
+        <div id="tab-class-features" class="stat-tab-content">
+            <div class="form-group">
+                <label>Особенности класса (ярость, превосходства, источники магии и т.д.)</label>
+                <textarea id="class-features-text" style="min-height: 300px; font-size: 1rem;" placeholder="Например:&#10;Ярость (2 раза в день)&#10;Боевые превосходства (4 кубика d8)&#10;Источник магии: Бард"></textarea>
+            </div>
+        </div>
+
+        <div class="modal-buttons" style="position: sticky; bottom: -20px; background: var(--panel-bg); padding: 10px 0; margin-top: 20px; border-top: 1px solid var(--border-color);">
             <button class="btn-save" onclick="saveStats()">Сохранить изменения</button>
         </div>
     </div>
@@ -660,7 +686,6 @@ async function showCharacterSelect() {
         else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items;
         else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
         
-        // Фильтруем по текущей комнате
         const myChars = charsArray.filter(c => c.room_id === currentRoom || !c.room_id);
         
         const container = document.getElementById('char-list-container');
@@ -674,10 +699,21 @@ async function showCharacterSelect() {
             const btn = document.createElement('button');
             btn.className = 'btn-cancel';
             btn.style.cssText = 'padding: 15px; text-align: left; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color);';
+            
+            let avatarHtml = '';
+            if (c.data?.avatar) {
+                avatarHtml = `<img src="${c.data.avatar}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-right: 10px;">`;
+            } else {
+                avatarHtml = `<div style="width: 40px; height: 40px; border-radius: 50%; background: var(--btn-bg); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-right: 10px;">👤</div>`;
+            }
+
             btn.innerHTML = `
-                <div>
-                    <div style="font-weight: bold; font-size: 1.1rem;">${c.name}</div>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
+                <div style="display: flex; align-items: center;">
+                    ${avatarHtml}
+                    <div>
+                        <div style="font-weight: bold; font-size: 1.1rem;">${c.name}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
+                    </div>
                 </div>
                 <span style="color: var(--mana-color);">Выбрать ➔</span>
             `;
@@ -685,7 +721,6 @@ async function showCharacterSelect() {
             container.appendChild(btn);
         });
 
-        // Добавляем кнопку "Создать нового"
         const createBtn = document.createElement('button');
         createBtn.className = 'btn-save';
         createBtn.style.padding = '15px';
@@ -713,7 +748,6 @@ function showMainApp() {
     document.getElementById('main-app-bar').style.display = 'flex';
     document.getElementById('main-app-tabs').style.display = 'flex';
     
-    // Принудительно скрываем все страницы, показываем только Базу
     document.querySelectorAll('.page-content').forEach(c => { c.style.display = 'none'; c.classList.remove('active'); });
     document.getElementById('page-database').style.display = 'block';
     document.getElementById('page-database').classList.add('active');
@@ -899,6 +933,9 @@ function saveCharacterSettings() {
     c.maxHp = maxHp; c.currentHp = currentHp; c.money = { ...money };
     c.stats = { ...stats }; c.skills = { ...skills }; c.savingThrows = { ...savingThrows };
     c.weapons = JSON.parse(JSON.stringify(weapons));
+    c.proficiencies = proficienciesText;
+    c.features = featuresText;
+    c.classFeatures = classFeaturesText;
     apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(e => console.error("Save error", e));
 }
 function loadCharacterSettings() {
@@ -911,6 +948,9 @@ function loadCharacterSettings() {
     Object.values(SKILLS_LIST).flat().forEach(s => { if(skills[s.id] === undefined) skills[s.id] = 0; });
     Object.keys(STAT_NAMES).forEach(k => { if(savingThrows[k] === undefined) savingThrows[k] = 0; });
     weapons = c.weapons ? JSON.parse(JSON.stringify(c.weapons)) : [];
+    proficienciesText = c.proficiencies || '';
+    featuresText = c.features || '';
+    classFeaturesText = c.classFeatures || '';
     shortRestPercent = parseInt(c.shortRest) || 30;
     document.getElementById('max-hp-input').value = maxHp; document.getElementById('max-mana-input').value = maxMana; document.getElementById('short-rest-input').value = shortRestPercent;
     updateUI();
@@ -960,7 +1000,14 @@ function drinkPotion(roll) {
 }
 
 // --- Статы ---
-function openStatsModal() { renderStats(); openModal('modal-stats'); }
+function openStatsModal() { 
+    renderStats(); 
+    // Заполняем текстовые поля
+    document.getElementById('proficiencies-text').value = proficienciesText;
+    document.getElementById('features-text').value = featuresText;
+    document.getElementById('class-features-text').value = classFeaturesText;
+    openModal('modal-stats'); 
+}
 function renderStats() {
     const container = document.getElementById('stats-container');
     container.innerHTML = '';
@@ -1003,7 +1050,14 @@ function renderStats() {
 }
 function cycleSkill(id) { skills[id] = ((skills[id]||0)+1)%3; renderStats(); }
 function cycleSave(key) { savingThrows[key] = ((savingThrows[key]||0)+1)%2; renderStats(); }
-function saveStats() { saveCharacterSettings(); closeModal('modal-stats'); showToast('Сохранено', '#4caf50'); }
+function saveStats() { 
+    proficienciesText = document.getElementById('proficiencies-text').value;
+    featuresText = document.getElementById('features-text').value;
+    classFeaturesText = document.getElementById('class-features-text').value;
+    saveCharacterSettings(); 
+    closeModal('modal-stats'); 
+    showToast('Сохранено', '#4caf50'); 
+}
 
 // --- Оружие ---
 function openWeaponsModal() { renderWeapons(); openModal('modal-weapons'); }
@@ -1105,7 +1159,6 @@ function filterDatabase() {
     });
 }
 
-// Функции для Админа
 async function approveSpell(id) {
     try {
         const spell = spellDatabase.find(s => s.id === id);
