@@ -290,9 +290,13 @@ async function loadPendingRequests(roomCode) {
     const container = document.getElementById('pending-requests-container');
     container.innerHTML = '';
     try {
-        const membersData = await apiRequest(`/room_members?filter=room_code=="${roomCode}"&filter=status=pending`);
-        let pending = membersData.items || membersData;
-        if (!Array.isArray(pending)) pending = [];
+        // Запрашиваем ВСЕ записи для комнаты, без фильтра по статусу
+        const membersData = await apiRequest(`/room_members?filter=room_code=="${roomCode}"`);
+        let allMembers = membersData.items || membersData;
+        if (!Array.isArray(allMembers)) allMembers = [];
+
+        // Фильтруем на клиенте: оставляем только те, где статус 'pending'
+        const pending = allMembers.filter(m => m.status === 'pending');
 
         if (pending.length === 0) {
             container.innerHTML = '<p style="color:var(--text-muted);">Нет новых заявок.</p>';
