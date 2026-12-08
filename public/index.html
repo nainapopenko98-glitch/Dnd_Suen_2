@@ -315,17 +315,32 @@ async function loadPendingRequests(roomCode) {
 }
 
 async function approveRequest(memberId) {
-    await apiRequest(`/room_members/${memberId}`, 'PATCH', { status: 'approved' });
-    showToast('Одобрено', '#4caf50');
-    await loadMyRooms();
+    try {
+        await apiRequest(`/room_members/${memberId}`, 'PATCH', { status: 'approved' });
+        showToast('Одобрено', '#4caf50');
+        // Принудительно обновляем список заявок для текущей комнаты
+        if (currentRoom) {
+            await loadPendingRequests(currentRoom.code);
+        }
+        await loadMyRooms();
+    } catch (e) {
+        showToast('Ошибка: ' + e.message, '#f44336');
+    }
 }
 
 async function rejectRequest(memberId) {
-    await apiRequest(`/room_members/${memberId}`, 'PATCH', { status: 'rejected' });
-    showToast('Отклонено', '#f44336');
-    await loadMyRooms();
+    try {
+        await apiRequest(`/room_members/${memberId}`, 'PATCH', { status: 'rejected' });
+        showToast('Отклонено', '#f44336');
+        // Принудительно обновляем список заявок для текущей комнаты
+        if (currentRoom) {
+            await loadPendingRequests(currentRoom.code);
+        }
+        await loadMyRooms();
+    } catch (e) {
+        showToast('Ошибка: ' + e.message, '#f44336');
+    }
 }
-
 async function createRoom() {
     const name = document.getElementById('new-room-name').value;
     if (!name) return;
