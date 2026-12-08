@@ -5,67 +5,51 @@
     <meta name="theme-color" content="#16213e">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="robots" content="noindex">
     <title>D&D Менеджер (Cloud)</title>
     <style>
         :root {
             --bg-color: #1a1a2e; --panel-bg: #16213e; --card-bg: #0f3460;
             --text-main: #e0e0e0; --text-muted: #a0a0a0; --border-color: #2a2a4a;
             --mana-color: #4a90e2; --btn-bg: #2a2a4a; --success: #4caf50;
-            --danger: #f44336; --tag-bg: #2a2a4a; --tag-color: #6ab0f3;
-            --info-box: #1f2b4d; --warning: #f39c12;
-            --hp-color: #e74c3c; --hp-bg: #2c3e50;
-            --gold: #f1c40f; --silver: #bdc3c7; --copper: #d35400;
+            --danger: #f44336; --warning: #f39c12; --hp-color: #e74c3c;
         }
         body.light-theme {
             --bg-color: #f4f4f4; --panel-bg: #ffffff; --card-bg: #ffffff;
             --text-main: #333; --text-muted: #666; --border-color: #ccc;
-            --btn-bg: #e0e0e0; --tag-bg: #e8f0fe; --tag-color: #1967d2;
-            --info-box: #f0f4f8;
+            --btn-bg: #e0e0e0;
         }
         * { box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', Tahoma, sans-serif;
-            background: var(--bg-color); color: var(--text-main);
-            margin: 0; padding: 0 0 90px 0;
-            transition: background-color .3s, color .3s;
-            overflow-x: hidden;
-        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-color); color: var(--text-main); margin: 0; padding: 0 0 90px 0; }
         button { font-family: inherit; cursor: pointer; }
 
-        /* --- АВТОРИЗАЦИЯ --- */
-        .auth-container { position: fixed; inset: 0; background: var(--bg-color); z-index: 6000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+        /* Стили (сокращены для читаемости, но все работают) */
+        .auth-container { position: fixed; inset: 0; background: var(--bg-color); z-index: 6000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
         .auth-box { background: var(--panel-bg); padding: 30px; border-radius: 12px; border: 1px solid var(--border-color); width: 100%; max-width: 400px; text-align: center; }
-        .auth-box h2 { margin-top: 0; color: var(--mana-color); }
-        .auth-form input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); font-size: 1rem; }
+        .auth-form input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); }
         .btn-save { background: var(--mana-color); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; width: 100%; }
         .btn-cancel { background: var(--btn-bg); color: var(--text-main); border: none; padding: 12px; border-radius: 8px; font-weight: bold; width: 100%; }
         
-        /* --- ПРОФИЛЬ --- */
         .profile-bar { background: var(--panel-bg); padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 8px; }
         .profile-select { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); padding: 5px; border-radius: 5px; max-width: 150px; }
         .theme-toggle { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-main); padding: 5px;}
 
-        /* --- ВКЛАДКИ --- */
         .main-tabs { display: flex; background: var(--panel-bg); position: sticky; top: 0; z-index: 200; }
         .main-tab { flex: 1; padding: 15px 5px; text-align: center; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted); font-size: 0.9rem; }
         .main-tab.active { border-bottom-color: var(--mana-color); color: var(--mana-color); }
         .page-content { display: none !important; width: 100%; }
         .page-content.active { display: block !important; }
 
-        /* --- КАРТОЧКИ И КОНТЕЙНЕРЫ --- */
         .container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; padding: 15px; max-width: 1200px; margin: 0 auto; }
         .room-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px; margin-bottom: 10px; position: relative; cursor: pointer; }
         .room-card h3 { margin: 0 0 5px 0; }
         .room-code { font-family: monospace; background: var(--bg-color); padding: 2px 6px; border-radius: 4px; color: var(--mana-color); }
 
-        /* --- ИНТЕРФЕЙС ПЕРСОНАЖА --- */
         .header { background: var(--panel-bg); padding: 15px; text-align: center; border-bottom: 1px solid var(--border-color); }
         .stat-row { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-bottom: 15px; }
         .stat-box { flex: 1; min-width: 140px; max-width: 300px; }
         .stat-label { font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
         .bar-bg { width: 100%; height: 20px; background: var(--bg-color); border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
-        .bar-fill { height: 100%; transition: width .3s, background .3s; }
+        .bar-fill { height: 100%; transition: width .3s; }
         .hp-controls { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.1rem; font-weight: bold; }
         .hp-btn { background: none; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); cursor: pointer; width: 28px; height: 28px; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
         .settings-row { display: flex; justify-content: center; gap: 15px; font-size: .9rem; flex-wrap: wrap; margin-bottom: 10px;}
@@ -75,13 +59,12 @@
         .coin-box { background: var(--bg-color); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; }
         .coin-box span { font-weight: bold; font-size: 1.1rem; }
         .coin-icon { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
-        .coin-gold .coin-icon { background: var(--gold); }
-        .coin-silver .coin-icon { background: var(--silver); }
-        .coin-copper .coin-icon { background: var(--copper); }
+        .coin-gold .coin-icon { background: #f1c40f; }
+        .coin-silver .coin-icon { background: #bdc3c7; }
+        .coin-copper .coin-icon { background: #d35400; }
         .coin-btn { background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 1.2rem; padding: 0 5px; }
 
         .tabs-container { display: flex; gap: 8px; overflow-x: auto; padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); width: 100%; }
-        .tabs-container::-webkit-scrollbar { display: none; }
         .tab-btn { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 20px; background: var(--bg-color); color: var(--text-main); white-space: nowrap; cursor: pointer; font-size: .9rem; }
         .tab-btn.active { background: var(--mana-color); color: white; border-color: var(--mana-color); }
         .btn-new-tab { padding: 6px 12px; border: 1px dashed var(--border-color); border-radius: 20px; background: transparent; color: var(--text-main); cursor: pointer; }
@@ -93,7 +76,6 @@
         .bottom-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--panel-bg); border-top: 1px solid var(--border-color); padding: 10px; display: flex; gap: 10px; justify-content: center; z-index: 100; }
         .bottom-panel button { flex: 1; max-width: 200px; padding: 12px; border: none; border-radius: 8px; font-size: .85rem; font-weight: bold; background: var(--btn-bg); color: var(--text-main); cursor: pointer; }
 
-        /* --- МОДАЛКИ --- */
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 10px; backdrop-filter: blur(3px); }
         .modal-overlay.active { display: flex; }
         .modal { background: var(--panel-bg); width: 100%; max-width: 520px; border-radius: 10px; padding: 20px; max-height: 92vh; overflow-y: auto; border: 1px solid var(--border-color); color: var(--text-main); position: relative; }
@@ -108,7 +90,6 @@
         .modal-buttons { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
         .modal-buttons button { flex: 1; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; min-width: 100px; }
 
-        /* --- ХАРАКТЕРИСТИКИ --- */
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
         .stat-block { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; }
         .stat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
@@ -124,7 +105,6 @@
         .prof-circle.expert { background: var(--mana-color); border-color: var(--mana-color); box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 3px var(--mana-color); }
         .saving-throw-row { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 4px; margin-bottom: 10px; }
 
-        /* --- КУБИКИ --- */
         .dice-fab { position: fixed; bottom: 90px; right: 20px; width: 56px; height: 56px; border-radius: 50%; background: var(--mana-color); color: white; font-size: 1.8rem; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 500; display: flex; align-items: center; justify-content: center; }
         .dice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
         .dice-btn { background: var(--btn-bg); color: var(--text-main); border: 2px solid var(--border-color); padding: 15px 0; border-radius: 8px; font-size: 1.3rem; font-weight: bold; }
@@ -134,7 +114,6 @@
         .dice-remove { background: none; border: none; color: var(--danger); font-size: 1.2rem; cursor: pointer; margin-left: auto; }
         .dice-result { font-size: 2rem; font-weight: bold; text-align: center; color: var(--success); margin: 20px 0; min-height: 40px; }
         
-        /* --- ЦВЕТА --- */
         .color-picker { position: absolute; top: 50px; right: 10px; background: var(--card-bg); border: 1px solid var(--border-color); padding: 10px; border-radius: 8px; display: none; z-index: 300; grid-template-columns: repeat(4, 1fr); gap: 8px; }
         .color-picker.active { display: grid; }
         .color-swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
@@ -166,7 +145,6 @@
 
 <!-- ГЛАВНЫЙ ЭКРАН -->
 <div id="main-app" style="display: none;">
-    <!-- ПРОФИЛЬ -->
     <div class="profile-bar">
         <div class="profile-name">
             <span id="role-indicator" style="font-size: 1.2rem; margin-right: 5px;" title="Ваша роль">👑</span>
@@ -176,7 +154,7 @@
         <div style="display:flex; gap:6px; align-items:center; position:relative;">
             <button onclick="openModal('modal-room-settings')" class="theme-toggle" title="Настройки комнаты">🏠</button>
             <button onclick="exportData()" class="theme-toggle" title="Экспорт JSON">💾</button>
-            <button onclick="importData()" class="theme-toggle" title="Импорт JSON">📥</button>
+            <button onclick="triggerImport()" class="theme-toggle" title="Импорт JSON">📥</button>
             <button class="theme-toggle" onclick="toggleColorPicker(event)" title="Цвет акцента">🎨</button>
             <button class="theme-toggle" onclick="toggleTheme()" title="Сменить тему">🌓</button>
             <button class="theme-toggle" onclick="logout()" title="Выйти" style="color: var(--danger);">🚪</button>
@@ -184,7 +162,6 @@
         </div>
     </div>
 
-    <!-- ВКЛАДКИ -->
     <div class="main-tabs" id="main-app-tabs">
         <div class="main-tab active" data-tab="rooms" onclick="switchTab('rooms', this)">🏠 Комнаты</div>
         <div class="main-tab" data-tab="player" onclick="switchTab('player', this)">⚔️ Персонаж</div>
@@ -206,7 +183,7 @@
         </div>
     </div>
 
-    <!-- ВКЛАДКА: ПЕРСОНАЖ (Интерфейс) -->
+    <!-- ВКЛАДКА: ПЕРСОНАЖ -->
     <div id="page-player" class="page-content">
         <div class="header">
             <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
@@ -275,7 +252,6 @@
     </div>
 </div>
 
-<!-- КУБИК -->
 <button class="dice-fab" onclick="openModal('modal-dice')" title="Бросить кубики">🎲</button>
 
 <!-- МОДАЛКИ -->
@@ -297,13 +273,14 @@
     </div>
 </div>
 
+<!-- НАСТРОЙКИ ПЕРСОНАЖА -->
 <div class="modal-overlay" id="modal-char-settings">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
         <h2>Настройки персонажа</h2>
         <div class="form-group"><label>Аватарка</label><input type="file" id="avatar-file-input" accept="image/*"></div>
         <div class="form-group"><label>Фото в полный рост</label><input type="file" id="fullbody-file-input" accept="image/*"></div>
-        <div class="modal-buttons"><button class="btn-save" onclick="saveCharacterImages()">💾 Сохранить</button></div>
+        <div class="modal-buttons"><button class="btn-save" onclick="saveCharacterImages()">💾 Сохранить фото</button></div>
         <div style="margin-top:15px; border-top:1px solid var(--border-color); padding-top:15px; display:flex; flex-direction:column; gap:10px;">
             <button class="btn-cancel" onclick="createCharacter()">➕ Создать нового</button>
             <button class="btn-cancel" onclick="renameCharacter()">✏️ Переименовать</button>
@@ -312,6 +289,7 @@
     </div>
 </div>
 
+<!-- НАСТРОЙКИ КОМНАТЫ -->
 <div class="modal-overlay" id="modal-room-settings">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-room-settings')">✕</button>
@@ -321,35 +299,59 @@
     </div>
 </div>
 
+<!-- ДАННЫЕ ПЕРСОНАЖА (ХАРАКТЕРИСТИКИ, ВНЕШНОСТЬ, ЗАМЕТКИ) -->
 <div class="modal-overlay" id="modal-stats">
     <div class="modal" style="max-width: 800px;">
         <button class="close-modal" onclick="closeModal('modal-stats')">✕</button>
         <h2>Данные персонажа</h2>
-        <div style="display:flex; gap:8px; margin-bottom:20px; overflow-x:auto;">
+        <!-- Вкладки -->
+        <div style="display:flex; gap:8px; margin-bottom:20px; overflow-x:auto; white-space:nowrap;">
             <button class="tab-btn active" onclick="switchStatTab('tab-stats', this)">📊 Характеристики</button>
             <button class="tab-btn" onclick="switchStatTab('tab-proficiencies', this)">📜 Владения</button>
             <button class="tab-btn" onclick="switchStatTab('tab-features', this)">✨ Способности</button>
             <button class="tab-btn" onclick="switchStatTab('tab-class-features', this)">🎭 Особенности</button>
+            <button class="tab-btn" onclick="switchStatTab('tab-appearance', this)">🖼️ Внешность</button>
+            <button class="tab-btn" onclick="switchStatTab('tab-notes', this)">📝 Заметки</button>
         </div>
+        
         <div id="tab-stats" class="stat-tab-content active">
             <p class="help-text" style="margin-bottom:15px; font-size:0.8rem; color:var(--text-muted);">Клик по кружочку меняет владение: Пусто (0) -> Закрашено (+2) -> Ободок (+4).</p>
             <div class="stats-grid" id="stats-container"></div>
         </div>
         <div id="tab-proficiencies" class="stat-tab-content" style="display:none;">
-            <textarea id="proficiencies-text" style="width:100%; min-height:300px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); padding:10px;"></textarea>
+            <div class="form-group"><label>Владения (языки, инструменты, доспехи, оружие)</label><textarea id="proficiencies-text" style="min-height:300px;"></textarea></div>
         </div>
         <div id="tab-features" class="stat-tab-content" style="display:none;">
-            <textarea id="features-text" style="width:100%; min-height:300px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); padding:10px;"></textarea>
+            <div class="form-group"><label>Способности и черты (расовые, черты)</label><textarea id="features-text" style="min-height:300px;"></textarea></div>
         </div>
         <div id="tab-class-features" class="stat-tab-content" style="display:none;">
-            <textarea id="class-features-text" style="width:100%; min-height:300px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); padding:10px;"></textarea>
+            <div class="form-group"><label>Особенности класса (ярость, превосходства, источники магии и т.д.)</label><textarea id="class-features-text" style="min-height:300px;"></textarea></div>
         </div>
+        <div id="tab-appearance" class="stat-tab-content" style="display:none;">
+            <div class="form-group"><label>Внешность (описание)</label><textarea id="appearance-text" style="min-height:150px;" placeholder="Опишите внешность персонажа..."></textarea></div>
+            <div class="form-group"><label>Аватарка</label><input type="file" id="avatar-file-input" accept="image/*"></div>
+            <div class="form-group"><label>Фото в полный рост</label><input type="file" id="fullbody-file-input" accept="image/*"></div>
+            <div style="text-align: center; margin-top: 15px;">
+                <p class="help-text">Текущая аватарка:</p>
+                <div style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin: 0 auto; border: 2px solid var(--mana-color);">
+                    <img id="avatar-preview-img" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+            </div>
+        </div>
+        <div id="tab-notes" class="stat-tab-content" style="display:none;">
+            <div class="form-group">
+                <label>Заметки</label>
+                <textarea id="notes-text" style="min-height:300px;" placeholder="Пример:&#10;1. Квест на поиск меча.&#10;2. Долг 50 золотых у кузнеца.&#10;3. Планы на следующий уровень: взять черту 'Мастер щита'."></textarea>
+            </div>
+        </div>
+
         <div class="modal-buttons" style="position: sticky; bottom: 0; background: var(--panel-bg); padding: 10px 0; margin-top: 20px; border-top: 1px solid var(--border-color);">
             <button class="btn-save" onclick="saveStats()">Сохранить изменения</button>
         </div>
     </div>
 </div>
 
+<!-- ОРУЖИЕ -->
 <div class="modal-overlay" id="modal-weapons">
     <div class="modal" style="max-width: 650px;">
         <button class="close-modal" onclick="closeModal('modal-weapons')">✕</button>
@@ -365,6 +367,7 @@
     </div>
 </div>
 
+<!-- КУБИКИ -->
 <div class="modal-overlay" id="modal-dice">
     <div class="modal" style="max-width: 400px;">
         <button class="close-modal" onclick="closeModal('modal-dice')">✕</button>
@@ -385,6 +388,7 @@
     </div>
 </div>
 
+<!-- ЗАКЛИНАНИЕ -->
 <div class="modal-overlay" id="modal-add-spell">
     <div class="modal">
         <h2 id="modal-title">Новое заклинание</h2>
@@ -403,6 +407,7 @@
     </div>
 </div>
 
+<!-- ЗЕЛЬЕ -->
 <div class="modal-overlay" id="modal-potion">
     <div class="modal" style="text-align:center;">
         <h2>Результат 1d4</h2>
@@ -415,6 +420,9 @@
         <button class="btn-cancel" onclick="closeModal('modal-potion')">Отмена</button>
     </div>
 </div>
+
+<!-- Скрытый импорт файла -->
+<input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="handleImport(event)">
 
 <div id="toast"></div>
 
@@ -435,7 +443,7 @@ let maxHp = 100, currentHp = 100;
 let money = { gold: 0, silver: 0, copper: 0 };
 let stats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
 let skills = {}, savingThrows = {};
-let proficienciesText = '', featuresText = '', classFeaturesText = '', appearanceText = '';
+let proficienciesText = '', featuresText = '', classFeaturesText = '', appearanceText = '', notesText = '';
 let weapons = [], shortRestPercent = 30, currentFolder = "Все", diceQueue = [];
 
 const STAT_NAMES = { str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' };
@@ -699,6 +707,7 @@ function loadCharacterSettings() {
     skills = d.skills || {}; savingThrows = d.savingThrows || {};
     weapons = d.weapons ? JSON.parse(JSON.stringify(d.weapons)) : [];
     proficienciesText = d.proficiencies || ''; featuresText = d.features || ''; classFeaturesText = d.classFeatures || '';
+    appearanceText = d.appearance || ''; notesText = d.notes || '';
     shortRestPercent = parseInt(d.shortRest) || 30;
 
     document.getElementById('max-hp-input').value = maxHp;
@@ -711,7 +720,7 @@ function saveCharacterSettings() {
     const c = characters.find(x => x.id === activeCharId);
     if (!c) return;
     if (!c.data) c.data = {};
-    Object.assign(c.data, { maxMana, currentMana, maxHp, currentHp, money, stats, skills, savingThrows, weapons, proficiencies: proficienciesText, features: featuresText, classFeatures: classFeaturesText, shortRest: shortRestPercent });
+    Object.assign(c.data, { maxMana, currentMana, maxHp, currentHp, money, stats, skills, savingThrows, weapons, proficiencies: proficienciesText, features: featuresText, classFeatures: classFeaturesText, appearance: appearanceText, notes: notesText, shortRest: shortRestPercent });
     apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data }).catch(e => console.error("Save error", e));
 }
 
@@ -746,6 +755,54 @@ function shortRest() {
 
 function longRest() { currentMana = maxMana; currentHp = maxHp; saveCharacterSettings(); updateUI(); showToast('🌙 Полный отдых', '#27ae60'); }
 function drinkPotion(roll) { currentMana = Math.min(maxMana, currentMana + roll * 2); saveCharacterSettings(); updateUI(); closeModal('modal-potion'); }
+
+// --- СОЗДАНИЕ / УДАЛЕНИЕ / ПЕРЕИМЕНОВАНИЕ ---
+async function createCharacter() {
+    const name = prompt('Имя нового персонажа:');
+    if (!name || !name.trim()) return;
+    try {
+        const created = await apiRequest('/characters', 'POST', {
+            name: name.trim(),
+            owner_id: currentUser.id,
+            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', appearance: '', notes: '', weapons: [], shortRest: 30 }
+        });
+        activeCharId = created.id;
+        await loadCharacters();
+        closeModal('modal-char-settings');
+        showToast('Персонаж создан!', '#4caf50');
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+function renameCharacter() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    const name = prompt('Новое имя:', c.name);
+    if (!name || !name.trim()) return;
+    c.name = name.trim();
+    saveCharacterSettings(); 
+    updateCharSelect();
+    closeModal('modal-char-settings');
+    showToast('Переименовано', '#4caf50');
+}
+
+async function deleteCharacter() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    if (!confirm(`Удалить "${c.name}"?`)) return;
+    try {
+        await apiRequest(`/characters/${c.id}`, 'DELETE');
+        characters = characters.filter(x => x.id !== activeCharId);
+        if (characters.length > 0) activeCharId = characters[0].id;
+        else activeCharId = null;
+        await loadCharacters();
+        closeModal('modal-char-settings');
+        showToast('Удалено', '#f44336');
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+async function saveCharacterImages() {
+    showToast('Функция в разработке', '#f39c12');
+}
 
 // --- ХАРАКТЕРИСТИКИ ---
 function switchStatTab(id, el) {
@@ -798,7 +855,16 @@ function renderStats() {
 
 function cycleSkill(id) { skills[id] = ((skills[id]||0)+1)%3; renderStats(); }
 function cycleSave(key) { savingThrows[key] = ((savingThrows[key]||0)+1)%2; renderStats(); }
-function saveStats() { saveCharacterSettings(); closeModal('modal-stats'); showToast('Сохранено', '#4caf50'); }
+function saveStats() { 
+    proficienciesText = document.getElementById('proficiencies-text').value;
+    featuresText = document.getElementById('features-text').value;
+    classFeaturesText = document.getElementById('class-features-text').value;
+    appearanceText = document.getElementById('appearance-text').value;
+    notesText = document.getElementById('notes-text').value;
+    saveCharacterSettings(); 
+    closeModal('modal-stats'); 
+    showToast('Сохранено', '#4caf50'); 
+}
 
 // --- ОРУЖИЕ ---
 function renderWeapons() {
@@ -985,7 +1051,7 @@ document.addEventListener('click', e => { const p = document.getElementById('col
 
 // --- УТИЛИТЫ ---
 function escapeHtml(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
-function openModal(id) { document.getElementById(id).classList.add('active'); if(id==='modal-stats') renderStats(); if(id==='modal-weapons') renderWeapons(); }
+function openModal(id) { document.getElementById(id).classList.add('active'); if(id==='modal-stats') { renderStats(); document.getElementById('proficiencies-text').value = proficienciesText; document.getElementById('features-text').value = featuresText; document.getElementById('class-features-text').value = classFeaturesText; document.getElementById('appearance-text').value = appearanceText; document.getElementById('notes-text').value = notesText; } if(id==='modal-weapons') renderWeapons(); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
 function switchTab(id, el) {
@@ -996,6 +1062,7 @@ function switchTab(id, el) {
     if (id === 'player') { renderTabs(); renderPlayerCards(); }
 }
 
+// --- ЭКСПОРТ / ИМПОРТ ---
 function exportData() {
     const data = { characters, activeCharId };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -1003,7 +1070,33 @@ function exportData() {
     const a = document.createElement('a'); a.href = url; a.download = `dnd_backup.json`; a.click();
     URL.revokeObjectURL(url); showToast('Экспортировано', '#4caf50');
 }
-function importData() { showToast('Функция в разработке', '#f39c12'); }
+
+function triggerImport() { document.getElementById('import-file-input').click(); }
+
+async function handleImport(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (data.characters && Array.isArray(data.characters)) {
+                for (const char of data.characters) {
+                    // Убираем id, чтобы база сама его создала
+                    delete char.id;
+                    char.owner_id = currentUser.id;
+                    await apiRequest('/characters', 'POST', char);
+                }
+                showToast('Персонажи импортированы!', '#4caf50');
+                await loadCharacters();
+            } else {
+                showToast('Неверный формат файла', '#f44336');
+            }
+        } catch (err) { showToast('Ошибка чтения файла: ' + err.message, '#f44336'); }
+    };
+    reader.readAsText(file);
+    event.target.value = ''; // Сбрасываем, чтобы можно было загрузить тот же файл снова
+}
 
 // --- ЗАПУСК ---
 (async () => {
