@@ -212,7 +212,6 @@ function toggleAuthMode() {
 
 // --- ПЕСОЧНИЦА ---
 async function enterSandbox() {
-    // Ищем комнату-песочницу, созданную этим пользователем
     const roomsData = await apiRequest('/rooms');
     let allRooms = roomsData.items || roomsData;
     if (!Array.isArray(allRooms)) allRooms = [];
@@ -220,19 +219,9 @@ async function enterSandbox() {
     let sandbox = allRooms.find(r => r.name === 'Песочница' && r.owner_id === currentUser.id);
     
     if (!sandbox) {
-        // Создаем песочницу БЕЗ отправки заявок
         const code = 'SAND-' + Math.random().toString(36).substring(2, 6).toUpperCase();
         sandbox = await apiRequest('/rooms', 'POST', { name: 'Песочница', code: code, owner_id: currentUser.id });
     }
-    
-    currentRoom = sandbox;
-    document.getElementById('current-room-name-display').textContent = sandbox.name;
-    document.getElementById('current-room-code-display').textContent = `(${sandbox.code})`;
-    
-    // Песочница скрыта от списка общих комнат (в моей логике она и так личная)
-    await loadMyRooms();
-    await loadCharacters();
-}
     
     currentRoom = sandbox;
     document.getElementById('current-room-name-display').textContent = sandbox.name;
