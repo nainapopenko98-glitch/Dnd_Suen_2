@@ -424,6 +424,21 @@
 <!-- Скрытый импорт файла -->
 <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="handleImport(event)">
 
+<!-- Модалка выбора персонажа для входа в комнату -->
+<div class="modal-overlay" id="modal-select-char-for-room">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-select-char-for-room')">✕</button>
+        <h2>Выберите персонажей</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:15px;">Отметьте, за кого вы хотите играть в этой комнате (можно несколько).</p>
+        <input type="hidden" id="join-room-target-room">
+        
+        <!-- Сюда будут загружаться чекбоксы -->
+        <div id="join-room-char-list" style="display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; margin-bottom:15px; background:var(--bg-color); padding:10px; border-radius:8px; border:1px solid var(--border-color);"></div>
+        
+        <button class="btn-save" onclick="confirmJoinRoom()">Отправить заявки</button>
+    </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -644,9 +659,55 @@ async function joinRoomByCode() {
         if (!room) { showToast('Комната не найдена', '#f44336'); return; }
         if (room.name === 'Песочница') { showToast('Это личная песочница. Вход запрещен.', '#f44336'); return; }
         
-        await apiRequest('/room_members', 'POST', { room_code: code, user_id: currentUser.id, role: 'player', status: 'pending' });
-        showToast('Заявка отправлена! Ожидайте одобрения Мастера.', '#f39c12');
+        // Загружаем всех персонажей пользователя для выбора
+        const charsData = await apiRequest('/characters');
+        let allChars = charsData.items || charsData;
+        const myChars = allChars.filter(c => c.owner_id === currentUser.id);
+        
+        const container = document.getElementById('join-room-char-list');
+        container.innerHTML = '';
+        
+        if (myChars.length === 0) {
+            container.innerHTML = '<p style="color:var(--text-muted);">У вас нет созданных персонажей. Сначала создайте их в Песочнице.</p>';
+        } else {
+            myChars.forEach(c => {
+                const label = document.createElement('label');
+                label.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border-radius:5px;';
+                label.innerHTML = `<input type="checkbox" value="${c.id}" style="width:20px; height:20px;"> <span>${escapeHtml(c.name)}</span>`;
+                container.appendChild(label);
+            });
+        }
+
+        document.getElementById('join-room-target-room').value = code;
+        openModal('modal-select-char-for-room');
         closeModal('modal-join-room');
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+// Новая функция для подтверждения отправки заявки
+async function confirmJoinRoom() {
+    const code = document.getElementById('join-room-target-room').value;
+    const checkboxes = document.querySelectorAll('#join-room-char-list input[type="checkbox"]:checked');
+    
+    if (checkboxes.length === 0) {
+        showToast('Выберите хотя бы одного персонажа', '#f39c12'); 
+        return;
+    }
+
+    try {
+        // Отправляем заявку для каждого выбранного персонажа
+        for (const cb of checkboxes) {
+            await apiRequest('/room_members', 'POST', { 
+                room_code: code, 
+                user_id: currentUser.id, 
+                role: 'player', 
+                status: 'pending',
+                character_id: cb.value 
+            });
+        }
+        
+        showToast(`Отправлено ${checkboxes.length} заявок! Ожидайте одобрения.`, '#f39c12');
+        closeModal('modal-select-char-for-room');
         await loadMyRooms();
     } catch (e) { showToast(e.message, '#f44336'); }
 }
@@ -663,7 +724,26 @@ async function loadCharacters() {
     const charsData = await apiRequest('/characters');
     let allChars = charsData.items || charsData;
     if (!Array.isArray(allChars)) allChars = [];
-    characters = allChars.filter(c => c.owner_id === currentUser.id);
+    
+    // Берем всех персонажей пользователя
+    const myGlobalChars = allChars.filter(c => c.owner_id === currentUser.id);
+
+    if (currentRoom && currentRoom.name === 'Песочница') {
+        // В песочнице показываем всех
+        characters = myGlobalChars;
+    } else {
+        // В обычной комнате показываем только тех, кто одобрен
+        const membersData = await apiRequest(`/room_members?filter=room_code=="${currentRoom.code}"`);
+        let allMembers = membersData.items || membersData;
+        if (!Array.isArray(allMembers)) allMembers = [];
+        
+        const approvedCharIds = allMembers
+            .filter(m => m.user_id === currentUser.id && m.status === 'approved' && m.character_id)
+            .map(m => m.character_id);
+
+        characters = myGlobalChars.filter(c => approvedCharIds.includes(c.id));
+    }
+
     updateCharSelect();
     renderTeam();
     if (characters.length > 0) {
@@ -671,6 +751,11 @@ async function loadCharacters() {
             activeCharId = characters[0].id;
         }
         loadCharacterSettings();
+    } else {
+        activeCharId = null;
+        // Сбрасываем интерфейс, если нет персонажей
+        maxHp = 100; currentHp = 100; maxMana = 50; currentMana = 0;
+        updateUI();
     }
 }
 
@@ -1011,10 +1096,21 @@ function openSpellModal() { openModal('modal-add-spell'); }
 function renderTeam() {
     const container = document.getElementById('team-container');
     container.innerHTML = '';
+    
+    if (characters.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted); text-align:center;">Нет персонажей в этой комнате</p>';
+        return;
+    }
+
     characters.forEach(c => {
         const div = document.createElement('div');
-        div.className = 'list-item';
-        div.innerHTML = `<b>${c.name}</b> <span>HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</span>`;
+        div.className = 'card';
+        div.style.cssText = 'padding: 15px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px;';
+        div.innerHTML = `
+            <div style="font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${escapeHtml(c.name)}</div>
+            <div style="font-size:0.9rem;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
+            <div style="font-size:0.9rem;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
+        `;
         container.appendChild(div);
     });
 }
