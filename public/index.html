@@ -182,6 +182,10 @@ button { font-family: inherit; }
     border-color: var(--mana-color) !important;
 }
 
+/* --- СКРЫТИЕ ВКЛАДОК --- */
+.stat-tab-content { display: none; }
+.stat-tab-content.active { display: block; }
+
 /* --- МОДАЛКА ДЛЯ ФОТО В ПОЛНЫЙ РОСТ --- */
 #modal-fullbody .modal {
     background: rgba(0,0,0,0.95);
@@ -268,16 +272,23 @@ button { font-family: inherit; }
     </div>
 </div>
 
-<!-- ЭКРАН ВЫБОРА РЕЖИМА -->
-<div class="auth-container" id="mode-screen" style="display: none;">
+<!-- ЭКРАН ВЫБОРА КОМНАТЫ -->
+<div class="auth-container" id="room-screen" style="display: none;">
     <div class="auth-box">
-        <h2>Выберите режим</h2>
-        <p style="color: var(--text-muted); margin-bottom: 20px;">Куда вы хотите отправиться?</p>
-        <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.1rem; margin-bottom: 10px; border-radius: 8px;" onclick="enterMode('solo')">👤 Личная песочница</button>
-        <p class="help-text" style="text-align: center; margin-bottom: 20px;">Только для вас. Вы Игрок. Создание персонажей и заклинаний.</p>
-        <button class="btn-icon" style="width: 100%; padding: 15px; font-size: 1.1rem; border-radius: 8px; background: var(--success); color:white;" onclick="enterMode('game')">👥 Игровая комната</button>
-        <p class="help-text" style="text-align: center; margin-top: 5px;">Для игры с друзьями. Есть роли Мастера и Игроков.</p>
-        <button class="btn-cancel" style="width: 100%; padding: 10px; margin-top: 20px; border-radius: 8px;" onclick="logout()">Выйти из аккаунта</button>
+        <h2>Выберите комнату</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">В какой мир вы хотите отправиться?</p>
+        
+        <div id="room-list-container" style="max-height: 40vh; overflow-y: auto; margin-bottom: 15px; text-align: left;">
+            <!-- Сюда будут добавляться комнаты -->
+        </div>
+
+        <div class="form-group" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+            <label>Создать новую комнату</label>
+            <input type="text" id="new-room-name" placeholder="Название комнаты" style="margin-bottom: 5px;">
+            <button class="btn-save" style="width: 100%; padding: 12px; border-radius: 8px; margin-top: 5px;" onclick="createRoom()">➕ Создать</button>
+        </div>
+
+        <button class="btn-cancel" style="width: 100%; padding: 10px; margin-top: 10px;" onclick="logout()">Выйти из аккаунта</button>
     </div>
 </div>
 
@@ -285,7 +296,7 @@ button { font-family: inherit; }
 <div class="auth-container" id="role-screen" style="display: none;">
     <div class="auth-box">
         <h2>Выберите роль</h2>
-        <p style="color: var(--text-muted); margin-bottom: 20px;">Кем вы хотите быть в этой группе?</p>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">Кем вы хотите быть в комнате <b id="room-name-display"></b>?</p>
         <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.1rem; margin-bottom: 10px; border-radius: 8px;" onclick="selectRole('dm')">👑 Я Мастер</button>
         <button class="btn-icon" style="width: 100%; padding: 15px; font-size: 1.1rem; border-radius: 8px; background: var(--success); color:white;" onclick="selectRole('player')">⚔️ Я Игрок</button>
     </div>
@@ -295,9 +306,9 @@ button { font-family: inherit; }
 <div class="auth-container" id="char-select-screen" style="display: none;">
     <div class="auth-box" style="max-width: 500px;">
         <h2>Выберите персонажа</h2>
-        <p style="color: var(--text-muted); margin-bottom: 20px;">За кого вы будете играть в этой комнате?</p>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">За кого вы будете играть в комнате <b id="char-room-display"></b>?</p>
         <div id="char-list-container" style="display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; margin-bottom: 15px;"></div>
-        <button class="btn-cancel" style="width: 100%; padding: 10px;" onclick="logout()">Выйти</button>
+        <button class="btn-cancel" style="width: 100%; padding: 10px;" onclick="showRoomScreen()">Выйти</button>
     </div>
 </div>
 
@@ -405,23 +416,17 @@ button { font-family: inherit; }
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
         <h2>Настройки персонажа</h2>
-        
         <div class="form-group">
-            <label>Аватарка (ссылка на картинку)</label>
-            <input type="text" id="edit-char-avatar" placeholder="https://example.com/avatar.jpg">
-            <p class="help-text">Маленькая круглая картинка для списка.</p>
+            <label>Аватарка (файл)</label>
+            <input type="file" id="avatar-file-input" accept="image/*" style="padding: 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 5px; width: 100%;">
         </div>
-
         <div class="form-group">
-            <label>Фото в полный рост (ссылка)</label>
-            <input type="text" id="edit-char-fullbody" placeholder="https://example.com/fullbody.jpg">
-            <p class="help-text">Большая картинка, которая будет открываться при нажатии.</p>
+            <label>Фото в полный рост (файл)</label>
+            <input type="file" id="fullbody-file-input" accept="image/*" style="padding: 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 5px; width: 100%;">
         </div>
-
         <div class="modal-buttons" style="margin-bottom: 20px;">
             <button class="btn-save" onclick="saveCharacterImages()">💾 Сохранить фото</button>
         </div>
-
         <div style="display:flex; flex-direction:column; gap:10px; border-top: 1px solid var(--border-color); padding-top: 15px;">
             <button class="btn-cancel" onclick="createCharacter()">➕ Создать нового персонажа</button>
             <button class="btn-cancel" onclick="renameCharacter()">✏️ Переименовать текущего</button>
@@ -478,29 +483,25 @@ button { font-family: inherit; }
         </div>
 
         <div id="tab-appearance" class="stat-tab-content">
-    <div class="form-group">
-        <label>Внешность (описание)</label>
-        <textarea id="appearance-text" style="min-height: 150px; font-size: 1rem;" placeholder="Опишите внешность персонажа..."></textarea>
-    </div>
-    
-    <div class="form-group">
-        <label>Аватарка (файл)</label>
-        <input type="file" id="avatar-file-input" accept="image/*" style="padding: 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 5px; width: 100%;">
-        <p class="help-text">Загрузите квадратную картинку. Она будет обрезана автоматически.</p>
-    </div>
-
-    <div class="form-group">
-        <label>Фото в полный рост (файл)</label>
-        <input type="file" id="fullbody-file-input" accept="image/*" style="padding: 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 5px; width: 100%;">
-    </div>
-
-    <div style="text-align: center; margin-top: 15px;">
-        <p class="help-text">Текущая аватарка:</p>
-        <div id="avatar-preview" style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin: 0 auto; border: 2px solid var(--mana-color);">
-            <img id="avatar-preview-img" src="" style="width: 100%; height: 100%; object-fit: cover;">
+            <div class="form-group">
+                <label>Внешность (описание)</label>
+                <textarea id="appearance-text" style="min-height: 150px; font-size: 1rem;" placeholder="Опишите внешность персонажа..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Аватарка (файл)</label>
+                <input type="file" id="avatar-file-input" accept="image/*" style="padding: 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 5px; width: 100%;">
+            </div>
+            <div class="form-group">
+                <label>Фото в полный рост (файл)</label>
+                <input type="file" id="fullbody-file-input" accept="image/*" style="padding: 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 5px; width: 100%;">
+            </div>
+            <div style="text-align: center; margin-top: 15px;">
+                <p class="help-text">Текущая аватарка:</p>
+                <div id="avatar-preview" style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin: 0 auto; border: 2px solid var(--mana-color);">
+                    <img id="avatar-preview-img" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+            </div>
         </div>
-    </div>
-</div>
 
         <div class="modal-buttons" style="position: sticky; bottom: -20px; background: var(--panel-bg); padding: 10px 0; margin-top: 20px; border-top: 1px solid var(--border-color);">
             <button class="btn-save" onclick="saveStats()">Сохранить изменения</button>
@@ -707,7 +708,8 @@ async function registerUser() {
         saveAccount(email, token, userId, room);
         showToast('Регистрация успешна!', '#4caf50');
         document.getElementById('auth-screen').style.display = 'none';
-        document.getElementById('mode-screen').style.display = 'flex';
+        document.getElementById('room-screen').style.display = 'flex';
+        loadRooms();
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 async function loginUser() {
@@ -725,7 +727,8 @@ async function loginUser() {
         currentUser = data.user;
         if (remember) saveAccount(email, token, userId, room);
         document.getElementById('auth-screen').style.display = 'none';
-        document.getElementById('mode-screen').style.display = 'flex';
+        document.getElementById('room-screen').style.display = 'flex';
+        loadRooms();
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 function logout() {
@@ -740,107 +743,76 @@ function switchAuthTab(tab, btn) {
     document.getElementById('auth-login').style.display = tab === 'login' ? 'block' : 'none';
     document.getElementById('auth-register').style.display = tab === 'register' ? 'block' : 'none';
 }
-function enterMode(mode) {
-    if(mode === 'solo') {
-        myRole = 'player';
-        currentRoom = 'room_solo_' + currentUser.id;
-        localStorage.setItem('user_room', currentRoom);
-        document.getElementById('mode-screen').style.display = 'none';
-        startApp();
-    } else {
-        document.getElementById('mode-screen').style.display = 'none';
+
+// --- Комнаты ---
+async function loadRooms() {
+    const container = document.getElementById('room-list-container');
+    container.innerHTML = '';
+    try {
+        const roomsData = await apiRequest('/rooms');
+        let rooms = [];
+        if (Array.isArray(roomsData)) rooms = roomsData;
+        else if (roomsData && Array.isArray(roomsData.data)) rooms = roomsData.data;
+        
+        const myRooms = rooms.filter(r => r.owner_id === currentUser.id);
+        
+        if (myRooms.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:var(--text-muted);">У вас пока нет комнат.</p>';
+        }
+
+        for (const room of myRooms) {
+            const card = document.createElement('div');
+            card.style.cssText = 'background: var(--btn-bg); padding: 15px; border-radius: 8px; margin-bottom: 10px; border: 1px solid var(--border-color); cursor: pointer;';
+            card.innerHTML = `
+                <div style="font-weight: bold; font-size: 1.1rem;">${escapeHtml(room.name)}</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Код: ${room.code}</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Вы — Мастер</div>
+            `;
+            card.onclick = () => enterRoom(room);
+            container.appendChild(card);
+        }
+    } catch(e) { console.error(e); showToast('Ошибка загрузки комнат', '#f44336'); }
+}
+
+async function createRoom() {
+    const name = document.getElementById('new-room-name').value.trim();
+    if (!name) { showToast('Введите название', '#f39c12'); return; }
+    
+    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    
+    try {
+        const room = await apiRequest('/rooms', 'POST', { name, code, owner_id: currentUser.id });
+        showToast('Комната создана!', '#4caf50');
+        document.getElementById('new-room-name').value = '';
+        loadRooms();
+    } catch(e) { showToast(e.message, '#f44336'); }
+}
+
+async function enterRoom(room) {
+    currentRoom = room.code;
+    localStorage.setItem('user_room', currentRoom);
+    
+    if (room.owner_id === currentUser.id) {
+        // Вы владелец — спрашиваем роль
+        document.getElementById('room-screen').style.display = 'none';
+        document.getElementById('room-name-display').textContent = room.name;
         document.getElementById('role-screen').style.display = 'flex';
+    } else {
+        // Вы игрок — сразу в комнату
+        myRole = 'player';
+        document.getElementById('room-screen').style.display = 'none';
+        await loadCloudData();
+        showMainApp();
     }
 }
+
 function selectRole(role) {
     myRole = role;
-    currentRoom = 'room_game_' + currentUser.id + '_' + Date.now(); 
-    localStorage.setItem('user_room', currentRoom);
     document.getElementById('role-screen').style.display = 'none';
     startApp();
 }
 
-// --- Запуск приложения ---
 async function startApp() {
-    document.getElementById('auth-screen').style.display = 'none';
-    document.getElementById('mode-screen').style.display = 'none';
-    document.getElementById('role-screen').style.display = 'none';
-
-    if (currentRoom.startsWith('room_solo_')) {
-        myRole = 'player';
-        await loadCloudData();
-        showMainApp();
-    } else {
-        await showCharacterSelect();
-    }
-}
-
-async function showCharacterSelect() {
-    document.getElementById('char-select-screen').style.display = 'flex';
-    
-    try {
-        const charsResponse = await apiRequest(`/characters`);
-        
-        let charsArray = [];
-        if (Array.isArray(charsResponse)) charsArray = charsResponse;
-        else if (charsResponse && Array.isArray(charsResponse.data)) charsArray = charsResponse.data;
-        else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items;
-        else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
-        
-        const myChars = charsArray.filter(c => c.room_id === currentRoom || !c.room_id);
-        
-        const container = document.getElementById('char-list-container');
-        container.innerHTML = '';
-        
-        if (myChars.length === 0) {
-            container.innerHTML = '<p style="text-align:center;">У вас пока нет персонажей в этой комнате.</p>';
-        }
-
-        myChars.forEach(c => {
-            const btn = document.createElement('button');
-            btn.className = 'btn-cancel';
-            btn.style.cssText = 'padding: 15px; text-align: left; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color);';
-            
-            let avatarHtml = '';
-            if (c.data?.avatar) {
-                avatarHtml = `<img src="${c.data.avatar}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-right: 10px;">`;
-            } else {
-                avatarHtml = `<div style="width: 40px; height: 40px; border-radius: 50%; background: var(--btn-bg); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-right: 10px;">👤</div>`;
-            }
-
-            btn.innerHTML = `
-                <div style="display: flex; align-items: center;">
-                    ${avatarHtml}
-                    <div>
-                        <div style="font-weight: bold; font-size: 1.1rem;">${c.name}</div>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);">HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
-                    </div>
-                </div>
-                <span style="color: var(--mana-color);">Выбрать ➔</span>
-            `;
-            btn.onclick = () => selectCharacterForRoom(c.id);
-            container.appendChild(btn);
-        });
-
-        const createBtn = document.createElement('button');
-        createBtn.className = 'btn-save';
-        createBtn.style.padding = '15px';
-        createBtn.textContent = '➕ Создать нового персонажа';
-        createBtn.onclick = () => {
-            const name = prompt('Имя нового персонажа:');
-            if (name) createCharacterForRoom(name);
-        };
-        container.appendChild(createBtn);
-
-    } catch(e) { console.error(e); showToast('Ошибка загрузки персонажей', '#f44336'); }
-}
-
-async function selectCharacterForRoom(charId) {
-    activeCharId = charId;
-    localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
-    
-    document.getElementById('char-select-screen').style.display = 'none';
-    
     await loadCloudData();
     showMainApp();
 }
@@ -869,52 +841,50 @@ function showMainApp() {
 
 async function loadCloudData() {
     try {
+        // Загружаем персонажей
         const charsResponse = await apiRequest(`/characters`);
-        
         let charsArray = [];
         if (Array.isArray(charsResponse)) charsArray = charsResponse;
         else if (charsResponse && Array.isArray(charsResponse.data)) charsArray = charsResponse.data;
-        else if (charsResponse && Array.isArray(charsResponse.items)) charsArray = charsResponse.items;
-        else if (charsResponse && charsResponse.rows) charsArray = charsResponse.rows;
         
-        const myChars = charsArray.filter(c => c.room_id === currentRoom || !c.room_id);
-        
-        characters = myChars.map(c => ({ 
-            ...c.data, 
-            id: c.id, 
-            name: c.name, 
-            room_id: c.room_id,
-            owner_id: c.owner_id,
-            avatar: c.data?.avatar || '',
-            fullbody: c.data?.fullbody || '',
-            avatar_pos_x: c.data?.avatar_pos_x || 50,
-            avatar_pos_y: c.data?.avatar_pos_y || 50,
-            avatar_zoom: c.data?.avatar_zoom || 100
-        }));
+        // Загружаем участников комнаты
+        const membersResponse = await apiRequest(`/room_members?filter=room_code=="${currentRoom}"`);
+        let membersArray = [];
+        if (Array.isArray(membersResponse)) membersArray = membersResponse;
+        else if (membersResponse && Array.isArray(membersResponse.data)) membersArray = membersResponse.data;
 
-        if (characters.length === 0) {
-            await createCharacter(true);
-        } else {
+        // Собираем персонажей, которые допущены в комнату
+        characters = [];
+        for (const member of membersArray) {
+            if (member.status !== 'approved') continue;
+            const char = charsArray.find(c => c.id === member.character_id);
+            if (char) {
+                characters.push({
+                    ...char.data,
+                    id: char.id,
+                    name: char.name,
+                    owner_id: char.owner_id,
+                    room_code: currentRoom,
+                    member_id: member.id,
+                    role_in_room: member.role
+                });
+            }
+        }
+
+        // Активный персонаж
+        if (characters.length > 0) {
             const savedActive = localStorage.getItem(STORAGE_KEYS.activeChar);
             activeCharId = characters.find(c => c.id === savedActive) ? savedActive : characters[0].id;
             loadCharacterSettings();
         }
 
-        const spellsResponse = await apiRequest(`/spells`);
+        // Заклинания
+        const spellsResponse = await apiRequest(`/spells?filter=room_code=="${currentRoom}"`);
         let spellsArray = [];
         if (Array.isArray(spellsResponse)) spellsArray = spellsResponse;
         else if (spellsResponse && Array.isArray(spellsResponse.data)) spellsArray = spellsResponse.data;
-        else if (spellsResponse && Array.isArray(spellsResponse.items)) spellsArray = spellsResponse.items;
-        else if (spellsResponse && spellsResponse.rows) spellsArray = spellsResponse.rows;
-
-        const mySpells = spellsArray.filter(s => s.room_id === currentRoom || !s.room_id);
-        spellDatabase = mySpells.map(s => ({ 
-            ...s.data, 
-            id: s.id, 
-            name: s.name, 
-            room_id: s.room_id,
-            status: s.status || 'approved'
-        }));
+        
+        spellDatabase = spellsArray.map(s => ({ ...s.data, id: s.id, name: s.name }));
 
     } catch (e) { 
         console.error('Ошибка загрузки:', e); 
@@ -928,7 +898,7 @@ function updateProfileSelect() {
     select.innerHTML = '';
     const myUserId = localStorage.getItem('user_id');
     
-    const myChars = characters.filter(c => c.owner_id === myUserId);
+    const myChars = characters.filter(c => c.owner_id === myUserId || myRole === 'dm');
 
     if (myChars.length === 0) {
         const opt = document.createElement('option');
@@ -948,41 +918,11 @@ function updateProfileSelect() {
 function openCharSettings() {
     const c = characters.find(x => x.id === activeCharId);
     if (!c) return;
-    document.getElementById('edit-char-avatar').value = c.avatar || '';
-    document.getElementById('edit-char-fullbody').value = c.fullbody || '';
     openModal('modal-char-settings');
 }
 
 async function saveCharacterImages() {
-    const c = characters.find(x => x.id === activeCharId);
-    if (!c) return;
-    
-    c.avatar = document.getElementById('edit-char-avatar').value.trim();
-    c.fullbody = document.getElementById('edit-char-fullbody').value.trim();
-    
-    await apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c });
-    
-    renderTeam();
-    updateProfileSelect();
-    showToast('Фото сохранены!', '#4caf50');
-}
-
-async function createCharacterForRoom(name) {
-    if (!name || !name.trim()) return;
-    try {
-        const created = await apiRequest('/characters', 'POST', {
-            name: name.trim(),
-            owner_id: localStorage.getItem('user_id'),
-            room_id: currentRoom,
-            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'], avatar: '', fullbody: '', avatar_pos_x: 50, avatar_pos_y: 50, avatar_zoom: 100 }
-        });
-        
-        activeCharId = created.id;
-        localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
-        
-        await showCharacterSelect();
-        showToast('Персонаж создан!', '#4caf50');
-    } catch(e) { showToast(e.message, '#f44336'); }
+    showToast('Функция в разработке', '#f39c12');
 }
 
 async function createCharacter(silent = false) {
@@ -993,7 +933,6 @@ async function createCharacter(silent = false) {
         const created = await apiRequest('/characters', 'POST', {
             name: name.trim(),
             owner_id: localStorage.getItem('user_id'),
-            room_id: currentRoom,
             data: { 
                 maxMana: 50, currentMana: 50, 
                 maxHp: 100, currentHp: 100, 
@@ -1001,27 +940,23 @@ async function createCharacter(silent = false) {
                 stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, 
                 skills: {}, savingThrows: {}, 
                 proficiencies: '', features: '', classFeatures: '', 
-                weapons: [], shortRest: 30, folders: ['Все'],
-                avatar: '', fullbody: '', avatar_pos_x: 50, avatar_pos_y: 50, avatar_zoom: 100
+                weapons: [], shortRest: 30, folders: ['Все']
             }
         });
         
-        characters.push({ 
-            id: created.id, 
-            name: created.name || name.trim(), 
-            room_id: currentRoom,
-            avatar: '',
-            fullbody: '',
-            avatar_pos_x: 50,
-            avatar_pos_y: 50,
-            avatar_zoom: 100,
-            owner_id: localStorage.getItem('user_id'),
-            ...(created.data || {})
+        // Сразу добавляем заявку в комнату
+        await apiRequest('/room_members', 'POST', {
+            room_code: currentRoom,
+            character_id: created.id,
+            user_id: currentUser.id,
+            role: 'player',
+            status: myRole === 'dm' ? 'approved' : 'pending'
         });
         
         activeCharId = created.id;
         localStorage.setItem(STORAGE_KEYS.activeChar, activeCharId);
-        saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
+        await loadCloudData();
+        showMainApp();
         if (!silent) { showToast('Персонаж создан!', '#4caf50'); closeModal('modal-char-settings'); }
     } catch (e) { if(!silent) showToast(e.message, '#f44336'); }
 }
@@ -1134,16 +1069,6 @@ function openStatsModal() {
     document.getElementById('features-text').value = featuresText;
     document.getElementById('class-features-text').value = classFeaturesText;
     document.getElementById('appearance-text').value = appearanceText;
-    
-    // Показываем текущую аватарку, если она есть
-    const c = characters.find(x => x.id === activeCharId);
-    if (c && c.avatar_file) {
-        const previewImg = document.getElementById('avatar-preview-img');
-        if (previewImg) {
-            previewImg.src = `/api/v1/characters/${c.id}/files/avatar_file`;
-        }
-    }
-    
     openModal('modal-stats'); 
 }
 function renderStats() {
@@ -1188,39 +1113,14 @@ function renderStats() {
 }
 function cycleSkill(id) { skills[id] = ((skills[id]||0)+1)%3; renderStats(); }
 function cycleSave(key) { savingThrows[key] = ((savingThrows[key]||0)+1)%2; renderStats(); }
-
 async function saveStats() { 
-    // Сохраняем текстовые данные
     proficienciesText = document.getElementById('proficiencies-text').value;
     featuresText = document.getElementById('features-text').value;
     classFeaturesText = document.getElementById('class-features-text').value;
     appearanceText = document.getElementById('appearance-text').value;
-
-    // Вызываем загрузку файлов (если они выбраны)
-    await uploadCharacterFiles(activeCharId);
-
-    // Сохраняем настройки и закрываем окно
     saveCharacterSettings(); 
     closeModal('modal-stats'); 
     showToast('Сохранено', '#4caf50'); 
-}
-
-function updateAvatarPreview() {
-    const url = document.getElementById('avatar-image-url').value.trim();
-    const x = document.getElementById('avatar-pos-x').value;
-    const y = document.getElementById('avatar-pos-y').value;
-    const zoom = document.getElementById('avatar-zoom').value;
-    
-    const img = document.getElementById('avatar-preview-img');
-    if (url) {
-        img.src = url;
-        img.style.objectPosition = `${x}% ${y}%`;
-        img.style.transform = `scale(${zoom / 100})`;
-        img.style.transformOrigin = `${x}% ${y}%`;
-        img.style.display = 'block';
-    } else {
-        img.style.display = 'none';
-    }
 }
 
 // --- Оружие ---
@@ -1278,9 +1178,6 @@ function filterDatabase() {
     container.innerHTML = '';
     
     const filtered = spellDatabase.filter(s => {
-        if (currentUser.email !== ADMIN_EMAIL) {
-            if (s.status !== 'approved' && s.room_id !== currentRoom) return false;
-        }
         if (query && !(s.name + " " + (s.tags||[]).join(" ")).toLowerCase().includes(query)) return false;
         return true;
     });
@@ -1288,16 +1185,10 @@ function filterDatabase() {
     filtered.forEach(s => {
         const card = document.createElement('div');
         card.className = 'card';
-        
-        let statusBadge = '';
-        if (currentUser.email === ADMIN_EMAIL && s.status === 'pending') {
-            statusBadge = '<span style="background:var(--warning); color:white; padding:2px 8px; border-radius:12px; font-size:0.8rem; margin-left:10px;">На проверке</span>';
-        }
-
         card.innerHTML = `
             <div class="card-header" onclick="this.parentElement.classList.toggle('expanded')">
                 <div>
-                    <div class="card-title">${escapeHtml(s.name)} ${statusBadge}</div>
+                    <div class="card-title">${escapeHtml(s.name)}</div>
                     <div class="card-subtitle">${s.level===0?'Заговор':s.level+' ур.'}</div>
                 </div>
                 <div>▼</div>
@@ -1305,44 +1196,10 @@ function filterDatabase() {
             <div class="card-details" style="display:none; padding:15px; border-top:1px solid var(--border-color);">
                 <div style="margin-bottom:10px;">${escapeHtml(s.desc||'')}</div>
                 <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">${(s.tags||[]).map(t=>`<span style="background:var(--tag-bg); color:var(--tag-color); padding:2px 8px; border-radius:12px; font-size:0.8rem;">${t}</span>`).join('')}</div>
-                ${currentUser.email === ADMIN_EMAIL && s.status === 'pending' 
-                    ? `<button class="btn-save" style="width:100%; margin-bottom:5px;" onclick="approveSpell('${s.id}')">✅ Одобрить (в базу)</button>
-                       <button class="btn-cancel" style="width:100%;" onclick="rejectSpell('${s.id}')">❌ Отклонить</button>`
-                    : `<button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список</button>`
-                }
+                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список</button>
             </div>`;
-        
-        if (currentUser.email === ADMIN_EMAIL || s.owner === activeCharId) {
-            const edit = document.createElement('button');
-            edit.className = 'edit-btn'; edit.innerHTML = '✏️'; 
-            edit.onclick = (e) => { e.stopPropagation(); openSpellModal(s); };
-            card.querySelector('.card-header').appendChild(edit);
-        }
-        
         container.appendChild(card);
     });
-}
-
-async function approveSpell(id) {
-    try {
-        const spell = spellDatabase.find(s => s.id === id);
-        if (!spell) return;
-        
-        await apiRequest(`/spells/${id}`, 'PATCH', { status: 'approved', name: spell.name, data: spell });
-        
-        spell.status = 'approved';
-        filterDatabase();
-        showToast('Заклинание одобрено и добавлено в общую базу!', '#4caf50');
-    } catch(e) { showToast(e.message, '#f44336'); }
-}
-
-async function rejectSpell(id) {
-    try {
-        await apiRequest(`/spells/${id}`, 'DELETE');
-        spellDatabase = spellDatabase.filter(s => s.id !== id);
-        filterDatabase();
-        showToast('Заклинание отклонено и удалено', '#f39c12');
-    } catch(e) { showToast(e.message, '#f44336'); }
 }
 
 function renderTabs() {
@@ -1386,7 +1243,7 @@ async function addToMyList(id) {
     let target = folders.length > 1 ? folders[1] : 'Бой';
     if(!folders.includes(target)) folders.push(target);
     const payload = {
-        room_id: currentRoom,
+        room_code: currentRoom,
         name: base.name,
         data: { ...base, folder: target, owner: activeCharId }
     };
@@ -1426,12 +1283,10 @@ async function saveNewSpell() {
     
     const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
     
-    const isAdmin = (currentUser.email === ADMIN_EMAIL);
-    
     const payload = {
-        room_id: currentRoom,
+        room_code: currentRoom,
         name,
-        status: isAdmin ? 'approved' : 'pending',
+        status: 'approved',
         data: { 
             name, 
             desc, 
@@ -1499,164 +1354,37 @@ function switchMainTab(id, el) {
     el.classList.add('active'); document.getElementById('page-'+id).classList.add('active');
 }
 function switchStatTab(id, el) {
-    // 1. Убираем класс active у всех кнопок вкладок
     document.querySelectorAll('.stat-modal-tab').forEach(t => t.classList.remove('active'));
-    // 2. Добавляем класс active нажатой кнопке
     el.classList.add('active');
-
-    // 3. Скрываем всё содержимое вкладок
-    document.querySelectorAll('.stat-tab-content').forEach(t => {
-        t.classList.remove('active');
-        t.style.display = 'none'; // Принудительно скрываем
-    });
-
-    // 4. Показываем нужный блок
+    document.querySelectorAll('.stat-tab-content').forEach(t => { t.classList.remove('active'); t.style.display = 'none'; });
     const target = document.getElementById(id);
-    if (target) {
-        target.classList.add('active');
-        target.style.display = 'block'; // Принудительно показываем
-    }
+    if (target) { target.classList.add('active'); target.style.display = 'block'; }
 }
 function renderTeam() {
     const container = document.getElementById('team-container');
     container.innerHTML = '';
-    
-    const myUserId = localStorage.getItem('user_id');
-
     characters.forEach(c => {
-        const isMine = (c.owner_id === myUserId);
         const isActive = (c.id === activeCharId);
-        
         const card = document.createElement('div');
         card.className = 'card';
-        card.style.cssText = `padding: 15px; ${isMine ? 'cursor:pointer;' : 'opacity:0.6; cursor:not-allowed;'} ${isActive ? 'border: 2px solid var(--mana-color);' : ''}`;
-        
-        let avatarHtml = '';
-// Проверяем, есть ли у персонажа загруженный файл аватарки
-if (c.avatar_file) {
-    // MungilBase отдаёт файл по этому адресу
-    const avatarUrl = `/api/v1/characters/${c.id}/files/avatar_file`;
-    avatarHtml = `
-    <div style="width: 50px; height: 50px; border-radius: 50%; overflow: hidden; margin-bottom: 10px; cursor: pointer;" onclick="event.stopPropagation(); showFullBody('${c.id}')">
-        <img src="${avatarUrl}" style="width: 100%; height: 100%; object-fit: cover;">
-    </div>`;
-} else {
-    avatarHtml = `<div style="width: 50px; height: 50px; border-radius: 50%; background: var(--btn-bg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 10px;">👤</div>`;
-}
-
+        card.style.cssText = `padding: 15px; ${isActive ? 'border: 2px solid var(--mana-color);' : ''}`;
         card.innerHTML = `
-            <div style="display: flex; gap: 10px; align-items: center;">
-                ${avatarHtml}
-                <div>
-                    <div style="font-weight:bold;">${escapeHtml(c.name)} ${isActive ? '<span style="font-size:0.7rem; background:var(--mana-color); color:white; padding:2px 5px; border-radius:5px;">Активен</span>' : ''}</div>
-                    <div style="font-size:0.8rem;">HP: ${c.currentHp||0}/${c.maxHp||0}</div>
-                    <div style="font-size:0.8rem;">Мана: ${c.currentMana||0}/${c.maxMana||0}</div>
-                    ${!isMine ? '<div style="font-size:0.7rem; color:var(--danger);">Чужой персонаж</div>' : ''}
-                </div>
+            <div>
+                <div style="font-weight:bold;">${escapeHtml(c.name)} ${isActive ? '<span style="font-size:0.7rem; background:var(--mana-color); color:white; padding:2px 5px; border-radius:5px;">Активен</span>' : ''}</div>
+                <div style="font-size:0.8rem;">HP: ${c.currentHp||0}/${c.maxHp||0}</div>
+                <div style="font-size:0.8rem;">Мана: ${c.currentMana||0}/${c.maxMana||0}</div>
             </div>
         `;
-
-        if (isMine) {
-            card.onclick = () => switchCharFromTeam(c.id);
-        }
-        
         container.appendChild(card);
     });
 }
 
-function showFullBody(charId) {
-    const char = characters.find(c => c.id === charId);
-    if (char && char.fullbody_file) {
-        document.getElementById('fullbody-img').src = `/api/v1/characters/${charId}/files/fullbody_file`;
-        openModal('modal-fullbody');
-    } else {
-        showToast('У этого персонажа нет фото в полный рост', '#f39c12');
-    }
-}
-    
-function previewFullBody() {
-    const url = document.getElementById('fullbody-image-url').value.trim();
-    const container = document.getElementById('fullbody-preview-container');
-    const img = document.getElementById('fullbody-preview-img');
-    
-    if (url) {
-        img.src = url;
-        container.style.display = 'block';
-    } else {
-        container.style.display = 'none';
-    }
-}
-
-function switchCharFromTeam(id) {
-    if (id === activeCharId) return;
-    document.getElementById('char-select').value = id;
-    switchCharacter({ target: { value: id } });
-    document.querySelector('.main-tab[data-tab="player"]').click();
-}
-
-async function uploadCharacterFiles(charId) {
-    const avatarInput = document.getElementById('avatar-file-input');
-    const fullbodyInput = document.getElementById('fullbody-file-input');
-    
-    // Загружаем аватарку
-    if (avatarInput.files.length > 0) {
-        const formData = new FormData();
-        formData.append('file', avatarInput.files[0]);
-        
-        try {
-            await fetch(`/api/v1/characters/${charId}/files/avatar_file`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
-                },
-                body: formData
-            });
-        } catch (e) {
-            console.error('Ошибка загрузки аватарки:', e);
-        }
-    }
-    
-    // Загружаем полное фото
-    if (fullbodyInput.files.length > 0) {
-        const formData = new FormData();
-        formData.append('file', fullbodyInput.files[0]);
-        
-        try {
-            await fetch(`/api/v1/characters/${charId}/files/fullbody_file`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
-                },
-                body: formData
-            });
-        } catch (e) {
-            console.error('Ошибка загрузки полного фото:', e);
-        }
-    }
-}
-
 function teamShortRest() {
-    if (myRole !== 'dm') { showToast('Только Мастер может отдыхать за всех', '#f44336'); return; }
-    characters.forEach(c => {
-        const restoreMana = Math.floor((c.maxMana || 50) * ((c.shortRest || 30) / 100));
-        const restoreHp = Math.floor((c.maxHp || 100) * ((c.shortRest || 30) / 100));
-        c.currentMana = Math.min(c.maxMana || 50, (c.currentMana || 0) + restoreMana);
-        c.currentHp = Math.min(c.maxHp || 100, (c.currentHp || 0) + restoreHp);
-        apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(()=>{});
-    });
-    loadCharacterSettings(); updateUI(); renderTeam();
-    showToast('⛺ Группа отдохнула!', '#f39c12');
+    showToast('Функция в разработке', '#f39c12');
 }
 
 function teamLongRest() {
-    if (myRole !== 'dm') { showToast('Только Мастер может отдыхать за всех', '#f44336'); return; }
-    characters.forEach(c => {
-        c.currentMana = c.maxMana || 50;
-        c.currentHp = c.maxHp || 100;
-        apiRequest(`/characters/${c.id}`, 'PATCH', { name: c.name, data: c }).catch(()=>{});
-    });
-    loadCharacterSettings(); updateUI(); renderTeam();
-    showToast('🌙 Группа восстановлена!', '#27ae60');
+    showToast('Функция в разработке', '#f39c12');
 }
 
 // --- ЭКСПОРТ / ИМПОРТ ---
@@ -1673,66 +1401,7 @@ function exportData() {
 }
 
 function importData() {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
-    input.onchange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (event) => {
-            try {
-                const data = JSON.parse(event.target.result);
-                if (data.characters && data.spellDatabase) {
-                    showToast('Импорт данных на сервер...', '#f39c12');
-                    
-                    for (const spell of data.spellDatabase) {
-                        try {
-                            const commonSpell = { ...spell };
-                            delete commonSpell.owner;
-                            delete commonSpell.folder;
-                            const payload = { 
-                                room_id: currentRoom, 
-                                name: spell.name, 
-                                data: commonSpell 
-                            };
-                            const res = await apiRequest('/spells', 'POST', payload);
-                            spellDatabase.push({ ...res.data, id: res.id, name: res.name });
-                        } catch(e) { console.error("Ошибка импорта заклинания", e); }
-                    }
-
-                    for (const char of data.characters) {
-                        try {
-                            const payload = { 
-                                name: char.name, 
-                                owner_id: localStorage.getItem('user_id'), 
-                                room_id: currentRoom, 
-                                data: char 
-                            };
-                            const res = await apiRequest('/characters', 'POST', payload);
-                            characters.push({ ...res.data, id: res.id, name: res.name });
-                        } catch(e) { console.error("Ошибка импорта персонажа", e); }
-                    }
-
-                    if(data.activeCharId && characters.find(c => c.id === data.activeCharId)) {
-                        activeCharId = data.activeCharId;
-                    } else if (characters.length > 0) {
-                        activeCharId = characters[0].id;
-                    }
-                    
-                    saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
-                    showToast('Данные успешно загружены на сервер!', '#4caf50');
-                } else {
-                    showToast('Неверный формат файла', '#f44336');
-                }
-            } catch (err) { 
-                console.error(err);
-                showToast('Ошибка чтения файла', '#f44336'); 
-            }
-        };
-        reader.readAsText(file);
-    };
-    input.click();
+    showToast('Функция в разработке', '#f39c12');
 }
 
 // --- Запуск ---
@@ -1741,7 +1410,8 @@ function importData() {
     const token = localStorage.getItem('auth_token');
     if(token) {
         currentUser = { id: localStorage.getItem('user_id') };
-        document.getElementById('mode-screen').style.display = 'flex';
+        document.getElementById('room-screen').style.display = 'flex';
+        loadRooms();
     } else {
         document.getElementById('auth-screen').style.display = 'flex';
     }
