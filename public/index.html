@@ -712,6 +712,15 @@ async function confirmJoinRoom() {
 function switchRoom(room) {
     currentRoom = room;
     document.getElementById('current-room-display').textContent = room.name;
+    
+    // Если это комната Мастера (не песочница) — принудительно обновляем заявки
+    if (room.owner_id === currentUser.id && room.name !== 'Песочница') {
+        document.getElementById('master-panel').style.display = 'block';
+        loadPendingRequests(room.code);
+    } else {
+        document.getElementById('master-panel').style.display = 'none';
+    }
+    
     loadCharacters();
     showToast(`Вы в комнате: ${room.name}`, 'var(--mana-color)');
 }
