@@ -148,6 +148,57 @@ button { font-family: inherit; }
 .prof-circle.expert { background: var(--mana-color); border-color: var(--mana-color); box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 3px var(--mana-color); }
 .saving-throw-row { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 4px; margin-bottom: 10px; }
 
+/* --- ВКЛАДКИ В ХАРАКТЕРИСТИКАХ (ИСПРАВЛЕНО) --- */
+.stat-modal-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+.stat-modal-tabs::-webkit-scrollbar {
+    display: none;
+}
+.stat-modal-tab {
+    padding: 8px 15px;
+    border-radius: 8px;
+    background: var(--btn-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+}
+.stat-modal-tab:hover {
+    filter: brightness(1.2);
+}
+.stat-modal-tab.active {
+    background: var(--mana-color);
+    color: white;
+    border-color: var(--mana-color);
+}
+
+/* --- МОДАЛКА ДЛЯ ФОТО В ПОЛНЫЙ РОСТ --- */
+#modal-fullbody .modal {
+    background: rgba(0,0,0,0.95);
+    border: none;
+    padding: 10px;
+    max-width: 800px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+#fullbody-img {
+    max-width: 100%;
+    max-height: 90vh;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
 /* --- КУБИКИ --- */
 .dice-fab { position: fixed; bottom: 90px; right: 20px; width: 56px; height: 56px; border-radius: 50%; background: var(--mana-color); color: white; font-size: 1.8rem; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 500; display: flex; align-items: center; justify-content: center; transition: transform 0.2s, background 0.2s; }
 .dice-fab:hover { transform: scale(1.1); filter: brightness(1.1); }
@@ -180,57 +231,6 @@ button { font-family: inherit; }
     .modal { padding: 15px; }
     .container { grid-template-columns: 1fr; padding: 10px; }
     .bottom-panel button { font-size: 0.75rem; padding: 10px 5px; }
-
-/* --- Вкладки в характеристиках --- */
-.stat-modal-tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 15px;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 10px;
-    overflow-x: auto;
-    white-space: nowrap;
-}
-.stat-modal-tabs::-webkit-scrollbar {
-    display: none; /* Скрываем скроллбар */
-}
-.stat-modal-tab {
-    padding: 8px 15px;
-    border-radius: 8px;
-    background: var(--btn-bg);
-    color: var(--text-main);
-    border: 1px solid var(--border-color);
-    cursor: pointer;
-    font-weight: bold;
-    font-size: 0.9rem;
-    flex-shrink: 0; /* Запрещаем сжиматься */
-    transition: all 0.2s;
-}
-.stat-modal-tab:hover {
-    filter: brightness(1.2);
-}
-.stat-modal-tab.active {
-    background: var(--mana-color);
-    color: white;
-    border-color: var(--mana-color);
-}
-
-/* --- Модалка для фото в полный рост --- */
-#modal-fullbody .modal {
-    background: rgba(0,0,0,0.95);
-    border: none;
-    padding: 10px;
-    max-width: 800px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-#fullbody-img {
-    max-width: 100%;
-    max-height: 90vh;
-    border-radius: 8px;
-    object-fit: contain;
-}
 }
 </style>
 </head>
@@ -306,7 +306,7 @@ button { font-family: inherit; }
     <div class="profile-name">
         <span id="role-indicator" style="font-size: 1.2rem; margin-right: 5px;" title="Ваша роль">👑</span>
         👤 <select id="char-select" class="profile-select" onchange="switchCharacter(event)"></select>
-        <button onclick="openModal('modal-char-settings')" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.2rem;" title="Настройки персонажа">⚙️</button>
+        <button onclick="openCharSettings()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.2rem;" title="Настройки персонажа">⚙️</button>
     </div>
     <div style="display:flex; gap:6px; align-items:center; position:relative;">
         <button onclick="openModal('modal-room-settings')" class="theme-toggle" title="Настройки комнаты">🏠</button>
@@ -404,9 +404,26 @@ button { font-family: inherit; }
 <div class="modal-overlay" id="modal-char-settings">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
-        <h2>Управление персонажем</h2>
-        <div style="display:flex; flex-direction:column; gap:10px;">
-            <button class="btn-save" onclick="createCharacter()">➕ Создать нового персонажа</button>
+        <h2>Настройки персонажа</h2>
+        
+        <div class="form-group">
+            <label>Аватарка (ссылка на картинку)</label>
+            <input type="text" id="edit-char-avatar" placeholder="https://example.com/avatar.jpg">
+            <p class="help-text">Маленькая круглая картинка для списка.</p>
+        </div>
+
+        <div class="form-group">
+            <label>Фото в полный рост (ссылка)</label>
+            <input type="text" id="edit-char-fullbody" placeholder="https://example.com/fullbody.jpg">
+            <p class="help-text">Большая картинка, которая будет открываться при нажатии.</p>
+        </div>
+
+        <div class="modal-buttons" style="margin-bottom: 20px;">
+            <button class="btn-save" onclick="saveCharacterImages()">💾 Сохранить фото</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+            <button class="btn-cancel" onclick="createCharacter()">➕ Создать нового персонажа</button>
             <button class="btn-cancel" onclick="renameCharacter()">✏️ Переименовать текущего</button>
             <button class="btn-cancel" style="color:var(--danger); border-color:var(--danger);" onclick="deleteCharacter()">🗑️ Удалить текущего</button>
         </div>
@@ -426,7 +443,7 @@ button { font-family: inherit; }
     <div class="modal" style="max-width: 800px;">
         <button class="close-modal" onclick="closeModal('modal-stats')">✕</button>
         <h2>Данные персонажа</h2>
-        <div class="stat-modal-tabs" style="display:flex; gap:8px; margin-bottom:15px; border-bottom:1px solid var(--border-color); padding-bottom:10px; overflow-x:auto; white-space:nowrap;">
+        <div class="stat-modal-tabs">
             <div class="stat-modal-tab active" onclick="switchStatTab('tab-stats', this)">📊 Характеристики</div>
             <div class="stat-modal-tab" onclick="switchStatTab('tab-proficiencies', this)">📜 Владения</div>
             <div class="stat-modal-tab" onclick="switchStatTab('tab-features', this)">✨ Способности</div>
@@ -462,6 +479,13 @@ button { font-family: inherit; }
         <div class="modal-buttons" style="position: sticky; bottom: -20px; background: var(--panel-bg); padding: 10px 0; margin-top: 20px; border-top: 1px solid var(--border-color);">
             <button class="btn-save" onclick="saveStats()">Сохранить изменения</button>
         </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-fullbody">
+    <div class="modal" style="max-width: 800px; padding: 10px; background: rgba(0,0,0,0.95); border: none;">
+        <button class="close-modal" onclick="closeModal('modal-fullbody')" style="color:white;">✕</button>
+        <img id="fullbody-img" src="" style="width: 100%; height: auto; border-radius: 8px; object-fit: contain; max-height: 90vh;">
     </div>
 </div>
 
@@ -835,7 +859,8 @@ async function loadCloudData() {
             name: c.name, 
             room_id: c.room_id,
             owner_id: c.owner_id,
-            avatar: c.data?.avatar || ''
+            avatar: c.data?.avatar || '',
+            fullbody: c.data?.fullbody || ''
         }));
 
         if (characters.length === 0) {
@@ -898,7 +923,7 @@ async function createCharacterForRoom(name) {
             name: name.trim(),
             owner_id: localStorage.getItem('user_id'),
             room_id: currentRoom,
-            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'], avatar: '' }
+            data: { maxMana: 50, currentMana: 50, maxHp: 100, currentHp: 100, money: { gold: 0, silver: 0, copper: 0 }, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, skills: {}, savingThrows: {}, proficiencies: '', features: '', classFeatures: '', weapons: [], shortRest: 30, folders: ['Все'], avatar: '', fullbody: '' }
         });
         
         activeCharId = created.id;
@@ -913,11 +938,6 @@ async function createCharacter(silent = false) {
     const name = silent ? 'Мой Герой' : prompt('Имя нового персонажа:');
     if (!name || !name.trim()) return;
 
-    let avatar = '';
-    if (!silent) {
-        avatar = prompt('Вставьте ссылку на картинку (или оставьте пустым):') || '';
-    }
-
     try {
         const created = await apiRequest('/characters', 'POST', {
             name: name.trim(),
@@ -931,7 +951,7 @@ async function createCharacter(silent = false) {
                 skills: {}, savingThrows: {}, 
                 proficiencies: '', features: '', classFeatures: '', 
                 weapons: [], shortRest: 30, folders: ['Все'],
-                avatar: avatar
+                avatar: '', fullbody: ''
             }
         });
         
@@ -939,7 +959,8 @@ async function createCharacter(silent = false) {
             id: created.id, 
             name: created.name || name.trim(), 
             room_id: currentRoom,
-            avatar: avatar,
+            avatar: '',
+            fullbody: '',
             owner_id: localStorage.getItem('user_id'),
             ...(created.data || {})
         });
@@ -1053,7 +1074,6 @@ function drinkPotion(roll) {
 // --- Статы ---
 function openStatsModal() { 
     renderStats(); 
-    // Заполняем текстовые поля
     document.getElementById('proficiencies-text').value = proficienciesText;
     document.getElementById('features-text').value = featuresText;
     document.getElementById('class-features-text').value = classFeaturesText;
@@ -1406,7 +1426,7 @@ function renderTeam() {
         
         let avatarHtml = '';
         if (c.avatar) {
-            avatarHtml = `<img src="${c.avatar}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-bottom: 10px;">`;
+            avatarHtml = `<img src="${c.avatar}" onclick="event.stopPropagation(); showFullBody('${c.fullbody || ''}')" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; cursor: pointer;" title="Нажмите, чтобы посмотреть в полный рост">`;
         } else {
             avatarHtml = `<div style="width: 50px; height: 50px; border-radius: 50%; background: var(--btn-bg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 10px;">👤</div>`;
         }
