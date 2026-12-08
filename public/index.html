@@ -1127,8 +1127,6 @@ function exportData() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Данные экспортированы', '#4caf50');
-}
-
 function importData() {
     const input = document.createElement('input');
     input.type = 'file';
@@ -1141,16 +1139,56 @@ function importData() {
             try {
                 const data = JSON.parse(event.target.result);
                 if (data.characters && data.spellDatabase) {
-                    showToast('Импорт данных...', '#f39c12');
-                    characters = data.characters;
-                    spellDatabase = data.spellDatabase;
-                    if(data.activeCharId) activeCharId = data.activeCharId;
+                    showToast('Импорт данных на сервер...', '#f39c12');
+                    
+                    // 1. Сохраняем ЗАКЛИНАНИЯ на сервер (как общие, без владельца)
+                    for (const spell of data.spellDatabase) {
+                        try {
+                            const commonSpell = { ...spell };
+                            delete commonSpell.owner; // Убираем привязку к персонажу
+                            delete commonSpell.folder; // Убираем папку
+                            
+                            const payload = { 
+                                room_id: currentRoom, 
+                                name: spell.name, 
+                                data: commonSpell 
+                            };
+                            const res = await apiRequest('/spells', 'POST', payload);
+                            // Добавляем в локальный список, чтобы сразу увидеть
+                            spellDatabase.push({ ...res.data, id: res.id, name: res.name });
+                        } catch(e) { console.error("Ошибка импорта заклинания", e); }
+                    }
+
+                    // 2. Сохраняем ПЕРСОНАЖЕЙ на сервер
+                    for (const char of data.characters) {
+                        try {
+                            const payload = { 
+                                name: char.name, 
+                                owner_id: localStorage.getItem('user_id'), 
+                                room_id: currentRoom, 
+                                data: char 
+                            };
+                            const res = await apiRequest('/characters', 'POST', payload);
+                            characters.push({ ...res.data, id: res.id, name: res.name });
+                        } catch(e) { console.error("Ошибка импорта персонажа", e); }
+                    }
+
+                    // Обновляем интерфейс
+                    if(data.activeCharId && characters.find(c => c.id === data.activeCharId)) {
+                        activeCharId = data.activeCharId;
+                    } else if (characters.length > 0) {
+                        activeCharId = characters[0].id;
+                    }
+                    
                     saveCharacterSettings(); updateProfileSelect(); loadCharacterSettings(); renderTabs(); renderPlayerCards(); updateUI(); renderTeam();
-                    showToast('Данные импортированы (локально)', '#4caf50');
+                    showToast('Данные успешно загружены на сервер!', '#4caf50');
                 } else {
                     showToast('Неверный формат файла', '#f44336');
                 }
-            } catch (err) { showToast('Ошибка чтения файла', '#f44336'); }
+            } catch (err) { 
+                console.error(err);
+                showToast('Ошибка чтения файла', '#f44336'); 
+            }
         };
         reader.readAsText(file);
     };
