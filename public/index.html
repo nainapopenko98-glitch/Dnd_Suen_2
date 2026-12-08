@@ -750,6 +750,7 @@ async function loadRooms() {
     container.innerHTML = '';
     try {
         const roomsData = await apiRequest('/rooms');
+        console.log('Данные от сервера:', roomsData);
         let rooms = [];
         if (Array.isArray(roomsData)) rooms = roomsData;
         else if (roomsData && Array.isArray(roomsData.data)) rooms = roomsData.data;
