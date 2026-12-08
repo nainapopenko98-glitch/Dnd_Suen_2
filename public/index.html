@@ -186,10 +186,14 @@
     <!-- ВКЛАДКА: ПЕРСОНАЖ -->
     <div id="page-player" class="page-content">
         <div class="header">
-            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
-                <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--mana-color); color:white;" onclick="openModal('modal-stats')">📊 Данные</button>
-                <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--warning); color:white;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
-            </div>
+            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; padding-top: 10px;">
+    <button class="btn-icon" style="width:auto; padding:10px 20px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">
+        📊 Данные
+    </button>
+    <button class="btn-icon" style="width:auto; padding:10px 20px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">
+        ⚔️ Оружие
+    </button>
+</div>
             <div class="stat-row">
                 <div class="stat-box">
                     <div class="stat-label"><span>❤️ ХП</span></div>
@@ -311,7 +315,6 @@
             <button class="tab-btn" onclick="switchStatTab('tab-features', this)">✨ Способности</button>
             <button class="tab-btn" onclick="switchStatTab('tab-class-features', this)">🎭 Особенности</button>
             <button class="tab-btn" onclick="switchStatTab('tab-appearance', this)">🖼️ Внешность</button>
-            <button class="tab-btn" onclick="switchStatTab('tab-notes', this)">📝 Заметки</button>
         </div>
         
         <div id="tab-stats" class="stat-tab-content active">
@@ -336,12 +339,6 @@
                 <div style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin: 0 auto; border: 2px solid var(--mana-color);">
                     <img id="avatar-preview-img" src="" style="width: 100%; height: 100%; object-fit: cover;">
                 </div>
-            </div>
-        </div>
-        <div id="tab-notes" class="stat-tab-content" style="display:none;">
-            <div class="form-group">
-                <label>Заметки</label>
-                <textarea id="notes-text" style="min-height:300px;" placeholder="Пример:&#10;1. Квест на поиск меча.&#10;2. Долг 50 золотых у кузнеца.&#10;3. Планы на следующий уровень: взять черту 'Мастер щита'."></textarea>
             </div>
         </div>
 
@@ -1031,16 +1028,38 @@ async function filterDatabase() {
     });
 }
 
+// --- ЗАКЛИНАНИЯ ---
 function renderTabs() {
     const c = document.getElementById('tabs-container');
     c.innerHTML = '';
-    ['Все'].forEach(f => {
+    
+    // Получаем папки из данных персонажа (если их нет, создаем базовые)
+    const char = characters.find(x => x.id === activeCharId);
+    let folders = char?.data?.folders || ['Все', 'Бой', 'Утилита'];
+    if (!folders.includes('Все')) folders.unshift('Все');
+
+    folders.forEach(f => {
         const b = document.createElement('button');
-        b.className = `tab-btn ${f===currentFolder?'active':''}`;
+        b.className = `tab-btn ${f === currentFolder ? 'active' : ''}`;
         b.textContent = f;
         b.onclick = () => { currentFolder = f; renderTabs(); renderPlayerCards(); };
         c.appendChild(b);
     });
+    
+    const a = document.createElement('button');
+    a.className = 'btn-new-tab';
+    a.textContent = '+ Папка';
+    a.onclick = () => {
+        const n = prompt('Имя новой папки:');
+        if (n && !folders.includes(n)) {
+            folders.push(n);
+            if (!char.data) char.data = {};
+            char.data.folders = folders;
+            saveCharacterSettings();
+            renderTabs();
+        }
+    };
+    c.appendChild(a);
 }
 
 async function renderPlayerCards() {
@@ -1050,11 +1069,24 @@ async function renderPlayerCards() {
     let allSpells = spellsData.items || spellsData;
     if (!Array.isArray(allSpells)) allSpells = [];
 
-    allSpells.filter(s => s.data?.owner === activeCharId).forEach(s => {
+    // Фильтруем заклинания по текущей папке и активному персонажу
+    let mySpells = allSpells.filter(s => s.data?.owner === activeCharId);
+    
+    if (currentFolder !== 'Все') {
+        mySpells = mySpells.filter(s => s.data?.folder === currentFolder);
+    }
+
+    if (mySpells.length === 0) {
+        c.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">В этой папке пока нет заклинаний.</p>';
+        return;
+    }
+
+    mySpells.forEach(s => {
         const cost = MANA_COSTS[s.data?.level] || 0;
         const card = document.createElement('div');
         card.className = 'card';
-        card.innerHTML = `<div class="card-header"><div class="card-title">${escapeHtml(s.name || s.data?.name)}</div></div><button class="card-action" onclick="castSpell(${cost}, '${escapeHtml(s.name || s.data?.name)}')">Сотворить (${cost})</button>`;
+        card.innerHTML = `<div class="card-header"><div class="card-title">${escapeHtml(s.name || s.data?.name)}</div></div>
+                          <button class="card-action" onclick="castSpell(${cost}, '${escapeHtml(s.name || s.data?.name)}')">Сотворить (${cost})</button>`;
         c.appendChild(card);
     });
 }
@@ -1064,10 +1096,20 @@ async function addToMyList(id) {
     let allSpells = spellsData.items || spellsData;
     const base = allSpells.find(s => s.id === id);
     if(!base) return;
-    const payload = { room_code: currentRoom.code, name: base.name, data: { ...base.data, owner: activeCharId } };
+    
+    // По умолчанию добавляем в текущую открытую папку (если это не "Все")
+    const targetFolder = currentFolder === 'Все' ? 'Бой' : currentFolder;
+
+    const payload = { 
+        room_code: currentRoom.code, 
+        name: base.name, 
+        data: { ...base.data, owner: activeCharId, folder: targetFolder } 
+    };
+    
     try {
         await apiRequest('/spells', 'POST', payload);
-        renderPlayerCards(); showToast('Добавлено', '#4caf50');
+        renderPlayerCards(); 
+        showToast(`Добавлено в папку: ${targetFolder}`, '#4caf50');
     } catch(e) { showToast(e.message, '#f44336'); }
 }
 
