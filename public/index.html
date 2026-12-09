@@ -1451,37 +1451,48 @@ function renderTeam() {
         
         const avatarUrl = c.data?.avatar || 'https://via.placeholder.com/50?text=No+Avatar';
         
-        // Создаем контейнер карточки
         const div = document.createElement('div');
-        // Убрали class="card", чтобы не было конфликтов. Прописали все стили напрямую.
+        // Общий контейнер карточки (колонка)
         div.style.cssText = `
-            display: flex !important; 
-            flex-direction: row !important; 
-            align-items: center !important; 
+            display: flex; 
+            flex-direction: column; /* Вертикальное расположение: верх, низ */
             padding: 10px; 
             background: var(--card-bg); 
             border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; 
             border-radius: 10px; 
             opacity: ${isPlayable ? '1' : '0.7'}; 
-            gap: 15px; 
+            gap: 10px; 
             width: 100%;
             box-sizing: border-box;
         `;
         
-        div.innerHTML = `
-            <img src="${avatarUrl}" style="width: 50px; height: 50px; min-width: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">
-            <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center;">
-                <div style="font-weight:bold; font-size:1rem; margin-bottom:4px; line-height: 1.2;">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
-                <div style="font-size:0.8rem; margin-bottom: 2px;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
-                <div style="font-size:0.8rem; margin-bottom: 2px;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
-                <div style="font-size:0.8rem; color: var(--gold);">💰 Золото: ${c.data?.money?.gold || 0}</div>
+        // Внутренний контейнер для верхней части (аватарка + текст)
+        let innerContent = `
+            <div style="display: flex; flex-direction: row; gap: 12px; align-items: center;">
+                <img src="${avatarUrl}" style="width: 50px; height: 50px; min-width: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">
+                <div style="flex-grow: 1; display: flex; flex-direction: column;">
+                    <div style="font-weight:bold; font-size:1rem; margin-bottom:4px; line-height: 1.2;">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
+                    <div style="font-size:0.8rem; margin-bottom: 2px;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
+                    <div style="font-size:0.8rem; margin-bottom: 2px;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
+                    <div style="font-size:0.8rem; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px;">
+                        <span style="color: var(--gold);">💰 ${c.data?.money?.gold || 0}</span>
+                        <span style="color: var(--silver);">🥈 ${c.data?.money?.silver || 0}</span>
+                        <span style="color: var(--copper);">🥉 ${c.data?.money?.copper || 0}</span>
+                    </div>
+                </div>
             </div>
-            ${isPlayable ? `<button class="btn-save" style="padding:4px 8px; font-size:0.75rem; width:auto; align-self: center; flex-shrink: 0;" onclick="switchCharacter('${c.id}')">Управлять</button>` : ''}
         `;
+
+        // Кнопка управления (если можно играть) внизу
+        let buttonHtml = '';
+        if (isPlayable) {
+            buttonHtml = `<button class="btn-save" style="padding: 8px; font-size: 0.85rem; width: 100%; margin-top: 5px;" onclick="switchCharacter('${c.id}')">Управлять</button>`;
+        }
+
+        div.innerHTML = innerContent + buttonHtml;
         container.appendChild(div);
     });
 }
-
 // --- УРОН ---
 function openDamageModal() {
     const container = document.getElementById('damage-char-list');
