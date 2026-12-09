@@ -243,10 +243,16 @@
     <div id="page-database" class="page-content">
         <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
             <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
-                <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
-                <button class="btn-icon btn-add-db" onclick="openSpellModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
-            </div>
-        </div>
+    <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
+    <!-- ДОБАВИТЬ ЭТУ КНОПКУ -->
+    <button class="btn-icon" onclick="openModal('modal-tag-legend')" title="Справка по тегам" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--info-box); color: white; font-weight: bold;">ℹ️</button>
+    <button class="btn-icon btn-add-db" onclick="openSpellModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
+</div>
+
+        <!-- ДОБАВИТЬ ЭТОТ БЛОК -->
+<div id="tag-filters-panel" style="padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); overflow-x: auto; white-space: nowrap;">
+    <!-- Здесь будут группы тегов, генерируемые JS -->
+</div>
 
         <!-- ДОБАВИТЬ ВОТ СЮДА -->
         <div id="spell-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
@@ -500,6 +506,16 @@
         <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:15px;">Отметьте персонажей и введите урон для каждого.</p>
         <div id="damage-char-list" style="display:flex; flex-direction:column; gap:10px; margin-bottom:15px; max-height:300px; overflow-y:auto;"></div>
         <button class="btn-save" style="background:var(--danger);" onclick="applyDamage()">Нанести урон</button>
+    </div>
+</div>
+
+<!-- Модалка справки по тегам -->
+<div class="modal-overlay" id="modal-tag-legend">
+    <div class="modal" style="max-width: 600px;">
+        <button class="close-modal" onclick="closeModal('modal-tag-legend')">✕</button>
+        <h2>Справка по тегам</h2>
+        <div id="tag-legend-content" style="font-size: 0.9rem; line-height: 1.6;"></div>
+        <button class="btn-save" style="margin-top:20px;" onclick="closeModal('modal-tag-legend')">Понятно</button>
     </div>
 </div>
 
@@ -1172,24 +1188,99 @@ function rollDice() {
     document.getElementById('dice-result').innerHTML = `<div style="font-size:1rem;color:var(--text-muted);">${det.join(' + ')}</div><br>${total}`;
 }
 
+// --- СИСТЕМА ТЕГОВ ---
+const TAG_GROUPS = {
+    'Класс': ['#волшебник', '#чародей', '#колдун', '#бард', '#жрец', '#друид', '#паладин', '#следопыт', '#изобретатель', '#плут', '#воин', '#варвар', '#монах', '#мультикласс'],
+    'Назначение': ['#урон', '#лечение', '#контроль', '#бафф', '#дебафф', '#утилита', '#мобильность', '#призыв', '#разведка', '#социалка', '#защита'],
+    'Стихия': ['#огонь', '#холод', '#молния', '#кислота', '#яд', '#звук', '#некротика', '#излучение', '#силовое', '#психика', '#физический'],
+    'Школа': ['#воплощение', '#ограждение', '#вызов', '#прорицание', '#очарование', '#иллюзия', '#некромантия', '#преображение'],
+    'Область': ['#аое', '#одна-цель', '#касание', '#дистанция', '#на-себя', '#конус', '#линия', '#сфера', '#куб', '#стена', '#цилиндр'],
+    'Механика': ['#концентрация', '#ритуал', '#мгновенно', '#длительный', '#реакция', '#бонус-действие', '#спас-ловкость', '#спас-телосложение', '#спас-мудрость', '#спас-интеллект', '#спас-харизма', '#бросок-атаки', '#без-спасения'],
+    'Персонажи': ['#черныш', '#суэн', '#фамильяр', '#лорный'] // Ваши специфичные теги
+};
+
+// Отрисовка панели тегов
+function renderTagFilters() {
+    const panel = document.getElementById('tag-filters-panel');
+    if (!panel) return;
+    panel.innerHTML = '';
+    
+    for (const [groupName, tags] of Object.entries(TAG_GROUPS)) {
+        const groupDiv = document.createElement('div');
+        groupDiv.style.cssText = 'display: inline-block; margin-right: 15px; vertical-align: top; margin-bottom: 10px;';
+        
+        const title = document.createElement('div');
+        title.textContent = groupName;
+        title.style.cssText = 'font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; font-weight: bold;';
+        groupDiv.appendChild(title);
+
+        const tagsContainer = document.createElement('div');
+        tagsContainer.style.cssText = 'display: flex; gap: 5px; flex-wrap: wrap;';
+        
+        tags.forEach(tag => {
+            const btn = document.createElement('button');
+            btn.textContent = tag;
+            btn.style.cssText = 'padding: 4px 8px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); font-size: 0.8rem; cursor: pointer; transition: all 0.2s;';
+            btn.onclick = () => toggleTagFilter(tag);
+            tagsContainer.appendChild(btn);
+        });
+        
+        groupDiv.appendChild(tagsContainer);
+        panel.appendChild(groupDiv);
+    }
+}
+
+// Добавление/удаление тега из поиска
+function toggleTagFilter(tag) {
+    const searchInput = document.getElementById('search-input');
+    let currentSearch = searchInput.value.trim();
+    const regex = new RegExp(`(^|\\s)${tag}(\\s|$)`);
+    
+    if (regex.test(currentSearch)) {
+        currentSearch = currentSearch.replace(regex, ' ').trim().replace(/\s+/g, ' ');
+    } else {
+        currentSearch = currentSearch ? currentSearch + ' ' + tag : tag;
+    }
+    
+    searchInput.value = currentSearch;
+    filterDatabase();
+}
+
+// Отрисовка справки
+function renderTagLegend() {
+    const container = document.getElementById('tag-legend-content');
+    if (!container) return;
+    container.innerHTML = '';
+    for (const [groupName, tags] of Object.entries(TAG_GROUPS)) {
+        const groupDiv = document.createElement('div');
+        groupDiv.style.marginBottom = '15px';
+        groupDiv.innerHTML = `<h4 style="color: var(--mana-color); margin-bottom: 5px;">${groupName}</h4>`;
+        const list = document.createElement('div');
+        list.style.cssText = 'display: flex; flex-wrap: wrap; gap: 5px;';
+        tags.forEach(tag => {
+            list.innerHTML += `<span style="background: var(--tag-bg); color: var(--tag-color); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;">${tag}</span>`;
+        });
+        groupDiv.appendChild(list);
+        container.appendChild(groupDiv);
+    }
+}
+
 // --- ЗАКЛИНАНИЯ ---
 async function filterDatabase() {
     const query = document.getElementById('search-input').value.toLowerCase().trim();
     const container = document.getElementById('db-container');
     container.innerHTML = '';
     
-    // 1. Получаем все одобренные заклинания (глобальная база)
+    const searchTerms = query.split(/\s+/).filter(t => t.length > 0);
+
     const approvedData = await apiRequest(`/spells?filter=status=="approved"`);
-// Глобальные заклинания уже входят в approvedData, т.к. у них status=approved
     let approvedSpells = approvedData.items || approvedData;
     if (!Array.isArray(approvedSpells)) approvedSpells = [];
 
-    // 2. Получаем свои заклинания (даже pending) из текущей комнаты
     const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
     let mySpells = myData.items || myData;
     if (!Array.isArray(mySpells)) mySpells = [];
 
-    // Объединяем, убирая дубликаты по id
     const allSpellsMap = new Map();
     approvedSpells.forEach(s => allSpellsMap.set(s.id, s));
     mySpells.forEach(s => allSpellsMap.set(s.id, s));
@@ -1197,11 +1288,19 @@ async function filterDatabase() {
     const allSpells = Array.from(allSpellsMap.values());
 
     const filtered = allSpells.filter(s => {
-        const name = s.name || s.data?.name || '';
-        const eng = s.data?.eng || '';
-        const tags = (s.data?.tags || []).join(' ');
-        return !query || (name + " " + eng + " " + tags).toLowerCase().includes(query);
+        const name = (s.name || s.data?.name || '').toLowerCase();
+        const eng = (s.data?.eng || '').toLowerCase();
+        const tags = (s.data?.tags || []).map(t => t.toLowerCase());
+        const searchableText = name + " " + eng + " " + tags.join(" ");
+        
+        // И-логика: каждый терм должен быть в тексте
+        return searchTerms.every(term => searchableText.includes(term));
     });
+
+    if (filtered.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">Ничего не найдено.</p>';
+        return;
+    }
 
     filtered.forEach(s => {
         const isPending = s.status === 'pending';
@@ -1605,7 +1704,12 @@ document.addEventListener('click', e => { const p = document.getElementById('col
 
 // --- УТИЛИТЫ ---
 function escapeHtml(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
-function openModal(id) { document.getElementById(id).classList.add('active'); if(id==='modal-stats') { renderStats(); document.getElementById('proficiencies-text').value = proficienciesText; document.getElementById('features-text').value = featuresText; document.getElementById('class-features-text').value = classFeaturesText; document.getElementById('appearance-text').value = appearanceText; } if(id==='modal-weapons') renderWeapons(); }
+function openModal(id) { 
+    document.getElementById(id).classList.add('active'); 
+    if(id==='modal-stats') { renderStats(); document.getElementById('proficiencies-text').value = proficienciesText; document.getElementById('features-text').value = featuresText; document.getElementById('class-features-text').value = classFeaturesText; document.getElementById('appearance-text').value = appearanceText; } 
+    if(id==='modal-weapons') renderWeapons(); 
+    if(id==='modal-tag-legend') renderTagLegend(); // <--- ДОБАВИТЬ
+}
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
 function switchTab(id, el) {
@@ -1661,6 +1765,9 @@ async function handleImport(event) {
         currentUser = { id: localStorage.getItem('user_id') };
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
+        
+        renderTagFilters(); // <--- ДОБАВИТЬ
+        renderTagLegend();  // <--- ДОБАВИТЬ
         await enterSandbox();
     }
 })();
