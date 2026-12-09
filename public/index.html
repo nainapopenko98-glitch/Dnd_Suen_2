@@ -1449,23 +1449,22 @@ function renderTeam() {
         const isPlayable = playableCharacters.some(pc => pc.id === c.id);
         const isActive = (c.id === activeCharId);
         
-        // Берем аватарку из данных, если нет — ставим заглушку
         const avatarUrl = c.data?.avatar || 'https://via.placeholder.com/50?text=No+Avatar';
         
         const div = document.createElement('div');
         div.className = 'card';
-        // Используем flex для расположения аватарки слева, а текста справа
-        div.style.cssText = `display: flex; padding: 10px; background: var(--card-bg); border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; border-radius: 10px; opacity: ${isPlayable ? '1' : '0.7'}; gap: 12px; align-items: flex-start;`;
+        // Меняем align-items на center, чтобы текст выравнивался по центру аватарки
+        div.style.cssText = `display: flex; padding: 10px; background: var(--card-bg); border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; border-radius: 10px; opacity: ${isPlayable ? '1' : '0.7'}; gap: 15px; align-items: center;`;
         
         div.innerHTML = `
             <img src="${avatarUrl}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">
-            <div style="flex-grow: 1;">
+            <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center;">
                 <div style="font-weight:bold; font-size:1rem; margin-bottom:4px; line-height: 1.2;">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
                 <div style="font-size:0.8rem; margin-bottom: 2px;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
                 <div style="font-size:0.8rem; margin-bottom: 2px;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
                 <div style="font-size:0.8rem; color: var(--gold);">💰 Золото: ${c.data?.money?.gold || 0}</div>
-                ${isPlayable ? `<button class="btn-save" style="margin-top:8px; padding:4px 8px; font-size:0.75rem; width:auto;" onclick="switchCharacter('${c.id}')">Управлять</button>` : ''}
             </div>
+            ${isPlayable ? `<button class="btn-save" style="padding:4px 8px; font-size:0.75rem; width:auto; align-self: center;" onclick="switchCharacter('${c.id}')">Управлять</button>` : ''}
         `;
         container.appendChild(div);
     });
