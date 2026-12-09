@@ -183,12 +183,17 @@
     </div>
 
     <!-- ВКЛАДКА: ПЕРСОНАЖ -->
+    <!-- ВКЛАДКА: ПЕРСОНАЖ -->
     <div id="page-player" class="page-content">
         <div class="header">
-            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
-                <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--mana-color); color:white;" onclick="openModal('modal-stats')">📊 Данные</button>
-                <button class="btn-icon" style="width:auto; padding:0 15px; background:var(--warning); color:white;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
+            <!-- Кнопки Данные, Оружие, Урон -->
+            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
+                <button style="flex:1; min-width:100px; padding:10px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">📊 Данные</button>
+                <button style="flex:1; min-width:100px; padding:10px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
+                <button style="flex:1; min-width:100px; padding:10px; background:var(--danger); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openDamageModal()">🩸 Урон</button>
             </div>
+            
+            <!-- Блок ХП и Маны (остается без изменений) -->
             <div class="stat-row">
                 <div class="stat-box">
                     <div class="stat-label"><span>❤️ ХП</span></div>
@@ -207,6 +212,8 @@
                     </div>
                 </div>
             </div>
+            
+            <!-- Настройки и кошелек (остаются без изменений) -->
             <div class="settings-row">
                 <label>Макс. ХП: <input type="number" id="max-hp-input" value="100" min="1" onchange="updateSettings()"></label>
                 <label>Макс. мана: <input type="number" id="max-mana-input" value="50" min="1" onchange="updateSettings()"></label>
@@ -444,13 +451,18 @@
 <div class="modal-overlay" id="modal-potion">
     <div class="modal" style="text-align:center;">
         <h2>Результат 1d4</h2>
-        <div style="display:flex; justify-content:center; gap:10px; margin:20px 0;">
-            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="drinkPotion(1)">1</button>
-            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="drinkPotion(2)">2</button>
-            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="drinkPotion(3)">3</button>
-            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="drinkPotion(4)">4</button>
+        <p style="color:var(--text-muted); margin-bottom:15px;">Что восстанавливает зелье?</p>
+        <div style="display:flex; justify-content:center; gap:10px; margin-bottom:20px;">
+            <button class="btn-save" style="flex:1; background:var(--hp-color);" onclick="drinkPotion('hp')">❤️ ХП</button>
+            <button class="btn-save" style="flex:1; background:var(--mana-color);" onclick="drinkPotion('mana')">🔮 Ману</button>
         </div>
-        <button class="btn-cancel" onclick="closeModal('modal-potion')">Отмена</button>
+        <div id="potion-roll-buttons" style="display:none; justify-content:center; gap:10px;">
+            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="applyPotion(1)">1</button>
+            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="applyPotion(2)">2</button>
+            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="applyPotion(3)">3</button>
+            <button class="btn-save" style="padding:15px; font-size:1.5rem; flex:1;" onclick="applyPotion(4)">4</button>
+        </div>
+        <button class="btn-cancel" style="margin-top:15px;" onclick="closeModal('modal-potion')">Отмена</button>
     </div>
 </div>
 
@@ -485,12 +497,8 @@
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-damage')">✕</button>
         <h2>Нанести урон</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:15px;">Выберите персонажей и введите количество урона.</p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:15px;">Отметьте персонажей и введите урон для каждого.</p>
         <div id="damage-char-list" style="display:flex; flex-direction:column; gap:10px; margin-bottom:15px; max-height:300px; overflow-y:auto;"></div>
-        <div class="form-group">
-            <label>Количество урона</label>
-            <input type="number" id="damage-amount" value="10" min="1" style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
-        </div>
         <button class="btn-save" style="background:var(--danger);" onclick="applyDamage()">Нанести урон</button>
     </div>
 </div>
@@ -1096,6 +1104,27 @@ function saveStats() {
     showToast('Сохранено', '#4caf50'); 
 }
 
+let potionType = null; // 'hp' или 'mana'
+
+function drinkPotion(type) {
+    potionType = type;
+    document.getElementById('potion-roll-buttons').style.display = 'flex';
+}
+
+function applyPotion(roll) {
+    if (potionType === 'hp') {
+        currentHp = Math.min(maxHp, currentHp + roll * 2);
+    } else {
+        currentMana = Math.min(maxMana, currentMana + roll * 2);
+    }
+    saveCharacterSettings(); 
+    updateUI(); 
+    closeModal('modal-potion');
+    showToast(`Восстановлено ${roll * 2} ${potionType === 'hp' ? 'ХП' : 'Маны'}`, '#4caf50');
+    potionType = null;
+    document.getElementById('potion-roll-buttons').style.display = 'none';
+}
+    
 // --- ОРУЖИЕ ---
 function renderWeapons() {
     const list = document.getElementById('weapon-list');
@@ -1425,17 +1454,18 @@ function renderTeam() {
         
         const div = document.createElement('div');
         div.className = 'card';
-        div.style.cssText = `display: flex; padding: 10px; background: var(--card-bg); border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; border-radius: 10px; opacity: ${isPlayable ? '1' : '0.7'}; gap: 15px; align-items: center;`;
+        // Используем flex для расположения аватарки слева, а текста справа
+        div.style.cssText = `display: flex; padding: 10px; background: var(--card-bg); border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; border-radius: 10px; opacity: ${isPlayable ? '1' : '0.7'}; gap: 12px; align-items: flex-start;`;
         
         div.innerHTML = `
-            <img src="${avatarUrl}" style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">
+            <img src="${avatarUrl}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">
             <div style="flex-grow: 1;">
-                <div style="font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
-                <div style="font-size:0.85rem;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
-                <div style="font-size:0.85rem;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
-                <div style="font-size:0.85rem; color: var(--gold);">💰 Золото: ${c.data?.money?.gold || 0}</div>
+                <div style="font-weight:bold; font-size:1rem; margin-bottom:4px; line-height: 1.2;">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
+                <div style="font-size:0.8rem; margin-bottom: 2px;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
+                <div style="font-size:0.8rem; margin-bottom: 2px;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
+                <div style="font-size:0.8rem; color: var(--gold);">💰 Золото: ${c.data?.money?.gold || 0}</div>
+                ${isPlayable ? `<button class="btn-save" style="margin-top:8px; padding:4px 8px; font-size:0.75rem; width:auto;" onclick="switchCharacter('${c.id}')">Управлять</button>` : ''}
             </div>
-            ${isPlayable ? `<button class="btn-save" style="margin-top:10px; padding:5px; font-size:0.8rem; align-self: flex-end;" onclick="switchCharacter('${c.id}')">Управлять</button>` : ''}
         `;
         container.appendChild(div);
     });
@@ -1446,56 +1476,40 @@ function openDamageModal() {
     const container = document.getElementById('damage-char-list');
     container.innerHTML = '';
     
-    // Показываем только тех, на кого можно нанести урон (всех в комнате)
     characters.forEach(c => {
         const div = document.createElement('div');
-        div.style.cssText = 'display:flex; align-items:center; gap:10px; padding:8px; border:1px solid var(--border-color); border-radius:8px; cursor:pointer; transition: 0.2s;';
-        div.id = `damage-char-${c.id}`;
+        div.style.cssText = 'display:flex; align-items:center; gap:10px; padding:8px; border:1px solid var(--border-color); border-radius:8px;';
         div.innerHTML = `
-            <input type="checkbox" value="${c.id}" style="width:20px; height:20px; pointer-events:none;">
-            <span style="font-weight:bold;">${escapeHtml(c.name)}</span>
-            <span style="font-size:0.8rem; color:var(--text-muted); margin-left:auto;">HP: ${c.data?.currentHp || 100}</span>
+            <input type="checkbox" id="dmg-check-${c.id}" style="width:20px; height:20px; cursor:pointer;">
+            <label for="dmg-check-${c.id}" style="font-weight:bold; flex-grow:1; cursor:pointer;">${escapeHtml(c.name)} <span style="font-size:0.8rem; color:var(--text-muted);">(HP: ${c.data?.currentHp || 100})</span></label>
+            <input type="number" id="dmg-input-${c.id}" value="0" min="0" placeholder="Урон" style="width:70px; padding:5px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
         `;
-        // Клик по карточке выделяет её
-        div.onclick = () => {
-            const cb = div.querySelector('input');
-            cb.checked = !cb.checked;
-            if (cb.checked) {
-                div.style.borderColor = 'var(--danger)';
-                div.style.background = 'rgba(244, 67, 54, 0.1)';
-            } else {
-                div.style.borderColor = 'var(--border-color)';
-                div.style.background = 'transparent';
-            }
-        };
         container.appendChild(div);
     });
-    
     openModal('modal-damage');
 }
 
 async function applyDamage() {
-    const amount = parseInt(document.getElementById('damage-amount').value) || 0;
-    if (amount <= 0) { showToast('Введите число больше 0', '#f39c12'); return; }
-
-    const selectedChars = [];
-    document.querySelectorAll('#damage-char-list input[type="checkbox"]:checked').forEach(cb => {
-        selectedChars.push(cb.value);
-    });
-
-    if (selectedChars.length === 0) { showToast('Выберите хотя бы одного персонажа', '#f39c12'); return; }
-
-    for (const charId of selectedChars) {
-        const c = characters.find(ch => ch.id === charId);
-        if (!c) continue;
-        if (!c.data) c.data = {};
-        c.data.currentHp = Math.max(0, (c.data.currentHp || 100) - amount);
-        await apiRequest(`/characters/${charId}`, 'PATCH', { data: c.data });
+    let hasErrors = false;
+    for (const c of characters) {
+        const checkbox = document.getElementById(`dmg-check-${c.id}`);
+        const input = document.getElementById(`dmg-input-${c.id}`);
+        
+        if (checkbox.checked) {
+            const amount = parseInt(input.value) || 0;
+            if (amount <= 0) { showToast(`Введите урон для ${c.name}`, '#f39c12'); hasErrors = true; continue; }
+            
+            if (!c.data) c.data = {};
+            c.data.currentHp = Math.max(0, (c.data.currentHp || 100) - amount);
+            await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
+        }
     }
 
-    showToast(`Нанесено ${amount} урона!`, '#f44336');
-    closeModal('modal-damage');
-    await loadCharacters(); // Обновляем интерфейс
+    if (!hasErrors) {
+        showToast('Урон нанесен!', '#f44336');
+        closeModal('modal-damage');
+        await loadCharacters();
+    }
 }
 
 // --- ЗАМЕТКИ ГРУППЫ ---
