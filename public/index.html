@@ -240,6 +240,13 @@
                 <button class="btn-icon btn-add-db" onclick="openSpellModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
             </div>
         </div>
+
+        <!-- ДОБАВИТЬ ВОТ СЮДА -->
+        <div id="spell-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
+            <h3>Заклинания на модерации</h3>
+            <div id="spell-pending-container"></div>
+        </div>
+
         <div class="container" id="db-container"></div>
     </div>
 
@@ -515,6 +522,7 @@ async function loginUser() {
         const data = await apiRequest('/auth/login', 'POST', { email, password });
         localStorage.setItem('auth_token', data.tokens.accessToken);
         localStorage.setItem('user_id', data.user.id);
+        localStorage.setItem('user_email', email); // <--- ДОБАВИТЬ ЭТО
         currentUser = data.user;
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
@@ -560,6 +568,81 @@ async function enterSandbox() {
     await loadMyRooms();
     await loadCharacters();
     loadThemeSettings();
+}
+
+async function loadSpellModeration() {
+    const userEmail = localStorage.getItem('user_email');
+    const isAdmin = userEmail === 'popenkonaina@gmail.com';
+    const isMaster = currentRoom && currentRoom.owner_id === currentUser.id;
+
+    // Показываем панель только админу или мастеру
+    if (!isAdmin && !isMaster) {
+        document.getElementById('spell-moderation-panel').style.display = 'none';
+        return;
+    }
+
+    const container = document.getElementById('spell-pending-container');
+    container.innerHTML = '';
+    document.getElementById('spell-moderation-panel').style.display = 'block';
+
+    let pending = [];
+    try {
+        if (isAdmin) {
+            // Админ видит ВСЕ pending заклинания
+            const data = await apiRequest(`/spells?filter=status=="pending"`);
+            pending = data.items || data;
+        } else if (isMaster) {
+            // Мастер видит только pending заклинания своей комнаты
+            const data = await apiRequest(`/spells?filter=status=="pending"&filter=room_code=="${currentRoom.code}"`);
+            pending = data.items || data;
+        }
+    } catch (e) { console.error(e); }
+
+    if (!Array.isArray(pending)) pending = [];
+
+    if (pending.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">Нет заклинаний на модерации.</p>';
+        return;
+    }
+
+    pending.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        div.innerHTML = `
+            <div>
+                <b>${escapeHtml(s.name)}</b> (${s.data?.level === 0 ? 'Заговор' : s.data?.level + ' ур.'})
+                <div style="font-size:0.8rem; color:var(--text-muted);">Комната: ${s.room_code}</div>
+            </div>
+            <div>
+                <button class="btn-save" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="approveSpell('${s.id}', ${isAdmin})">✔️</button>
+                <button class="btn-cancel" style="padding:5px 10px; width:auto;" onclick="rejectSpell('${s.id}')">❌</button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+async function approveSpell(spellId, isAdmin) {
+    try {
+        // Если одобряет админ — делаем заклинание глобальным (убираем привязку к комнате)
+        // Если мастер — оставляем привязку к его комнате, но меняем статус
+        const payload = { status: 'approved' };
+        if (isAdmin) {
+            payload.room_code = 'global'; // Глобальная база
+        }
+        
+        await apiRequest(`/spells/${spellId}`, 'PATCH', payload);
+        showToast(isAdmin ? 'Заклинание добавлено в глобальную базу!' : 'Заклинание одобрено для комнаты!', '#4caf50');
+        loadSpellModeration();
+        filterDatabase();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+async function rejectSpell(spellId) {
+    await apiRequest(`/spells/${spellId}`, 'DELETE');
+    showToast('Заклинание удалено', '#f44336');
+    loadSpellModeration();
+    filterDatabase();
 }
 
 // --- КОМНАТЫ ---
@@ -1032,28 +1115,51 @@ async function filterDatabase() {
     const container = document.getElementById('db-container');
     container.innerHTML = '';
     
-    const spellsData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
-    let allSpells = spellsData.items || spellsData;
-    if (!Array.isArray(allSpells)) allSpells = [];
+    // 1. Получаем все одобренные заклинания (глобальная база)
+    const approvedData = await apiRequest(`/spells?filter=status=="approved"`);
+// Глобальные заклинания уже входят в approvedData, т.к. у них status=approved
+    let approvedSpells = approvedData.items || approvedData;
+    if (!Array.isArray(approvedSpells)) approvedSpells = [];
 
-    allSpells.filter(s => {
+    // 2. Получаем свои заклинания (даже pending) из текущей комнаты
+    const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
+    let mySpells = myData.items || myData;
+    if (!Array.isArray(mySpells)) mySpells = [];
+
+    // Объединяем, убирая дубликаты по id
+    const allSpellsMap = new Map();
+    approvedSpells.forEach(s => allSpellsMap.set(s.id, s));
+    mySpells.forEach(s => allSpellsMap.set(s.id, s));
+    
+    const allSpells = Array.from(allSpellsMap.values());
+
+    const filtered = allSpells.filter(s => {
         const name = s.name || s.data?.name || '';
         const eng = s.data?.eng || '';
         const tags = (s.data?.tags || []).join(' ');
         return !query || (name + " " + eng + " " + tags).toLowerCase().includes(query);
-    }).forEach(s => {
+    });
+
+    filtered.forEach(s => {
+        const isPending = s.status === 'pending';
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
             <div class="card-header" onclick="openViewSpell('${s.id}')">
                 <div>
-                    <div class="card-title">${escapeHtml(s.name || s.data?.name)} ${s.data?.eng ? `[${s.data.eng}]` : ''}</div>
+                    <div class="card-title">
+                        ${escapeHtml(s.name || s.data?.name)} 
+                        ${s.data?.eng ? `[${s.data.eng}]` : ''}
+                        ${isPending ? '<span style="color:var(--warning); font-size:0.8rem;">(На модерации)</span>' : ''}
+                    </div>
                     <div class="card-subtitle">${s.data?.level===0?'Заговор':(s.data?.level||0)+' ур.'} • ${MANA_COSTS[s.data?.level] || 0} маны</div>
                 </div>
                 <div>▼</div>
             </div>
-            <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список персонажа</button>
-        `;
+            <div class="card-details" style="display:none; padding:15px; border-top:1px solid var(--border-color);">
+                <div style="margin-bottom:10px;">${escapeHtml(s.data?.desc||'')}</div>
+                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список персонажа</button>
+            </div>`;
         container.appendChild(card);
     });
 }
@@ -1147,10 +1253,18 @@ async function saveNewSpell() {
     
     const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
     
+    // Определяем, кто создает заклинание
+    const userEmail = localStorage.getItem('user_email');
+    const isAdmin = userEmail === 'popenkonaina@gmail.com';
+    
+    // Админ создает сразу одобренные и глобальные, игроки — на модерацию в текущей комнате
+    const spellStatus = isAdmin ? 'approved' : 'pending';
+    const spellRoomCode = isAdmin ? 'global' : currentRoom.code;
+
     const payload = {
-        room_code: currentRoom.code,
+        room_code: spellRoomCode,
         name,
-        status: 'approved',
+        status: spellStatus,
         data: { 
             name, 
             eng: document.getElementById('add-eng').value.trim(),
@@ -1172,7 +1286,7 @@ async function saveNewSpell() {
         }
         filterDatabase(); 
         closeModal('modal-add-spell'); 
-        showToast('Сохранено', '#4caf50');
+        showToast(isAdmin ? 'Заклинание добавлено в базу!' : 'Заклинание отправлено на модерацию!', '#4caf50');
     } catch(e) { showToast(e.message, '#f44336'); }
 }
 
@@ -1327,7 +1441,10 @@ function switchTab(id, el) {
     document.querySelectorAll('.main-tab').forEach(t=>t.classList.remove('active'));
     document.querySelectorAll('.page-content').forEach(p=>p.classList.remove('active'));
     el.classList.add('active'); document.getElementById('page-'+id).classList.add('active');
-    if (id === 'database') filterDatabase();
+    if (id === 'database') {
+        filterDatabase();
+        loadSpellModeration(); // <--- ДОБАВИТЬ ЭТО
+    }
     if (id === 'player') { renderTabs(); renderPlayerCards(); }
 }
 
