@@ -1189,45 +1189,90 @@ function rollDice() {
 }
 
 // --- СИСТЕМА ТЕГОВ ---
-const TAG_GROUPS = {
+// Базовые теги (админ может добавлять свои, они сохранятся в localStorage)
+const DEFAULT_TAG_GROUPS = {
     'Класс': ['#волшебник', '#чародей', '#колдун', '#бард', '#жрец', '#друид', '#паладин', '#следопыт', '#изобретатель', '#плут', '#воин', '#варвар', '#монах', '#мультикласс'],
     'Назначение': ['#урон', '#лечение', '#контроль', '#бафф', '#дебафф', '#утилита', '#мобильность', '#призыв', '#разведка', '#социалка', '#защита'],
     'Стихия': ['#огонь', '#холод', '#молния', '#кислота', '#яд', '#звук', '#некротика', '#излучение', '#силовое', '#психика', '#физический'],
     'Школа': ['#воплощение', '#ограждение', '#вызов', '#прорицание', '#очарование', '#иллюзия', '#некромантия', '#преображение'],
     'Область': ['#аое', '#одна-цель', '#касание', '#дистанция', '#на-себя', '#конус', '#линия', '#сфера', '#куб', '#стена', '#цилиндр'],
     'Механика': ['#концентрация', '#ритуал', '#мгновенно', '#длительный', '#реакция', '#бонус-действие', '#спас-ловкость', '#спас-телосложение', '#спас-мудрость', '#спас-интеллект', '#спас-харизма', '#бросок-атаки', '#без-спасения'],
-    'Персонажи': ['#черныш', '#суэн', '#фамильяр', '#лорный'] // Ваши специфичные теги
+    'Уровень': ['#0-уровень', '#1-уровень', '#2-уровень', '#3-уровень', '#4-уровень', '#5-уровень', '#6-уровень', '#7-уровень', '#8-уровень', '#9-уровень'],
+    'Персонажи': ['#черныш', '#суэн', '#фамильяр', '#лорный']
 };
 
-// Отрисовка панели тегов
+// Загружаем кастомные теги из localStorage (если есть)
+let customTags = JSON.parse(localStorage.getItem('dnd_custom_tags') || '{}');
+
+// Объединяем базовые и кастомные теги
+let TAG_GROUPS = JSON.parse(JSON.stringify(DEFAULT_TAG_GROUPS));
+for (const [group, tags] of Object.entries(customTags)) {
+    if (!TAG_GROUPS[group]) TAG_GROUPS[group] = [];
+    tags.forEach(t => { if (!TAG_GROUPS[group].includes(t)) TAG_GROUPS[group].push(t); });
+}
+
+// Отрисовка панели тегов (вертикально)
 function renderTagFilters() {
     const panel = document.getElementById('tag-filters-panel');
     if (!panel) return;
     panel.innerHTML = '';
     
+    const userEmail = localStorage.getItem('user_email');
+    const isAdmin = userEmail === 'popenkonaina@gmail.com';
+    
     for (const [groupName, tags] of Object.entries(TAG_GROUPS)) {
         const groupDiv = document.createElement('div');
-        groupDiv.style.cssText = 'display: inline-block; margin-right: 15px; vertical-align: top; margin-bottom: 10px;';
+        groupDiv.style.cssText = 'display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px;';
         
+        // Заголовок группы (слева)
         const title = document.createElement('div');
-        title.textContent = groupName;
-        title.style.cssText = 'font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; font-weight: bold;';
+        title.textContent = groupName + ':';
+        title.style.cssText = 'font-size: 0.8rem; color: var(--text-muted); font-weight: bold; min-width: 100px; flex-shrink: 0; margin-top: 4px;';
         groupDiv.appendChild(title);
 
+        // Контейнер для тегов (справа, переносится)
         const tagsContainer = document.createElement('div');
-        tagsContainer.style.cssText = 'display: flex; gap: 5px; flex-wrap: wrap;';
+        tagsContainer.style.cssText = 'display: flex; gap: 5px; flex-wrap: wrap; align-items: center;';
         
         tags.forEach(tag => {
             const btn = document.createElement('button');
             btn.textContent = tag;
-            btn.style.cssText = 'padding: 4px 8px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); font-size: 0.8rem; cursor: pointer; transition: all 0.2s;';
+            btn.style.cssText = 'padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); font-size: 0.75rem; cursor: pointer; transition: all 0.2s;';
             btn.onclick = () => toggleTagFilter(tag);
             tagsContainer.appendChild(btn);
         });
+
+        // Кнопка добавления тега (только для админа и только для "Персонажи")
+        if (isAdmin && groupName === 'Персонажи') {
+            const addBtn = document.createElement('button');
+            addBtn.textContent = '+';
+            addBtn.style.cssText = 'padding: 2px 8px; border-radius: 12px; border: 1px dashed var(--mana-color); background: transparent; color: var(--mana-color); font-size: 0.75rem; cursor: pointer; font-weight: bold;';
+            addBtn.onclick = () => addCustomTag(groupName);
+            tagsContainer.appendChild(addBtn);
+        }
         
         groupDiv.appendChild(tagsContainer);
         panel.appendChild(groupDiv);
     }
+}
+
+// Добавление кастомного тега (только для админа)
+function addCustomTag(groupName) {
+    const newTag = prompt(`Введите новый тег для группы "${groupName}" (с #):`);
+    if (!newTag || !newTag.startsWith('#')) { showToast('Тег должен начинаться с #', '#f39c12'); return; }
+    
+    if (!TAG_GROUPS[groupName]) TAG_GROUPS[groupName] = [];
+    if (TAG_GROUPS[groupName].includes(newTag)) { showToast('Такой тег уже есть', '#f39c12'); return; }
+    
+    TAG_GROUPS[groupName].push(newTag);
+    
+    // Сохраняем в localStorage
+    if (!customTags[groupName]) customTags[groupName] = [];
+    customTags[groupName].push(newTag);
+    localStorage.setItem('dnd_custom_tags', JSON.stringify(customTags));
+    
+    renderTagFilters();
+    showToast(`Тег ${newTag} добавлен!`, '#4caf50');
 }
 
 // Добавление/удаление тега из поиска
@@ -1246,23 +1291,71 @@ function toggleTagFilter(tag) {
     filterDatabase();
 }
 
-// Отрисовка справки
+// Отрисовка справки (с подробными описаниями)
 function renderTagLegend() {
     const container = document.getElementById('tag-legend-content');
     if (!container) return;
-    container.innerHTML = '';
-    for (const [groupName, tags] of Object.entries(TAG_GROUPS)) {
-        const groupDiv = document.createElement('div');
-        groupDiv.style.marginBottom = '15px';
-        groupDiv.innerHTML = `<h4 style="color: var(--mana-color); margin-bottom: 5px;">${groupName}</h4>`;
-        const list = document.createElement('div');
-        list.style.cssText = 'display: flex; flex-wrap: wrap; gap: 5px;';
-        tags.forEach(tag => {
-            list.innerHTML += `<span style="background: var(--tag-bg); color: var(--tag-color); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;">${tag}</span>`;
-        });
-        groupDiv.appendChild(list);
-        container.appendChild(groupDiv);
-    }
+    
+    // Здесь вы можете вручную прописать любой текст для справки
+    const helpText = `
+        <h3 style="color: var(--mana-color); margin-bottom: 10px;">🎯 По назначению</h3>
+        <p><b>#урон</b> — наносит урон напрямую.</p>
+        <p><b>#лечение</b> — восстанавливает хиты.</p>
+        <p><b>#контроль</b> — ограничивает движение или действия врага (оглушение, паралич, удержание).</p>
+        <p><b>#бафф</b> — усиливает союзников (бонусы к атаке, КД, характеристикам).</p>
+        <p><b>#дебафф</b> — ослабляет врагов (помеха, штраф к КД, уязвимость).</p>
+        <p><b>#утилита</b> — решение бытовых, исследовательских или социальных задач.</p>
+        <p><b>#мобильность</b> — перемещение, полет, телепортация.</p>
+        <p><b>#призыв</b> — создание существ или объектов.</p>
+        <p><b>#разведка</b> — получение информации, сканирование, невидимость.</p>
+        <p><b>#социалка</b> — помощь в убеждении, обмане, запугивании.</p>
+        <p><b>#защита</b> — блокировка урона, сопротивление, снятие эффектов.</p>
+
+        <h3 style="color: var(--mana-color); margin-top: 20px; margin-bottom: 10px;">🌊 По стихии и типу урона</h3>
+        <p><b>#огонь, #холод, #молния, #кислота, #яд, #звук</b> — соответствующие типы урона.</p>
+        <p><b>#некротика</b> — некротический урон.</p>
+        <p><b>#излучение</b> — урон излучением (radiant).</p>
+        <p><b>#силовое</b> — урон силовым полем (force).</p>
+        <p><b>#психика</b> — психический урон (psychic).</p>
+        <p><b>#физический</b> — дробящий, колющий или рубящий.</p>
+
+        <h3 style="color: var(--mana-color); margin-top: 20px; margin-bottom: 10px;">🏫 По школе магии</h3>
+        <p><b>#воплощение</b> (Evocation) — энергия и стихии.</p>
+        <p><b>#ограждение</b> (Abjuration) — защита и барьеры.</p>
+        <p><b>#вызов</b> (Conjuration) — перемещение и призыв.</p>
+        <p><b>#прорицание</b> (Divination) — информация и предсказания.</p>
+        <p><b>#очарование</b> (Enchantment) — влияние на разум.</p>
+        <p><b>#иллюзия</b> (Illusion) — обман чувств.</p>
+        <p><b>#некромантия</b> (Necromancy) — жизнь, смерть, нежить.</p>
+        <p><b>#преображение</b> (Transmutation) — изменение свойств.</p>
+
+        <h3 style="color: var(--mana-color); margin-top: 20px; margin-bottom: 10px;">📐 По области действия и цели</h3>
+        <p><b>#аое</b> (AoE) — площадь, массовый эффект.</p>
+        <p><b>#одна-цель</b> — работает только на одного.</p>
+        <p><b>#касание, #дистанция, #на-себя</b> — тип дистанции.</p>
+        <p><b>#конус, #линия, #сфера, #куб, #стена, #цилиндр</b> — форма области.</p>
+
+        <h3 style="color: var(--mana-color); margin-top: 20px; margin-bottom: 10px;">⚙️ По механике</h3>
+        <p><b>#концентрация</b> — требует концентрации.</p>
+        <p><b>#ритуал</b> — можно наложить как ритуал (без ячейки).</p>
+        <p><b>#мгновенно</b> — эффект происходит и сразу заканчивается.</p>
+        <p><b>#длительный</b> — длится минуты, часы или дни.</p>
+        <p><b>#реакция, #бонус-действие</b> — нестандартное время накладывания.</p>
+        <p><b>#спас-ловкость, #спас-телосложение, #спас-мудрость, #спас-интеллект, #спас-харизма</b> — какой спасбросок делает цель.</p>
+        <p><b>#бросок-атаки</b> — нужно совершить атаку заклинанием.</p>
+        <p><b>#без-спасения</b> — цель не может сопротивляться.</p>
+
+        <h3 style="color: var(--mana-color); margin-top: 20px; margin-bottom: 10px;">🧙 По классу</h3>
+        <p><b>#волшебник, #чародей, #колдун, #бард, #жрец, #друид, #паладин, #следопыт, #изобретатель, #плут, #воин, #варвар, #монах, #мультикласс</b> — доступность классам.</p>
+
+        <h3 style="color: var(--mana-color); margin-top: 20px; margin-bottom: 10px;">📊 Уровень</h3>
+        <p><b>#0-уровень ... #9-уровень</b> — уровень заклинания.</p>
+
+        <h3 style="color: var(--mana-color); margin-top: 20px; margin-bottom: 10px;">🎭 Персонажи</h3>
+        <p><b>#черныш, #суэн, #фамильяр, #лорный</b> — специальные теги для лорных заклинаний.</p>
+    `;
+    
+    container.innerHTML = helpText;
 }
 
 // --- ЗАКЛИНАНИЯ ---
