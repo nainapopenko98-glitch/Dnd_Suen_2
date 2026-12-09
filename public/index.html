@@ -1224,11 +1224,33 @@ function renderTagFilters() {
         const groupDiv = document.createElement('div');
         groupDiv.style.cssText = 'display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px;';
         
-        // Заголовок группы (слева)
-        const title = document.createElement('div');
+        // Заголовок группы (слева) с кнопками + и -
+        const titleContainer = document.createElement('div');
+        titleContainer.style.cssText = 'display: flex; align-items: center; gap: 5px; min-width: 130px; flex-shrink: 0; margin-top: 4px;';
+        
+        const title = document.createElement('span');
         title.textContent = groupName + ':';
-        title.style.cssText = 'font-size: 0.8rem; color: var(--text-muted); font-weight: bold; min-width: 100px; flex-shrink: 0; margin-top: 4px;';
-        groupDiv.appendChild(title);
+        title.style.cssText = 'font-size: 0.8rem; color: var(--text-muted); font-weight: bold;';
+        titleContainer.appendChild(title);
+
+        // Кнопки + и - (видны админу везде, игроку только в "Персонажи")
+        if (isAdmin || groupName === 'Персонажи') {
+            const addBtn = document.createElement('button');
+            addBtn.textContent = '+';
+            addBtn.style.cssText = 'padding: 0 4px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--mana-color); font-size: 0.8rem; cursor: pointer; line-height: 1;';
+            addBtn.title = 'Добавить тег';
+            addBtn.onclick = () => addTagToGroup(groupName);
+            titleContainer.appendChild(addBtn);
+
+            const delBtn = document.createElement('button');
+            delBtn.textContent = '-';
+            delBtn.style.cssText = 'padding: 0 4px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--danger); font-size: 0.8rem; cursor: pointer; line-height: 1;';
+            delBtn.title = 'Удалить тег';
+            delBtn.onclick = () => removeTagFromGroup(groupName);
+            titleContainer.appendChild(delBtn);
+        }
+        
+        groupDiv.appendChild(titleContainer);
 
         // Контейнер для тегов (справа, переносится)
         const tagsContainer = document.createElement('div');
@@ -1241,19 +1263,53 @@ function renderTagFilters() {
             btn.onclick = () => toggleTagFilter(tag);
             tagsContainer.appendChild(btn);
         });
-
-        // Кнопка добавления тега (только для админа и только для "Персонажи")
-        if (isAdmin && groupName === 'Персонажи') {
-            const addBtn = document.createElement('button');
-            addBtn.textContent = '+';
-            addBtn.style.cssText = 'padding: 2px 8px; border-radius: 12px; border: 1px dashed var(--mana-color); background: transparent; color: var(--mana-color); font-size: 0.75rem; cursor: pointer; font-weight: bold;';
-            addBtn.onclick = () => addCustomTag(groupName);
-            tagsContainer.appendChild(addBtn);
-        }
         
         groupDiv.appendChild(tagsContainer);
         panel.appendChild(groupDiv);
     }
+}
+
+// Добавление тега в группу
+function addTagToGroup(groupName) {
+    const newTag = prompt(`Введите новый тег для группы "${groupName}" (с #):`);
+    if (!newTag || !newTag.startsWith('#')) { showToast('Тег должен начинаться с #', '#f39c12'); return; }
+    
+    if (!TAG_GROUPS[groupName]) TAG_GROUPS[groupName] = [];
+    if (TAG_GROUPS[groupName].includes(newTag)) { showToast('Такой тег уже есть', '#f39c12'); return; }
+    
+    TAG_GROUPS[groupName].push(newTag);
+    
+    // Сохраняем в localStorage
+    if (!customTags[groupName]) customTags[groupName] = [];
+    customTags[groupName].push(newTag);
+    localStorage.setItem('dnd_custom_tags', JSON.stringify(customTags));
+    
+    renderTagFilters();
+    showToast(`Тег ${newTag} добавлен в ${groupName}`, '#4caf50');
+}
+
+// Удаление тега из группы
+function removeTagFromGroup(groupName) {
+    const tags = TAG_GROUPS[groupName];
+    if (!tags || tags.length === 0) { showToast('В этой группе нет тегов', '#f39c12'); return; }
+    
+    const tagToRemove = prompt(`Какой тег удалить из "${groupName}"?\n\nДоступные: ${tags.join(', ')}`);
+    if (!tagToRemove) return;
+    
+    const index = tags.indexOf(tagToRemove.trim());
+    if (index === -1) { showToast('Такого тега нет', '#f39c12'); return; }
+    
+    // Удаляем из основного массива
+    TAG_GROUPS[groupName].splice(index, 1);
+    
+    // Удаляем из кастомных (если он там был)
+    if (customTags[groupName]) {
+        customTags[groupName] = customTags[groupName].filter(t => t !== tagToRemove.trim());
+        localStorage.setItem('dnd_custom_tags', JSON.stringify(customTags));
+    }
+    
+    renderTagFilters();
+    showToast(`Тег ${tagToRemove} удалён`, '#f44336');
 }
 
 // Добавление кастомного тега (только для админа)
