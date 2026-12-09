@@ -393,16 +393,33 @@
 
 <!-- ЗАКЛИНАНИЕ -->
 <div class="modal-overlay" id="modal-add-spell">
-    <div class="modal">
+    <div class="modal" style="max-width: 600px;">
         <h2 id="modal-title">Новое заклинание</h2>
         <input type="hidden" id="edit-spell-id" value="">
-        <div class="form-group"><label>Название *</label><input type="text" id="add-name" placeholder="Огненный снаряд"></div>
+        
+        <!-- Поле для быстрого вставки текста -->
+        <div class="form-group" style="background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px dashed var(--mana-color); margin-bottom: 15px;">
+            <label style="color: var(--mana-color);">⚡ Быстрый ввод (вставьте текст сюда)</label>
+            <textarea id="quick-paste-area" placeholder="Вставьте сюда текст заклинания, например:&#10;2. Сотворение пламени [Produce Flame]&#10;Название: Сотворение пламени&#10;Английское название: Produce Flame&#10;..." style="min-height: 80px; font-size: 0.9rem;"></textarea>
+            <button class="btn-save" style="margin-top: 5px; padding: 8px; font-size: 0.9rem;" onclick="parseSpellText()">✨ Разобрать текст</button>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group"><label>Название *</label><input type="text" id="add-name" placeholder="Огненный снаряд"></div>
+            <div class="form-group"><label>Английское название</label><input type="text" id="add-eng" placeholder="Fire Bolt"></div>
+        </div>
         <div class="form-row">
             <div class="form-group"><label>Уровень (0–9)</label><input type="number" id="add-level" value="0" min="0" max="9"></div>
             <div class="form-group"><label>Время</label><input type="text" id="add-time" placeholder="1 действие"></div>
         </div>
+        <div class="form-row">
+            <div class="form-group"><label>Дистанция</label><input type="text" id="add-range" placeholder="120 футов"></div>
+            <div class="form-group"><label>Длительность</label><input type="text" id="add-duration" placeholder="Мгновенная"></div>
+        </div>
+        <div class="form-group"><label>Компоненты</label><input type="text" id="add-components" placeholder="Вербальный, Соматический"></div>
         <div class="form-group"><label>Теги (через пробел)</label><input type="text" id="add-tags" placeholder="#урон #огонь"></div>
-        <div class="form-group"><label>Описание *</label><textarea id="add-desc"></textarea></div>
+        <div class="form-group"><label>Описание *</label><textarea id="add-desc" style="min-height: 150px;"></textarea></div>
+        
         <div class="modal-buttons">
             <button class="btn-cancel" onclick="closeModal('modal-add-spell')">Отмена</button>
             <button class="btn-save" onclick="saveNewSpell()">Сохранить</button>
@@ -426,6 +443,18 @@
 
 <!-- ИМПОРТ -->
 <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="handleImport(event)">
+
+<!-- Модалка полного описания заклинания -->
+<div class="modal-overlay" id="modal-view-spell">
+    <div class="modal" style="max-width: 600px;">
+        <button class="close-modal" onclick="closeModal('modal-view-spell')">✕</button>
+        <h2 id="view-spell-title" style="color: var(--mana-color);"></h2>
+        <div id="view-spell-meta" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px;"></div>
+        <div id="view-spell-desc" style="font-size: 1rem; line-height: 1.5; white-space: pre-wrap; margin-bottom: 20px;"></div>
+        <div id="view-spell-tags" style="display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px;"></div>
+        <button class="btn-save" onclick="closeModal('modal-view-spell')">Закрыть</button>
+    </div>
+</div>
 
 <div id="toast"></div>
 
@@ -1009,23 +1038,22 @@ async function filterDatabase() {
 
     allSpells.filter(s => {
         const name = s.name || s.data?.name || '';
+        const eng = s.data?.eng || '';
         const tags = (s.data?.tags || []).join(' ');
-        return !query || (name + " " + tags).toLowerCase().includes(query);
+        return !query || (name + " " + eng + " " + tags).toLowerCase().includes(query);
     }).forEach(s => {
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
-            <div class="card-header" onclick="this.parentElement.classList.toggle('expanded')">
+            <div class="card-header" onclick="openViewSpell('${s.id}')">
                 <div>
-                    <div class="card-title">${escapeHtml(s.name || s.data?.name)}</div>
-                    <div class="card-subtitle">${s.data?.level===0?'Заговор':(s.data?.level||0)+' ур.'}</div>
+                    <div class="card-title">${escapeHtml(s.name || s.data?.name)} ${s.data?.eng ? `[${s.data.eng}]` : ''}</div>
+                    <div class="card-subtitle">${s.data?.level===0?'Заговор':(s.data?.level||0)+' ур.'} • ${MANA_COSTS[s.data?.level] || 0} маны</div>
                 </div>
                 <div>▼</div>
             </div>
-            <div class="card-details" style="display:none; padding:15px; border-top:1px solid var(--border-color);">
-                <div style="margin-bottom:10px;">${escapeHtml(s.data?.desc||'')}</div>
-                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список</button>
-            </div>`;
+            <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список персонажа</button>
+        `;
         container.appendChild(card);
     });
 }
@@ -1112,18 +1140,123 @@ async function castSpell(cost, name) {
 }
 
 async function saveNewSpell() {
+    const id = document.getElementById('edit-spell-id').value;
     const name = document.getElementById('add-name').value.trim();
     const desc = document.getElementById('add-desc').value.trim();
-    if(!name || !desc) { showToast('Заполните поля', '#f39c12'); return; }
+    if(!name || !desc) { showToast('Заполните название и описание', '#f39c12'); return; }
+    
     const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
-    const payload = { room_code: currentRoom.code, name, status: 'approved', data: { name, desc, level: parseInt(document.getElementById('add-level').value)||0, tags, time: document.getElementById('add-time').value } };
+    
+    const payload = {
+        room_code: currentRoom.code,
+        name,
+        status: 'approved',
+        data: { 
+            name, 
+            eng: document.getElementById('add-eng').value.trim(),
+            desc, 
+            level: parseInt(document.getElementById('add-level').value)||0, 
+            time: document.getElementById('add-time').value,
+            range: document.getElementById('add-range').value,
+            duration: document.getElementById('add-duration').value,
+            components: document.getElementById('add-components').value,
+            tags
+        }
+    };
+
     try {
-        await apiRequest('/spells', 'POST', payload);
-        filterDatabase(); closeModal('modal-add-spell'); showToast('Сохранено', '#4caf50');
+        if(id) {
+            await apiRequest(`/spells/${id}`, 'PATCH', payload);
+        } else {
+            await apiRequest('/spells', 'POST', payload);
+        }
+        filterDatabase(); 
+        closeModal('modal-add-spell'); 
+        showToast('Сохранено', '#4caf50');
     } catch(e) { showToast(e.message, '#f44336'); }
 }
 
-function openSpellModal() { openModal('modal-add-spell'); }
+function openViewSpell(spellId) {
+    // Ищем заклинание в базе (нужно получить актуальные данные)
+    apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`).then(data => {
+        let allSpells = data.items || data;
+        const s = allSpells.find(item => item.id === spellId);
+        if (!s) return;
+
+        document.getElementById('view-spell-title').textContent = `${s.name} [${s.data?.eng || ''}]`;
+        
+        let metaHtml = '';
+        if (s.data?.level !== undefined) metaHtml += `<span>Уровень: ${s.data.level === 0 ? 'Заговор' : s.data.level}</span>`;
+        if (s.data?.time) metaHtml += `<span>⏱ ${s.data.time}</span>`;
+        if (s.data?.range) metaHtml += `<span>📍 ${s.data.range}</span>`;
+        if (s.data?.duration) metaHtml += `<span>⏳ ${s.data.duration}</span>`;
+        if (s.data?.components) metaHtml += `<span>🧪 ${s.data.components}</span>`;
+        document.getElementById('view-spell-meta').innerHTML = metaHtml;
+
+        document.getElementById('view-spell-desc').textContent = s.data?.desc || 'Нет описания.';
+        
+        document.getElementById('view-spell-tags').innerHTML = (s.data?.tags || []).map(t => 
+            `<span style="background: var(--tag-bg); color: var(--tag-color); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;">${t}</span>`
+        ).join('');
+
+        openModal('modal-view-spell');
+    });
+}
+
+function openSpellModal(spell = null) {
+    openModal('modal-add-spell');
+    document.getElementById('modal-title').textContent = spell ? 'Редактировать' : 'Новое заклинание';
+    document.getElementById('edit-spell-id').value = spell?.id || '';
+    document.getElementById('add-name').value = spell?.name || '';
+    document.getElementById('add-eng').value = spell?.data?.eng || '';
+    document.getElementById('add-level').value = spell?.data?.level || 0;
+    document.getElementById('add-time').value = spell?.data?.time || '';
+    document.getElementById('add-range').value = spell?.data?.range || '';
+    document.getElementById('add-duration').value = spell?.data?.duration || '';
+    document.getElementById('add-components').value = spell?.data?.components || '';
+    document.getElementById('add-tags').value = (spell?.data?.tags || []).join(' ');
+    document.getElementById('add-desc').value = spell?.data?.desc || '';
+    document.getElementById('quick-paste-area').value = '';
+}
+
+function parseSpellText() {
+    const text = document.getElementById('quick-paste-area').value;
+    if (!text) { showToast('Вставьте текст для разбора', '#f39c12'); return; }
+
+    // Регулярные выражения для поиска полей
+    const getField = (label) => {
+        const regex = new RegExp(`${label}:\\s*(.*?)(?=\\n[A-ZА-Я]|$)`, 'is');
+        const match = text.match(regex);
+        return match ? match[1].trim() : '';
+    };
+
+    // Название и английское название из заголовка (например, "2. Сотворение пламени [Produce Flame]")
+    const titleMatch = text.match(/^(?:\d+\.\s*)?(.*?)\s*\[(.*?)\]/m);
+    if (titleMatch) {
+        document.getElementById('add-name').value = titleMatch[1].trim();
+        document.getElementById('add-eng').value = titleMatch[2].trim();
+    } else {
+        document.getElementById('add-name').value = getField('Название');
+        document.getElementById('add-eng').value = getField('Английское название');
+    }
+
+    document.getElementById('add-level').value = parseInt(getField('Уровень')) || 0;
+    document.getElementById('add-time').value = getField('Время');
+    document.getElementById('add-range').value = getField('Дистанция');
+    document.getElementById('add-duration').value = getField('Длительность');
+    document.getElementById('add-components').value = getField('Компоненты');
+    
+    const tags = getField('Теги');
+    document.getElementById('add-tags').value = tags;
+
+    // Описание — берем всё, что идет после "Описание:"
+    const descMatch = text.match(/Описание:\s*([\s\S]*)/i);
+    if (descMatch) {
+        document.getElementById('add-desc').value = descMatch[1].trim();
+    }
+
+    showToast('Текст разобран! Проверьте поля.', '#4caf50');
+}
 
 // --- ГРУППА ---
 function renderTeam() {
