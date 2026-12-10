@@ -37,6 +37,7 @@ export default {
         { name: 'user_id', type: 'text', required: true },
         { name: 'role', type: 'text', default: 'player' },
         { name: 'status', type: 'text', default: 'pending' },
+        { name: 'nickname', type: 'text' },
       ],
       rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
       indexes: ['room_code', 'user_id'],
