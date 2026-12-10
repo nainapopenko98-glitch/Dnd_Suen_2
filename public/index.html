@@ -892,11 +892,24 @@ async function loadPendingRequests(roomCode) {
             container.innerHTML = '<p style="color:var(--text-muted);">Нет новых заявок.</p>';
             return;
         }
+        
+        // Получаем всех персонажей, чтобы показать их имена
+        const charsData = await apiRequest('/characters');
+        let allChars = charsData.items || charsData;
+        if (!Array.isArray(allChars)) allChars = [];
+
         pending.forEach(m => {
+            // Берем ник из базы, если нет — используем ID
+            const nick = m.nickname || `Игрок ${m.user_id.substring(0, 5)}...`;
+            
+            // Находим имя персонажа, за которого подана заявка
+            const char = allChars.find(c => c.id === m.character_id);
+            const charName = char ? char.name : 'Неизвестный';
+
             const div = document.createElement('div');
             div.className = 'list-item';
             div.innerHTML = `
-                <span>Игрок ${m.user_id.substring(0,5)}... хочет играть за <b>${m.character_id ? 'Персонажа' : 'Роль'}</b></span>
+                <span>${nick} хочет играть за <b>${charName}</b></span>
                 <div>
                     <button class="btn-save" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="approveRequest('${m.id}')">✔️</button>
                     <button class="btn-cancel" style="padding:5px 10px; width:auto;" onclick="rejectRequest('${m.id}')">❌</button>
