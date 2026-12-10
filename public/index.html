@@ -739,10 +739,11 @@ async function loadMyRooms() {
                 <b>Персонажи:</b> ${charNames || 'Нет'}
             </div>
             <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px;">
-                ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px;" onclick="event.stopPropagation(); openTransferMasterModal('${room.code}')">👑 Передать мастера</button>` : ''}
-                <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); leaveRoom('${room.code}')">🚪 Выйти</button>
-                ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--warning); border-color:var(--warning);" onclick="event.stopPropagation(); openKickPlayerModal('${room.code}')">❌ Удалить игрока</button>` : ''}
-            </div>
+    ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px;" onclick="event.stopPropagation(); openTransferMasterModal('${room.code}')">👑 Передать мастера</button>` : ''}
+    <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); leaveRoom('${room.code}')">🚪 Выйти</button>
+    ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--warning); border-color:var(--warning);" onclick="event.stopPropagation(); openKickPlayerModal('${room.code}')">❌ Удалить игрока</button>` : ''}
+    ${room.owner_id === currentUser.id ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); deleteRoom('${room.code}')">🗑️ Удалить комнату</button>` : ''}
+</div>
         `;
         card.onclick = () => switchRoom(room);
         container.appendChild(card);
@@ -755,6 +756,35 @@ async function loadMyRooms() {
     } else {
         document.getElementById('master-panel').style.display = 'none';
     }
+}
+
+async function deleteRoom(roomCode) {
+    if (!confirm('Вы уверены, что хотите полностью удалить эту комнату? Все данные (заявки, персонажи в комнате) будут удалены.')) return;
+    try {
+        // 1. Удаляем все записи room_members для этой комнаты
+        const membersData = await apiRequest(`/room_members?filter=room_code=="${roomCode}"`);
+        let members = membersData.items || membersData;
+        if (Array.isArray(members)) {
+            for (const m of members) {
+                await apiRequest(`/room_members/${m.id}`, 'DELETE');
+            }
+        }
+
+        // 2. Удаляем саму комнату
+        const roomsData = await apiRequest('/rooms');
+        let allRooms = roomsData.items || roomsData;
+        const room = allRooms.find(r => r.code === roomCode);
+        if (room) {
+            await apiRequest(`/rooms/${room.id}`, 'DELETE');
+        }
+
+        showToast('Комната полностью удалена', '#f44336');
+        await loadMyRooms(); // Обновляем список
+        // Если удалили текущую комнату, переключаемся на песочницу
+        if (currentRoom && currentRoom.code === roomCode) {
+            await enterSandbox();
+        }
+    } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 async function openTransferMasterModal(roomCode) {
