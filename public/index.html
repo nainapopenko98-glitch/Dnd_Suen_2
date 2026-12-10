@@ -501,6 +501,7 @@
     </div>
 </div>
 
+<!-- Модалка передачи мастера -->
 <div class="modal-overlay" id="modal-transfer-master">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-transfer-master')">✕</button>
@@ -509,6 +510,18 @@
         <input type="hidden" id="transfer-room-code">
         <div id="transfer-player-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px; max-height:300px; overflow-y:auto;"></div>
         <button class="btn-save" onclick="confirmTransferMaster()">Передать</button>
+    </div>
+</div>
+
+<!-- Модалка удаления игрока -->
+<div class="modal-overlay" id="modal-kick-player">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-kick-player')">✕</button>
+        <h2>Удалить игрока</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Выберите игрока, которого хотите удалить из комнаты.</p>
+        <input type="hidden" id="kick-room-code">
+        <div id="kick-player-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px; max-height:300px; overflow-y:auto;"></div>
+        <button class="btn-save" style="background:var(--danger);" onclick="confirmKickPlayer()">Удалить</button>
     </div>
 </div>
 
@@ -698,6 +711,99 @@ async function loadMyRooms() {
     } else {
         document.getElementById('master-panel').style.display = 'none';
     }
+}
+
+async function openTransferMasterModal(roomCode) {
+    document.getElementById('transfer-room-code').value = roomCode;
+    const container = document.getElementById('transfer-player-list');
+    container.innerHTML = '';
+    
+    const membersData = await apiRequest(`/room_members?filter=room_code=="${roomCode}"`);
+    let members = membersData.items || membersData;
+    
+    const others = members.filter(m => m.user_id !== currentUser.id && m.status === 'approved' && m.role !== 'dm');
+    
+    if (others.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">Нет других игроков для передачи.</p>';
+        openModal('modal-transfer-master');
+        return;
+    }
+    
+    others.forEach(m => {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border:1px solid var(--border-color); border-radius:5px;';
+        label.innerHTML = `<input type="radio" name="new-master" value="${m.user_id}"> <span>Игрок ${m.user_id.substring(0, 8)}...</span>`;
+        container.appendChild(label);
+    });
+    
+    openModal('modal-transfer-master');
+}
+
+async function confirmTransferMaster() {
+    const roomCode = document.getElementById('transfer-room-code').value;
+    const selected = document.querySelector('input[name="new-master"]:checked');
+    if (!selected) { showToast('Выберите игрока', '#f39c12'); return; }
+    const newOwnerId = selected.value;
+
+    try {
+        const roomsData = await apiRequest('/rooms');
+        let allRooms = roomsData.items || roomsData;
+        const room = allRooms.find(r => r.code === roomCode);
+        if (room) {
+            await apiRequest(`/rooms/${room.id}`, 'PATCH', { owner_id: newOwnerId });
+        }
+
+        const membersData = await apiRequest(`/room_members?filter=room_code=="${roomCode}"`);
+        let members = membersData.items || membersData;
+        
+        for (const m of members) {
+            if (m.user_id === currentUser.id) await apiRequest(`/room_members/${m.id}`, 'PATCH', { role: 'player' });
+            if (m.user_id === newOwnerId) await apiRequest(`/room_members/${m.id}`, 'PATCH', { role: 'dm' });
+        }
+
+        showToast('Мастер передан!', '#4caf50');
+        closeModal('modal-transfer-master');
+        await loadMyRooms();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+async function openKickPlayerModal(roomCode) {
+    document.getElementById('kick-room-code').value = roomCode;
+    const container = document.getElementById('kick-player-list');
+    container.innerHTML = '';
+    
+    const membersData = await apiRequest(`/room_members?filter=room_code=="${roomCode}"`);
+    let members = membersData.items || membersData;
+    
+    const others = members.filter(m => m.user_id !== currentUser.id && m.status === 'approved');
+    
+    if (others.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">Нет других игроков для удаления.</p>';
+        openModal('modal-kick-player');
+        return;
+    }
+    
+    others.forEach(m => {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border:1px solid var(--border-color); border-radius:5px;';
+        label.innerHTML = `<input type="radio" name="kick-player" value="${m.id}"> <span>Игрок ${m.user_id.substring(0, 8)}... (${m.role === 'dm' ? 'Мастер' : 'Игрок'})</span>`;
+        container.appendChild(label);
+    });
+    
+    openModal('modal-kick-player');
+}
+
+async function confirmKickPlayer() {
+    const selected = document.querySelector('input[name="kick-player"]:checked');
+    if (!selected) { showToast('Выберите игрока', '#f39c12'); return; }
+    const memberId = selected.value;
+
+    try {
+        await apiRequest(`/room_members/${memberId}`, 'DELETE');
+        showToast('Игрок удален из комнаты', '#f44336');
+        closeModal('modal-kick-player');
+        await loadMyRooms();
+    } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 async function leaveRoom(roomCode) {
