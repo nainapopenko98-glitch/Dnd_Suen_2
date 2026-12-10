@@ -640,7 +640,7 @@ async function enterSandbox() {
 
 async function loadSpellModeration() {
     const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'popenkonaina@gmail.com';
+    const isAdmin = userEmail === 'naina98@mail.ua';
     const isMaster = currentRoom && currentRoom.owner_id === currentUser.id;
 
     // Показываем панель только админу или мастеру
@@ -1229,7 +1229,7 @@ function renderTagFilters() {
     panel.innerHTML = '';
     
     const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'popenkonaina@gmail.com';
+    const isAdmin = userEmail === 'naina98@mail.ua';
     
     for (const [groupName, tags] of Object.entries(TAG_GROUPS)) {
         const groupDiv = document.createElement('div');
@@ -1577,7 +1577,7 @@ async function saveNewSpell() {
     
     // Определяем, кто создает заклинание
     const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'popenkonaina@gmail.com';
+    const isAdmin = userEmail === 'naina98@mail.ua';
     
     // Админ создает сразу одобренные и глобальные, игроки — на модерацию в текущей комнате
     const spellStatus = isAdmin ? 'approved' : 'pending';
