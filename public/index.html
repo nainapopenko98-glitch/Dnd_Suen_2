@@ -35,11 +35,36 @@
         .profile-select { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); padding: 5px; border-radius: 5px; max-width: 150px; }
         .theme-toggle { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-main); padding: 5px;}
 
-        .main-tabs { display: flex; background: var(--panel-bg); position: sticky; top: 0; z-index: 200; }
-        .main-tab { flex: 1; padding: 15px 5px; text-align: center; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted); font-size: 0.9rem; }
-        .main-tab.active { border-bottom-color: var(--mana-color); color: var(--mana-color); }
-        .page-content { display: none !important; width: 100%; }
-        .page-content.active { display: block !important; }
+        .main-tabs { 
+    display: flex; 
+    background: var(--panel-bg); 
+    position: sticky; 
+    top: 0; 
+    z-index: 200; 
+    flex-wrap: wrap; /* Позволяет вкладкам переноситься на новую строку */
+}
+.main-tab { 
+    flex: 1 1 auto; /* Гибкий размер: может расти и сжиматься */
+    min-width: 80px; /* Минимальная ширина, чтобы не сжимались в точку */
+    padding: 15px 5px; 
+    text-align: center; 
+    font-weight: bold; 
+    cursor: pointer; 
+    border-bottom: 3px solid transparent; 
+    color: var(--text-muted); 
+    font-size: 0.9rem; 
+}
+.main-tab.active { 
+    border-bottom-color: var(--mana-color); 
+    color: var(--mana-color); 
+}
+.page-content { 
+    display: none !important; 
+    width: 100%; 
+}
+.page-content.active { 
+    display: block !important; 
+}
 
         .container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; padding: 15px; max-width: 1200px; margin: 0 auto; }
         .room-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px; margin-bottom: 10px; position: relative; cursor: pointer; }
