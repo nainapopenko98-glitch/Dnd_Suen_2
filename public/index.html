@@ -655,6 +655,31 @@ async function enterSandbox() {
     }
     currentRoom = sandbox;
     document.getElementById('current-room-display').textContent = sandbox.name;
+
+    // --- НОВЫЙ БЛОК: Проверяем ник в песочнице ---
+    try {
+        const membersData = await apiRequest(`/room_members?filter=room_code=="${sandbox.code}"&filter=user_id=="${currentUser.id}"`);
+        let members = membersData.items || membersData;
+        
+        if (!Array.isArray(members) || members.length === 0) {
+            // Если записи нет, создаем её (на случай, если песочница была создана без участника)
+            await apiRequest('/room_members', 'POST', {
+                room_code: sandbox.code,
+                user_id: currentUser.id,
+                role: 'dm',
+                status: 'approved'
+            });
+        } else if (!members[0].nickname) {
+            // Если ник не задан, спрашиваем его
+            const nick = prompt('Введите ваш ник в песочнице (он будет использоваться по умолчанию):', 'Игрок');
+            if (nick && nick.trim()) {
+                await apiRequest(`/room_members/${members[0].id}`, 'PATCH', { nickname: nick.trim() });
+                showToast(`Ник "${nick.trim()}" сохранен!`, '#4caf50');
+            }
+        }
+    } catch (e) { console.error('Ошибка проверки ника:', e); }
+    // --- КОНЕЦ НОВОГО БЛОКА ---
+
     await loadMyRooms();
     await loadCharacters();
     loadTeamNotes();
@@ -1023,6 +1048,28 @@ async function confirmJoinRoom() {
         return;
     }
 
+    // --- НОВЫЙ БЛОК: Получаем ник из песочницы ---
+    let defaultNick = 'Игрок';
+    try {
+        // Ищем песочницу пользователя
+        const roomsData = await apiRequest('/rooms');
+        let allRooms = roomsData.items || roomsData;
+        if (!Array.isArray(allRooms)) allRooms = [];
+        const sandbox = allRooms.find(r => r.name === 'Песочница' && r.owner_id === currentUser.id);
+        
+        if (sandbox) {
+            const membersData = await apiRequest(`/room_members?filter=room_code=="${sandbox.code}"&filter=user_id=="${currentUser.id}"`);
+            let members = membersData.items || membersData;
+            if (Array.isArray(members) && members.length > 0 && members[0].nickname) {
+                defaultNick = members[0].nickname;
+            }
+        }
+    } catch (e) { console.error('Ошибка получения ника:', e); }
+
+    const nickname = prompt('Введите ваш ник в этой комнате (виден другим):', defaultNick);
+    if (!nickname || !nickname.trim()) { showToast('Введите ник', '#f39c12'); return; }
+    // --- КОНЕЦ НОВОГО БЛОКА ---
+
     try {
         for (const cb of checkboxes) {
             await apiRequest('/room_members', 'POST', { 
@@ -1030,7 +1077,8 @@ async function confirmJoinRoom() {
                 user_id: currentUser.id, 
                 role: 'player', 
                 status: 'pending',
-                character_id: cb.value 
+                character_id: cb.value,
+                nickname: nickname.trim() // <--- СОХРАНЯЕМ НИК
             });
         }
         showToast(`Отправлено ${checkboxes.length} заявок! Ожидайте одобрения.`, '#f39c12');
