@@ -65,6 +65,17 @@ export default {
       rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
       indexes: ['from_user_id', 'to_user_id'],
     },
+        {
+      name: 'bestiary',
+      fields: [
+        { name: 'room_code', type: 'text' }, // 'global' для админа, код комнаты для остальных
+        { name: 'name', type: 'text', required: true },
+        { name: 'status', type: 'text', default: 'pending' }, // pending или approved
+        { name: 'data', type: 'json' }, // Сюда складываем CR, тип, статы, описание
+      ],
+      rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
+      indexes: ['room_code'],
+    },
     {
       name: 'spells',
       fields: [
