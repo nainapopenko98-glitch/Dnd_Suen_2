@@ -390,7 +390,7 @@
             <button class="tab-btn" onclick="switchStatTab('tab-proficiencies', this)">📜 Владения</button>
             <button class="tab-btn" onclick="switchStatTab('tab-features', this)">✨ Способности</button>
             <button class="tab-btn" onclick="switchStatTab('tab-class-features', this)">🎭 Особенности</button>
-            <button class="tab-btn" onclick="switchStatTab('tab-appearance', this)">🖼️ Внешность</button>
+            <button class="tab-btn" onclick="switchStatTab('tab-appearance', this)">🖼️ Личность</button>
         </div>
         
         <div id="tab-stats" class="stat-tab-content active">
@@ -407,16 +407,28 @@
             <div class="form-group"><label>Особенности класса (ярость, превосходства, источники магии и т.д.)</label><textarea id="class-features-text" style="min-height:300px;"></textarea></div>
         </div>
         <div id="tab-appearance" class="stat-tab-content" style="display:none;">
-            <div class="form-group"><label>Внешность (описание)</label><textarea id="appearance-text" style="min-height:150px;" placeholder="Опишите внешность персонажа..."></textarea></div>
-            <div class="form-group"><label>Аватарка</label><input type="file" id="avatar-file-input" accept="image/*"></div>
-            <div class="form-group"><label>Фото в полный рост</label><input type="file" id="fullbody-file-input" accept="image/*"></div>
-            <div style="text-align: center; margin-top: 15px;">
-                <p class="help-text">Текущая аватарка:</p>
-                <div style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin: 0 auto; border: 2px solid var(--mana-color);">
-                    <img id="avatar-preview-img" src="" style="width: 100%; height: 100%; object-fit: cover;">
-                </div>
-            </div>
+    <!-- Поле для внешности (оставляем) -->
+    <div class="form-group"><label>Внешность (описание)</label><textarea id="appearance-text" style="min-height:100px;" placeholder="Опишите внешность персонажа..."></textarea></div>
+
+    <!-- НОВЫЕ ПОЛЯ -->
+    <div class="form-group"><label>Предыстория</label><textarea id="backstory-text" style="min-height:100px;" placeholder="Откуда персонаж? Какое у него прошлое?"></textarea></div>
+    <div class="form-group"><label>Союзники и организации</label><textarea id="allies-text" style="min-height:80px;" placeholder="Кто помогает персонажу? Гильдии, ордена, друзья..."></textarea></div>
+    <div class="form-group"><label>Черты характера</label><textarea id="traits-text" style="min-height:80px;" placeholder="Храбрый, хитрый, добрый..."></textarea></div>
+    <div class="form-group"><label>Идеалы</label><textarea id="ideals-text" style="min-height:80px;" placeholder="Во что верит персонаж?"></textarea></div>
+    <div class="form-group"><label>Привязанности</label><textarea id="bonds-text" style="min-height:80px;" placeholder="Что дорого персонажу? Люди, места, предметы..."></textarea></div>
+    <div class="form-group"><label>Слабости</label><textarea id="flaws-text" style="min-height:80px;" placeholder="Чего боится? Какие у него пороки?"></textarea></div>
+    <div class="form-group"><label>Цели и задачи</label><textarea id="goals-text" style="min-height:100px;" placeholder="К чему стремится персонаж?"></textarea></div>
+
+    <!-- Загрузка фото (оставляем) -->
+    <div class="form-group"><label>Аватарка</label><input type="file" id="avatar-file-input" accept="image/*"></div>
+    <div class="form-group"><label>Фото в полный рост</label><input type="file" id="fullbody-file-input" accept="image/*"></div>
+    <div style="text-align: center; margin-top: 15px;">
+        <p class="help-text">Текущая аватарка:</p>
+        <div style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin: 0 auto; border: 2px solid var(--mana-color);">
+            <img id="avatar-preview-img" src="" style="width: 100%; height: 100%; object-fit: cover;">
         </div>
+    </div>
+</div>
 
         <div class="modal-buttons" style="position: sticky; bottom: 0; background: var(--panel-bg); padding: 10px 0; margin-top: 20px; border-top: 1px solid var(--border-color);">
             <button class="btn-save" onclick="saveStats()">Сохранить изменения</button>
@@ -1622,6 +1634,28 @@ function saveStats() {
     featuresText = document.getElementById('features-text').value;
     classFeaturesText = document.getElementById('class-features-text').value;
     appearanceText = document.getElementById('appearance-text').value;
+    
+    // НОВЫЕ ПОЛЯ
+    const backstory = document.getElementById('backstory-text').value;
+    const allies = document.getElementById('allies-text').value;
+    const traits = document.getElementById('traits-text').value;
+    const ideals = document.getElementById('ideals-text').value;
+    const bonds = document.getElementById('bonds-text').value;
+    const flaws = document.getElementById('flaws-text').value;
+    const goals = document.getElementById('goals-text').value;
+
+    const c = characters.find(x => x.id === activeCharId);
+    if (c) {
+        if (!c.data) c.data = {};
+        c.data.backstory = backstory;
+        c.data.allies = allies;
+        c.data.traits = traits;
+        c.data.ideals = ideals;
+        c.data.bonds = bonds;
+        c.data.flaws = flaws;
+        c.data.goals = goals;
+    }
+    
     saveCharacterSettings(); 
     closeModal('modal-stats'); 
     showToast('Сохранено', '#4caf50'); 
@@ -2375,12 +2409,24 @@ function openModal(id) {
     
     // Заполняем поля, если открывается модалка характеристик
     if(id==='modal-stats') { 
-        renderStats(); 
-        document.getElementById('proficiencies-text').value = proficienciesText; 
-        document.getElementById('features-text').value = featuresText; 
-        document.getElementById('class-features-text').value = classFeaturesText; 
-        document.getElementById('appearance-text').value = appearanceText; 
-    } 
+    renderStats(); 
+    document.getElementById('proficiencies-text').value = proficienciesText; 
+    document.getElementById('features-text').value = featuresText; 
+    document.getElementById('class-features-text').value = classFeaturesText; 
+    document.getElementById('appearance-text').value = appearanceText; 
+    
+    // НОВЫЕ ПОЛЯ (загружаем из данных персонажа)
+    const c = characters.find(x => x.id === activeCharId);
+    if (c && c.data) {
+        document.getElementById('backstory-text').value = c.data.backstory || '';
+        document.getElementById('allies-text').value = c.data.allies || '';
+        document.getElementById('traits-text').value = c.data.traits || '';
+        document.getElementById('ideals-text').value = c.data.ideals || '';
+        document.getElementById('bonds-text').value = c.data.bonds || '';
+        document.getElementById('flaws-text').value = c.data.flaws || '';
+        document.getElementById('goals-text').value = c.data.goals || '';
+    }
+} 
     
     // Отрисовываем оружие
     if(id==='modal-weapons') renderWeapons(); 
