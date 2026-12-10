@@ -280,17 +280,6 @@
         <button class="close-modal" onclick="closeModal('modal-create-room')">✕</button>
         <h2>Создать комнату</h2>
         <input type="text" id="new-room-name" placeholder="Название" style="width:100%; padding:10px; margin-bottom:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
-        
-        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">Кем вы будете в этой комнате?</p>
-        <div style="display:flex; gap:10px; margin-bottom:15px;">
-            <label style="flex:1; display:flex; align-items:center; gap:5px; cursor:pointer;">
-                <input type="radio" name="room-role" value="dm" checked> 👑 Мастер
-            </label>
-            <label style="flex:1; display:flex; align-items:center; gap:5px; cursor:pointer;">
-                <input type="radio" name="room-role" value="player"> ⚔️ Игрок
-            </label>
-        </div>
-
         <button class="btn-save" onclick="createRoom()">Создать</button>
     </div>
 </div>
@@ -716,8 +705,10 @@ async function loadMyRooms() {
     myRooms = allRooms.filter(r => r.owner_id === currentUser.id || myRoomCodes.includes(r.code));
 
     myRooms.forEach(room => {
+        // --- НОВОЕ: Владелец всегда Мастер ---
+        const isOwner = room.owner_id === currentUser.id;
         const myRoleInRoom = myMemberRecords.find(m => m.room_code === room.code)?.role;
-        const isDM = myRoleInRoom === 'dm';
+        const isDM = isOwner || myRoleInRoom === 'dm'; // <--- Владелец ВСЕГДА Мастер
         
         // Считаем персонажей, за которых я играю в этой комнате
         const myCharsInRoom = myMemberRecords
@@ -739,24 +730,30 @@ async function loadMyRooms() {
                 <b>Персонажи:</b> ${charNames || 'Нет'}
             </div>
             <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px;">
-    ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px;" onclick="event.stopPropagation(); openTransferMasterModal('${room.code}')">👑 Передать мастера</button>` : ''}
-    <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); leaveRoom('${room.code}')">🚪 Выйти</button>
-    ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--warning); border-color:var(--warning);" onclick="event.stopPropagation(); openKickPlayerModal('${room.code}')">❌ Удалить игрока</button>` : ''}
-    ${room.owner_id === currentUser.id ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); deleteRoom('${room.code}')">🗑️ Удалить комнату</button>` : ''}
-</div>
+                ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px;" onclick="event.stopPropagation(); openTransferMasterModal('${room.code}')">👑 Передать мастера</button>` : ''}
+                <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); leaveRoom('${room.code}')">🚪 Выйти</button>
+                ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--warning); border-color:var(--warning);" onclick="event.stopPropagation(); openKickPlayerModal('${room.code}')">❌ Удалить игрока</button>` : ''}
+                ${room.owner_id === currentUser.id ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); deleteRoom('${room.code}')">🗑️ Удалить комнату</button>` : ''}
+            </div>
         `;
         card.onclick = () => switchRoom(room);
         container.appendChild(card);
     });
 
-    // Панель заявок для мастера (только если текущая комната — его)
-    if (currentRoom && currentRoom.owner_id === currentUser.id && currentRoom.name !== 'Песочница') {
-        document.getElementById('master-panel').style.display = 'block';
-        await loadPendingRequests(currentRoom.code);
+    // Панель заявок для мастера (владелец или role dm)
+    if (currentRoom && currentRoom.name !== 'Песочница') {
+        const isOwner = currentRoom.owner_id === currentUser.id;
+        const myRoleInRoom = myMemberRecords.find(m => m.room_code === currentRoom.code)?.role;
+        if (isOwner || myRoleInRoom === 'dm') {
+            document.getElementById('master-panel').style.display = 'block';
+            await loadPendingRequests(currentRoom.code);
+        } else {
+            document.getElementById('master-panel').style.display = 'none';
+        }
     } else {
         document.getElementById('master-panel').style.display = 'none';
     }
-}
+}А
 
 async function deleteRoom(roomCode) {
     if (!confirm('Вы уверены, что хотите полностью удалить эту комнату? Все данные (заявки, персонажи в комнате) будут удалены.')) return;
@@ -1035,23 +1032,21 @@ async function createRoom() {
     const name = document.getElementById('new-room-name').value;
     if (!name) return;
     
-    // Получаем выбранную роль
-    const role = document.querySelector('input[name="room-role"]:checked').value;
     const code = Math.random().toString(36).substring(2, 8).toUpperCase();
     
     try {
         // Создаем комнату (владелец всегда вы)
         await apiRequest('/rooms', 'POST', { name, code, owner_id: currentUser.id });
         
-        // Добавляем себя в участники с выбранной ролью и статусом approved
+        // Добавляем себя в участники с ролью dm и статусом approved
         await apiRequest('/room_members', 'POST', { 
             room_code: code, 
             user_id: currentUser.id, 
-            role: role, 
+            role: 'dm', 
             status: 'approved' 
         });
         
-        showToast(`Комната создана! Вы — ${role === 'dm' ? 'Мастер' : 'Игрок'}`, '#4caf50');
+        showToast('Комната создана! Вы — Мастер', '#4caf50');
         closeModal('modal-create-room');
         await loadMyRooms();
     } catch (e) { showToast(e.message, '#f44336'); }
