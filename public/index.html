@@ -12,6 +12,8 @@
             --text-main: #e0e0e0; --text-muted: #a0a0a0; --border-color: #2a2a4a;
             --mana-color: #4a90e2; --btn-bg: #2a2a4a; --success: #4caf50;
             --danger: #f44336; --warning: #f39c12; --hp-color: #e74c3c;
+            --gold: #f1c40f; --silver: #bdc3c7; --copper: #d35400;
+            --info-box: #1f2b4d;
         }
         body.light-theme {
             --bg-color: #f4f4f4; --panel-bg: #ffffff; --card-bg: #ffffff;
@@ -22,7 +24,7 @@
         body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-color); color: var(--text-main); margin: 0; padding: 0 0 90px 0; }
         button { font-family: inherit; cursor: pointer; }
 
-        /* --- СТИЛИ (сокращены для читаемости) --- */
+        /* --- СТИЛИ --- */
         .auth-container { position: fixed; inset: 0; background: var(--bg-color); z-index: 6000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
         .auth-box { background: var(--panel-bg); padding: 30px; border-radius: 12px; border: 1px solid var(--border-color); width: 100%; max-width: 400px; text-align: center; }
         .auth-form input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); }
@@ -59,9 +61,9 @@
         .coin-box { background: var(--bg-color); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; }
         .coin-box span { font-weight: bold; font-size: 1.1rem; }
         .coin-icon { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
-        .coin-gold .coin-icon { background: #f1c40f; }
-        .coin-silver .coin-icon { background: #bdc3c7; }
-        .coin-copper .coin-icon { background: #d35400; }
+        .coin-gold .coin-icon { background: var(--gold); }
+        .coin-silver .coin-icon { background: var(--silver); }
+        .coin-copper .coin-icon { background: var(--copper); }
         .coin-btn { background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 1.2rem; padding: 0 5px; }
 
         .tabs-container { display: flex; gap: 8px; overflow-x: auto; padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); width: 100%; }
@@ -133,7 +135,6 @@
             <button class="btn-save" onclick="loginUser()">Войти</button>
         </div>
         <div id="auth-register" class="auth-form" style="display:none; margin-top:15px;">
-            <input type="text" id="reg-name" placeholder="Ваше имя">
             <input type="email" id="reg-email" placeholder="Email">
             <input type="password" id="reg-password" placeholder="Пароль">
             <button class="btn-save" onclick="registerUser()">Зарегистрироваться</button>
@@ -183,17 +184,14 @@
     </div>
 
     <!-- ВКЛАДКА: ПЕРСОНАЖ -->
-    <!-- ВКЛАДКА: ПЕРСОНАЖ -->
     <div id="page-player" class="page-content">
         <div class="header">
-            <!-- Кнопки Данные, Оружие, Урон -->
             <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
                 <button style="flex:1; min-width:100px; padding:10px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">📊 Данные</button>
                 <button style="flex:1; min-width:100px; padding:10px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
                 <button style="flex:1; min-width:100px; padding:10px; background:var(--danger); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openDamageModal()">🩸 Урон</button>
             </div>
             
-            <!-- Блок ХП и Маны (остается без изменений) -->
             <div class="stat-row">
                 <div class="stat-box">
                     <div class="stat-label"><span>❤️ ХП</span></div>
@@ -213,7 +211,6 @@
                 </div>
             </div>
             
-            <!-- Настройки и кошелек (остаются без изменений) -->
             <div class="settings-row">
                 <label>Макс. ХП: <input type="number" id="max-hp-input" value="100" min="1" onchange="updateSettings()"></label>
                 <label>Макс. мана: <input type="number" id="max-mana-input" value="50" min="1" onchange="updateSettings()"></label>
@@ -243,18 +240,14 @@
     <div id="page-database" class="page-content">
         <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
             <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
-    <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
-    <!-- ДОБАВИТЬ ЭТУ КНОПКУ -->
-    <button class="btn-icon" onclick="openModal('modal-tag-legend')" title="Справка по тегам" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--info-box); color: white; font-weight: bold;">ℹ️</button>
-    <button class="btn-icon btn-add-db" onclick="openSpellModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
-</div>
+                <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
+                <button class="btn-icon" onclick="openModal('modal-tag-legend')" title="Справка по тегам" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--info-box); color: white; font-weight: bold;">ℹ️</button>
+                <button class="btn-icon btn-add-db" onclick="openSpellModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
+            </div>
+        </div>
 
-        <!-- ДОБАВИТЬ ЭТОТ БЛОК -->
-<div id="tag-filters-panel" style="padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); overflow-x: auto; white-space: nowrap;">
-    <!-- Здесь будут группы тегов, генерируемые JS -->
-</div>
+        <div id="tag-filters-panel" style="padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); overflow-x: auto; white-space: nowrap;"></div>
 
-        <!-- ДОБАВИТЬ ВОТ СЮДА -->
         <div id="spell-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
             <h3>Заклинания на модерации</h3>
             <div id="spell-pending-container"></div>
@@ -265,16 +258,14 @@
 
     <!-- ВКЛАДКА: ГРУППА -->
     <div id="page-team" class="page-content" style="padding: 15px;">
-    <!-- Кнопки в две линии -->
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
-        <button class="btn-save" onclick="teamShortRest()" style="background: var(--mana-color);">⛺ Короткий отдых</button>
-        <button class="btn-save" onclick="teamLongRest()" style="background: var(--success);">🌙 Длинный отдых</button>
-        <button class="btn-save" onclick="openDamageModal()" style="background: var(--danger);">🩸 Нанести урон</button>
-        <button class="btn-save" onclick="openModal('modal-team-notes')" style="background: var(--warning);">📝 Заметки</button>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+            <button class="btn-save" onclick="teamShortRest()" style="background: var(--mana-color);">⛺ Короткий отдых</button>
+            <button class="btn-save" onclick="teamLongRest()" style="background: var(--success);">🌙 Длинный отдых</button>
+            <button class="btn-save" onclick="openDamageModal()" style="background: var(--danger);">🩸 Нанести урон</button>
+            <button class="btn-save" onclick="openModal('modal-team-notes')" style="background: var(--warning);">📝 Заметки</button>
+        </div>
+        <div id="team-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;"></div>
     </div>
-
-    <!-- Контейнер для карточек персонажей -->
-    <div id="team-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;"></div>
 </div>
 
 <button class="dice-fab" onclick="openModal('modal-dice')" title="Бросить кубики">🎲</button>
@@ -298,7 +289,6 @@
     </div>
 </div>
 
-<!-- Модалка выбора персонажа для входа в комнату -->
 <div class="modal-overlay" id="modal-select-char-for-room">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-select-char-for-room')">✕</button>
@@ -310,7 +300,6 @@
     </div>
 </div>
 
-<!-- НАСТРОЙКИ ПЕРСОНАЖА -->
 <div class="modal-overlay" id="modal-char-settings">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
@@ -326,7 +315,6 @@
     </div>
 </div>
 
-<!-- НАСТРОЙКИ КОМНАТЫ -->
 <div class="modal-overlay" id="modal-room-settings">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-room-settings')">✕</button>
@@ -336,7 +324,6 @@
     </div>
 </div>
 
-<!-- ДАННЫЕ ПЕРСОНАЖА -->
 <div class="modal-overlay" id="modal-stats">
     <div class="modal" style="max-width: 800px;">
         <button class="close-modal" onclick="closeModal('modal-stats')">✕</button>
@@ -380,7 +367,6 @@
     </div>
 </div>
 
-<!-- ОРУЖИЕ -->
 <div class="modal-overlay" id="modal-weapons">
     <div class="modal" style="max-width: 650px;">
         <button class="close-modal" onclick="closeModal('modal-weapons')">✕</button>
@@ -396,7 +382,6 @@
     </div>
 </div>
 
-<!-- КУБИКИ -->
 <div class="modal-overlay" id="modal-dice">
     <div class="modal" style="max-width: 400px;">
         <button class="close-modal" onclick="closeModal('modal-dice')">✕</button>
@@ -417,16 +402,14 @@
     </div>
 </div>
 
-<!-- ЗАКЛИНАНИЕ -->
 <div class="modal-overlay" id="modal-add-spell">
     <div class="modal" style="max-width: 600px;">
         <h2 id="modal-title">Новое заклинание</h2>
         <input type="hidden" id="edit-spell-id" value="">
         
-        <!-- Поле для быстрого вставки текста -->
         <div class="form-group" style="background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px dashed var(--mana-color); margin-bottom: 15px;">
             <label style="color: var(--mana-color);">⚡ Быстрый ввод (вставьте текст сюда)</label>
-            <textarea id="quick-paste-area" placeholder="Вставьте сюда текст заклинания, например:&#10;2. Сотворение пламени [Produce Flame]&#10;Название: Сотворение пламени&#10;Английское название: Produce Flame&#10;..." style="min-height: 80px; font-size: 0.9rem;"></textarea>
+            <textarea id="quick-paste-area" placeholder="Вставьте сюда текст заклинания..." style="min-height: 80px; font-size: 0.9rem;"></textarea>
             <button class="btn-save" style="margin-top: 5px; padding: 8px; font-size: 0.9rem;" onclick="parseSpellText()">✨ Разобрать текст</button>
         </div>
 
@@ -453,7 +436,6 @@
     </div>
 </div>
 
-<!-- ЗЕЛЬЕ -->
 <div class="modal-overlay" id="modal-potion">
     <div class="modal" style="text-align:center;">
         <h2>Результат 1d4</h2>
@@ -472,10 +454,8 @@
     </div>
 </div>
 
-<!-- ИМПОРТ -->
 <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="handleImport(event)">
 
-<!-- Модалка полного описания заклинания -->
 <div class="modal-overlay" id="modal-view-spell">
     <div class="modal" style="max-width: 600px;">
         <button class="close-modal" onclick="closeModal('modal-view-spell')">✕</button>
@@ -487,7 +467,6 @@
     </div>
 </div>
 
-<!-- Модалка заметок группы -->
 <div class="modal-overlay" id="modal-team-notes">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-team-notes')">✕</button>
@@ -498,7 +477,6 @@
     </div>
 </div>
 
-<!-- Модалка нанесения урона -->
 <div class="modal-overlay" id="modal-damage">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-damage')">✕</button>
@@ -509,7 +487,6 @@
     </div>
 </div>
 
-<!-- Модалка справки по тегам -->
 <div class="modal-overlay" id="modal-tag-legend">
     <div class="modal" style="max-width: 600px;">
         <button class="close-modal" onclick="closeModal('modal-tag-legend')">✕</button>
@@ -529,8 +506,8 @@ const STORAGE_KEYS = { activeChar: 'dnd_active_char_v10', theme: 'dnd_theme', ac
 let currentUser = null;
 let currentRoom = null;
 let myRooms = [];
-let characters = []; // ВСЕ персонажи в комнате (для отображения)
-let playableCharacters = []; // ТЕ, за кого может играть ТЕКУЩИЙ пользователь
+let characters = [];
+let playableCharacters = [];
 let activeCharId = null;
 let maxMana = 50, currentMana = 0;
 let maxHp = 100, currentHp = 100;
@@ -578,7 +555,7 @@ async function loginUser() {
         const data = await apiRequest('/auth/login', 'POST', { email, password });
         localStorage.setItem('auth_token', data.tokens.accessToken);
         localStorage.setItem('user_id', data.user.id);
-        localStorage.setItem('user_email', email); // <--- ДОБАВИТЬ ЭТО
+        localStorage.setItem('user_email', email);
         currentUser = data.user;
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
@@ -587,7 +564,6 @@ async function loginUser() {
 }
 
 async function registerUser() {
-    // Берем только email и пароль. Поле "имя" больше не отправляем.
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
 
@@ -597,10 +573,8 @@ async function registerUser() {
     }
 
     try {
-        // Отправляем только email и password
         await apiRequest('/auth/register', 'POST', { email, password });
         showToast('Регистрация успешна! Входим...', '#4caf50');
-        // Автоматически входим
         await loginUser(); 
     } catch (e) { 
         showToast(e.message, '#f44336'); 
@@ -636,81 +610,6 @@ async function enterSandbox() {
     await loadCharacters();
     loadTeamNotes();
     loadThemeSettings();
-}
-
-async function loadSpellModeration() {
-    const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ua';
-    const isMaster = currentRoom && currentRoom.owner_id === currentUser.id;
-
-    // Показываем панель только админу или мастеру
-    if (!isAdmin && !isMaster) {
-        document.getElementById('spell-moderation-panel').style.display = 'none';
-        return;
-    }
-
-    const container = document.getElementById('spell-pending-container');
-    container.innerHTML = '';
-    document.getElementById('spell-moderation-panel').style.display = 'block';
-
-    let pending = [];
-    try {
-        if (isAdmin) {
-            // Админ видит ВСЕ pending заклинания
-            const data = await apiRequest(`/spells?filter=status=="pending"`);
-            pending = data.items || data;
-        } else if (isMaster) {
-            // Мастер видит только pending заклинания своей комнаты
-            const data = await apiRequest(`/spells?filter=status=="pending"&filter=room_code=="${currentRoom.code}"`);
-            pending = data.items || data;
-        }
-    } catch (e) { console.error(e); }
-
-    if (!Array.isArray(pending)) pending = [];
-
-    if (pending.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted);">Нет заклинаний на модерации.</p>';
-        return;
-    }
-
-    pending.forEach(s => {
-        const div = document.createElement('div');
-        div.className = 'list-item';
-        div.innerHTML = `
-            <div>
-                <b>${escapeHtml(s.name)}</b> (${s.data?.level === 0 ? 'Заговор' : s.data?.level + ' ур.'})
-                <div style="font-size:0.8rem; color:var(--text-muted);">Комната: ${s.room_code}</div>
-            </div>
-            <div>
-                <button class="btn-save" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="approveSpell('${s.id}', ${isAdmin})">✔️</button>
-                <button class="btn-cancel" style="padding:5px 10px; width:auto;" onclick="rejectSpell('${s.id}')">❌</button>
-            </div>
-        `;
-        container.appendChild(div);
-    });
-}
-
-async function approveSpell(spellId, isAdmin) {
-    try {
-        // Если одобряет админ — делаем заклинание глобальным (убираем привязку к комнате)
-        // Если мастер — оставляем привязку к его комнате, но меняем статус
-        const payload = { status: 'approved' };
-        if (isAdmin) {
-            payload.room_code = 'global'; // Глобальная база
-        }
-        
-        await apiRequest(`/spells/${spellId}`, 'PATCH', payload);
-        showToast(isAdmin ? 'Заклинание добавлено в глобальную базу!' : 'Заклинание одобрено для комнаты!', '#4caf50');
-        loadSpellModeration();
-        filterDatabase();
-    } catch (e) { showToast(e.message, '#f44336'); }
-}
-
-async function rejectSpell(spellId) {
-    await apiRequest(`/spells/${spellId}`, 'DELETE');
-    showToast('Заклинание удалено', '#f44336');
-    loadSpellModeration();
-    filterDatabase();
 }
 
 // --- КОМНАТЫ ---
@@ -1002,7 +901,7 @@ function updateUI() {
     document.getElementById('money-copper').textContent = money.copper || 0;
 }
 
-function changeHp(amount) { currentHp = Math.min(maxHp, Math.max(0, currentHp + amount)); saveCharacterSettings(); updateUI(); }
+function changeHp(amount) { currentHp = Math.min(maxHp, Math.max(0, currentHp + amount)); saveCharacterSettings(); updateUI(); renderTeam(); }
 function changeMoney(type, amount) { money[type] = Math.max(0, (money[type] || 0) + amount); saveCharacterSettings(); updateUI(); }
 function updateSettings() {
     maxHp = parseInt(document.getElementById('max-hp-input').value) || 100;
@@ -1146,6 +1045,7 @@ function applyPotion(roll) {
     }
     saveCharacterSettings(); 
     updateUI(); 
+    renderTeam();
     closeModal('modal-potion');
     showToast(`Восстановлено ${roll * 2} ${potionType === 'hp' ? 'ХП' : 'Маны'}`, '#4caf50');
     potionType = null;
@@ -1200,7 +1100,6 @@ function rollDice() {
 }
 
 // --- СИСТЕМА ТЕГОВ ---
-// Базовые теги (админ может добавлять свои, они сохранятся в localStorage)
 const DEFAULT_TAG_GROUPS = {
     'Класс': ['#волшебник', '#чародей', '#колдун', '#бард', '#жрец', '#друид', '#паладин', '#следопыт', '#изобретатель', '#плут', '#воин', '#варвар', '#монах', '#мультикласс'],
     'Назначение': ['#урон', '#лечение', '#контроль', '#бафф', '#дебафф', '#утилита', '#мобильность', '#призыв', '#разведка', '#социалка', '#защита'],
@@ -1212,30 +1111,26 @@ const DEFAULT_TAG_GROUPS = {
     'Персонажи': ['#черныш', '#суэн', '#фамильяр', '#лорный']
 };
 
-// Загружаем кастомные теги из localStorage (если есть)
 let customTags = JSON.parse(localStorage.getItem('dnd_custom_tags') || '{}');
 
-// Объединяем базовые и кастомные теги
 let TAG_GROUPS = JSON.parse(JSON.stringify(DEFAULT_TAG_GROUPS));
 for (const [group, tags] of Object.entries(customTags)) {
     if (!TAG_GROUPS[group]) TAG_GROUPS[group] = [];
     tags.forEach(t => { if (!TAG_GROUPS[group].includes(t)) TAG_GROUPS[group].push(t); });
 }
 
-// Отрисовка панели тегов (вертикально)
 function renderTagFilters() {
     const panel = document.getElementById('tag-filters-panel');
     if (!panel) return;
     panel.innerHTML = '';
     
     const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ua';
+    const isAdmin = userEmail === 'naina98@mail.ru';
     
     for (const [groupName, tags] of Object.entries(TAG_GROUPS)) {
         const groupDiv = document.createElement('div');
         groupDiv.style.cssText = 'display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px;';
         
-        // Заголовок группы (слева) с кнопками + и -
         const titleContainer = document.createElement('div');
         titleContainer.style.cssText = 'display: flex; align-items: center; gap: 5px; min-width: 130px; flex-shrink: 0; margin-top: 4px;';
         
@@ -1244,7 +1139,6 @@ function renderTagFilters() {
         title.style.cssText = 'font-size: 0.8rem; color: var(--text-muted); font-weight: bold;';
         titleContainer.appendChild(title);
 
-        // Кнопки + и - (видны админу везде, игроку только в "Персонажи")
         if (isAdmin || groupName === 'Персонажи') {
             const addBtn = document.createElement('button');
             addBtn.textContent = '+';
@@ -1263,7 +1157,6 @@ function renderTagFilters() {
         
         groupDiv.appendChild(titleContainer);
 
-        // Контейнер для тегов (справа, переносится)
         const tagsContainer = document.createElement('div');
         tagsContainer.style.cssText = 'display: flex; gap: 5px; flex-wrap: wrap; align-items: center;';
         
@@ -1280,7 +1173,6 @@ function renderTagFilters() {
     }
 }
 
-// Добавление тега в группу
 function addTagToGroup(groupName) {
     const newTag = prompt(`Введите новый тег для группы "${groupName}" (с #):`);
     if (!newTag || !newTag.startsWith('#')) { showToast('Тег должен начинаться с #', '#f39c12'); return; }
@@ -1290,7 +1182,6 @@ function addTagToGroup(groupName) {
     
     TAG_GROUPS[groupName].push(newTag);
     
-    // Сохраняем в localStorage
     if (!customTags[groupName]) customTags[groupName] = [];
     customTags[groupName].push(newTag);
     localStorage.setItem('dnd_custom_tags', JSON.stringify(customTags));
@@ -1299,7 +1190,6 @@ function addTagToGroup(groupName) {
     showToast(`Тег ${newTag} добавлен в ${groupName}`, '#4caf50');
 }
 
-// Удаление тега из группы
 function removeTagFromGroup(groupName) {
     const tags = TAG_GROUPS[groupName];
     if (!tags || tags.length === 0) { showToast('В этой группе нет тегов', '#f39c12'); return; }
@@ -1310,10 +1200,8 @@ function removeTagFromGroup(groupName) {
     const index = tags.indexOf(tagToRemove.trim());
     if (index === -1) { showToast('Такого тега нет', '#f39c12'); return; }
     
-    // Удаляем из основного массива
     TAG_GROUPS[groupName].splice(index, 1);
     
-    // Удаляем из кастомных (если он там был)
     if (customTags[groupName]) {
         customTags[groupName] = customTags[groupName].filter(t => t !== tagToRemove.trim());
         localStorage.setItem('dnd_custom_tags', JSON.stringify(customTags));
@@ -1323,26 +1211,6 @@ function removeTagFromGroup(groupName) {
     showToast(`Тег ${tagToRemove} удалён`, '#f44336');
 }
 
-// Добавление кастомного тега (только для админа)
-function addCustomTag(groupName) {
-    const newTag = prompt(`Введите новый тег для группы "${groupName}" (с #):`);
-    if (!newTag || !newTag.startsWith('#')) { showToast('Тег должен начинаться с #', '#f39c12'); return; }
-    
-    if (!TAG_GROUPS[groupName]) TAG_GROUPS[groupName] = [];
-    if (TAG_GROUPS[groupName].includes(newTag)) { showToast('Такой тег уже есть', '#f39c12'); return; }
-    
-    TAG_GROUPS[groupName].push(newTag);
-    
-    // Сохраняем в localStorage
-    if (!customTags[groupName]) customTags[groupName] = [];
-    customTags[groupName].push(newTag);
-    localStorage.setItem('dnd_custom_tags', JSON.stringify(customTags));
-    
-    renderTagFilters();
-    showToast(`Тег ${newTag} добавлен!`, '#4caf50');
-}
-
-// Добавление/удаление тега из поиска
 function toggleTagFilter(tag) {
     const searchInput = document.getElementById('search-input');
     let currentSearch = searchInput.value.trim();
@@ -1358,12 +1226,10 @@ function toggleTagFilter(tag) {
     filterDatabase();
 }
 
-// Отрисовка справки (с подробными описаниями)
 function renderTagLegend() {
     const container = document.getElementById('tag-legend-content');
     if (!container) return;
     
-    // Здесь вы можете вручную прописать любой текст для справки
     const helpText = `
         <h3 style="color: var(--mana-color); margin-bottom: 10px;">🎯 По назначению</h3>
         <p><b>#урон</b> — наносит урон напрямую.</p>
@@ -1453,7 +1319,6 @@ async function filterDatabase() {
         const tags = (s.data?.tags || []).map(t => t.toLowerCase());
         const searchableText = name + " " + eng + " " + tags.join(" ");
         
-        // И-логика: каждый терм должен быть в тексте
         return searchTerms.every(term => searchableText.includes(term));
     });
 
@@ -1575,11 +1440,9 @@ async function saveNewSpell() {
     
     const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
     
-    // Определяем, кто создает заклинание
     const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ua';
+    const isAdmin = userEmail === 'naina98@mail.ru';
     
-    // Админ создает сразу одобренные и глобальные, игроки — на модерацию в текущей комнате
     const spellStatus = isAdmin ? 'approved' : 'pending';
     const spellRoomCode = isAdmin ? 'global' : currentRoom.code;
 
@@ -1613,7 +1476,6 @@ async function saveNewSpell() {
 }
 
 function openViewSpell(spellId) {
-    // Ищем заклинание в базе (нужно получить актуальные данные)
     apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`).then(data => {
         let allSpells = data.items || data;
         const s = allSpells.find(item => item.id === spellId);
@@ -1659,14 +1521,12 @@ function parseSpellText() {
     const text = document.getElementById('quick-paste-area').value;
     if (!text) { showToast('Вставьте текст для разбора', '#f39c12'); return; }
 
-    // Регулярные выражения для поиска полей
     const getField = (label) => {
         const regex = new RegExp(`${label}:\\s*(.*?)(?=\\n[A-ZА-Я]|$)`, 'is');
         const match = text.match(regex);
         return match ? match[1].trim() : '';
     };
 
-    // Название и английское название из заголовка (например, "2. Сотворение пламени [Produce Flame]")
     const titleMatch = text.match(/^(?:\d+\.\s*)?(.*?)\s*\[(.*?)\]/m);
     if (titleMatch) {
         document.getElementById('add-name').value = titleMatch[1].trim();
@@ -1685,7 +1545,6 @@ function parseSpellText() {
     const tags = getField('Теги');
     document.getElementById('add-tags').value = tags;
 
-    // Описание — берем всё, что идет после "Описание:"
     const descMatch = text.match(/Описание:\s*([\s\S]*)/i);
     if (descMatch) {
         document.getElementById('add-desc').value = descMatch[1].trim();
@@ -1711,10 +1570,9 @@ function renderTeam() {
         const avatarUrl = c.data?.avatar || 'https://via.placeholder.com/50?text=No+Avatar';
         
         const div = document.createElement('div');
-        // Общий контейнер карточки (колонка)
         div.style.cssText = `
             display: flex; 
-            flex-direction: column; /* Вертикальное расположение: верх, низ */
+            flex-direction: column;
             padding: 10px; 
             background: var(--card-bg); 
             border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; 
@@ -1725,7 +1583,6 @@ function renderTeam() {
             box-sizing: border-box;
         `;
         
-        // Внутренний контейнер для верхней части (аватарка + текст)
         let innerContent = `
             <div style="display: flex; flex-direction: row; gap: 12px; align-items: center;">
                 <img src="${avatarUrl}" style="width: 50px; height: 50px; min-width: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">
@@ -1742,7 +1599,6 @@ function renderTeam() {
             </div>
         `;
 
-        // Кнопка управления (если можно играть) внизу
         let buttonHtml = '';
         if (isPlayable) {
             buttonHtml = `<button class="btn-save" style="padding: 8px; font-size: 0.85rem; width: 100%; margin-top: 5px;" onclick="switchCharacter('${c.id}')">Управлять</button>`;
@@ -1752,6 +1608,7 @@ function renderTeam() {
         container.appendChild(div);
     });
 }
+
 // --- УРОН ---
 function openDamageModal() {
     const container = document.getElementById('damage-char-list');
@@ -1796,7 +1653,6 @@ async function applyDamage() {
 // --- ЗАМЕТКИ ГРУППЫ ---
 async function loadTeamNotes() {
     try {
-        // Ищем заметки, привязанные к комнате (используем таблицу spells как хранилище)
         const data = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"&filter=name=="__TEAM_NOTES__"`);
         let notes = data.items || data;
         if (Array.isArray(notes) && notes.length > 0) {
@@ -1814,10 +1670,8 @@ async function saveTeamNotes() {
         let notes = data.items || data;
         
         if (Array.isArray(notes) && notes.length > 0) {
-            // Обновляем существующие
             await apiRequest(`/spells/${notes[0].id}`, 'PATCH', { data: { text } });
         } else {
-            // Создаем новые
             await apiRequest('/spells', 'POST', {
                 room_code: currentRoom.code,
                 name: '__TEAM_NOTES__',
@@ -1868,7 +1722,7 @@ function openModal(id) {
     document.getElementById(id).classList.add('active'); 
     if(id==='modal-stats') { renderStats(); document.getElementById('proficiencies-text').value = proficienciesText; document.getElementById('features-text').value = featuresText; document.getElementById('class-features-text').value = classFeaturesText; document.getElementById('appearance-text').value = appearanceText; } 
     if(id==='modal-weapons') renderWeapons(); 
-    if(id==='modal-tag-legend') renderTagLegend(); // <--- ДОБАВИТЬ
+    if(id==='modal-tag-legend') renderTagLegend();
 }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
@@ -1878,7 +1732,7 @@ function switchTab(id, el) {
     el.classList.add('active'); document.getElementById('page-'+id).classList.add('active');
     if (id === 'database') {
         filterDatabase();
-        loadSpellModeration(); // <--- ДОБАВИТЬ ЭТО
+        loadSpellModeration();
     }
     if (id === 'player') { renderTabs(); renderPlayerCards(); }
 }
@@ -1926,8 +1780,8 @@ async function handleImport(event) {
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
         
-        renderTagFilters(); // <--- ДОБАВИТЬ
-        renderTagLegend();  // <--- ДОБАВИТЬ
+        renderTagFilters();
+        renderTagLegend();
         await enterSandbox();
     }
 })();
