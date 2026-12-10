@@ -587,19 +587,21 @@ async function loginUser() {
 }
 
 async function registerUser() {
-    // Убрали сбор имени, так как сервер может его не принимать
-    const email = document.getElementById('reg-email').value;
+    // Берем только email и пароль. Поле "имя" больше не отправляем.
+    const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
-    
+
     if (!email || !password) {
         showToast('Заполните email и пароль', '#f39c12');
         return;
     }
 
     try {
+        // Отправляем только email и password
         await apiRequest('/auth/register', 'POST', { email, password });
         showToast('Регистрация успешна! Входим...', '#4caf50');
-        await loginUser(email, password); // Передаем данные для автоматического входа
+        // Автоматически входим
+        await loginUser(); 
     } catch (e) { 
         showToast(e.message, '#f44336'); 
     }
