@@ -309,9 +309,18 @@
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
         <h2>Настройки персонажа</h2>
-        <div class="form-group"><label>Аватарка</label><input type="file" id="avatar-file-input" accept="image/*"></div>
-        <div class="form-group"><label>Фото в полный рост</label><input type="file" id="fullbody-file-input" accept="image/*"></div>
-        <div class="modal-buttons"><button class="btn-save" onclick="saveCharacterImages()">💾 Сохранить фото</button></div>
+        
+        <!-- НОВОЕ ПОЛЕ ДЛЯ НИКА -->
+        <div class="form-group">
+            <label>Ник персонажа</label>
+            <input type="text" id="char-nickname-input" placeholder="Введите имя..." style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+        </div>
+
+        <!-- Кнопка сохранения ника -->
+        <div class="modal-buttons" style="margin-top:10px;">
+            <button class="btn-save" onclick="saveNickname()">💾 Сохранить ник</button>
+        </div>
+
         <div style="margin-top:15px; border-top:1px solid var(--border-color); padding-top:15px; display:flex; flex-direction:column; gap:10px;">
             <button class="btn-cancel" onclick="createCharacter()">➕ Создать нового</button>
             <button class="btn-cancel" onclick="renameCharacter()">✏️ Переименовать</button>
@@ -845,6 +854,20 @@ async function openKickPlayerModal(roomCode) {
     });
     
     openModal('modal-kick-player');
+}
+
+function saveNickname() {
+    const newName = document.getElementById('char-nickname-input').value.trim();
+    if (!newName) { showToast('Введите ник', '#f39c12'); return; }
+    
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    
+    c.name = newName;
+    saveCharacterSettings();
+    updateCharSelect();
+    closeModal('modal-char-settings');
+    showToast('Ник обновлен!', '#4caf50');
 }
 
 async function confirmKickPlayer() {
@@ -1571,6 +1594,56 @@ function renderTagLegend() {
     container.innerHTML = helpText;
 }
 
+async function loadSpellModeration() {
+    const userEmail = localStorage.getItem('user_email');
+    const isAdmin = userEmail === 'naina98@mail.ru'; // Убедитесь, что тут ваш email
+    const isMaster = currentRoom && currentRoom.owner_id === currentUser.id;
+
+    // Показываем панель только админу или мастеру
+    if (!isAdmin && !isMaster) {
+        document.getElementById('spell-moderation-panel').style.display = 'none';
+        return;
+    }
+
+    const container = document.getElementById('spell-pending-container');
+    container.innerHTML = '';
+    document.getElementById('spell-moderation-panel').style.display = 'block';
+
+    let pending = [];
+    try {
+        if (isAdmin) {
+            const data = await apiRequest(`/spells?filter=status=="pending"`);
+            pending = data.items || data;
+        } else if (isMaster) {
+            const data = await apiRequest(`/spells?filter=status=="pending"&filter=room_code=="${currentRoom.code}"`);
+            pending = data.items || data;
+        }
+    } catch (e) { console.error(e); }
+
+    if (!Array.isArray(pending)) pending = [];
+
+    if (pending.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">Нет заклинаний на модерации.</p>';
+        return;
+    }
+
+    pending.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        div.innerHTML = `
+            <div>
+                <b>${escapeHtml(s.name)}</b> (${s.data?.level === 0 ? 'Заговор' : s.data?.level + ' ур.'})
+                <div style="font-size:0.8rem; color:var(--text-muted);">Комната: ${s.room_code}</div>
+            </div>
+            <div>
+                <button class="btn-save" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="approveSpell('${s.id}', ${isAdmin})">✔️</button>
+                <button class="btn-cancel" style="padding:5px 10px; width:auto;" onclick="rejectSpell('${s.id}')">❌</button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
 // --- ЗАКЛИНАНИЯ ---
 async function filterDatabase() {
     const query = document.getElementById('search-input').value.toLowerCase().trim();
@@ -2000,9 +2073,30 @@ document.addEventListener('click', e => { const p = document.getElementById('col
 function escapeHtml(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
 function openModal(id) { 
     document.getElementById(id).classList.add('active'); 
-    if(id==='modal-stats') { renderStats(); document.getElementById('proficiencies-text').value = proficienciesText; document.getElementById('features-text').value = featuresText; document.getElementById('class-features-text').value = classFeaturesText; document.getElementById('appearance-text').value = appearanceText; } 
+    
+    // Заполняем поля, если открывается модалка характеристик
+    if(id==='modal-stats') { 
+        renderStats(); 
+        document.getElementById('proficiencies-text').value = proficienciesText; 
+        document.getElementById('features-text').value = featuresText; 
+        document.getElementById('class-features-text').value = classFeaturesText; 
+        document.getElementById('appearance-text').value = appearanceText; 
+    } 
+    
+    // Отрисовываем оружие
     if(id==='modal-weapons') renderWeapons(); 
-    if(id==='modal-tag-legend') renderTagLegend();
+    
+    // Отрисовываем справку по тегам
+    if(id==='modal-tag-legend') renderTagLegend(); 
+    
+    // <--- ДОБАВИТЬ ВОТ СЮДА
+    // Заполняем поле ника при открытии настроек персонажа
+    if(id === 'modal-char-settings') {
+        const c = characters.find(x => x.id === activeCharId);
+        if (c) {
+            document.getElementById('char-nickname-input').value = c.name || '';
+        }
+    }
 }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
