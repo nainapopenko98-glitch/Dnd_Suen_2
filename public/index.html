@@ -1125,7 +1125,7 @@ function renderTagFilters() {
     panel.innerHTML = '';
     
     const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ru';
+    const isAdmin = userEmail === 'naina98@mail.ua';
     
     for (const [groupName, tags] of Object.entries(TAG_GROUPS)) {
         const groupDiv = document.createElement('div');
@@ -1441,7 +1441,7 @@ async function saveNewSpell() {
     const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
     
     const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ru';
+    const isAdmin = userEmail === 'naina98@mail.ua';
     
     const spellStatus = isAdmin ? 'approved' : 'pending';
     const spellRoomCode = isAdmin ? 'global' : currentRoom.code;
