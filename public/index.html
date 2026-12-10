@@ -279,6 +279,14 @@
 
     <!-- ВКЛАДКА: БАЗА ЗАКЛИНАНИЙ -->
     <div id="page-database" class="page-content">
+    <!-- Под-вкладки -->
+    <div class="main-tabs" style="position: static; background: transparent; border-bottom: 1px solid var(--border-color); margin-bottom: 15px;">
+        <div class="main-tab active" onclick="switchDatabaseTab('spells', this)">📖 Заклинания</div>
+        <div class="main-tab" onclick="switchDatabaseTab('bestiary', this)">🐉 Бестиарий</div>
+    </div>
+
+    <!-- ВКЛАДКА: ЗАКЛИНАНИЯ (старая) -->
+    <div id="db-spells-tab" class="page-content active">
         <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
             <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
                 <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
@@ -286,16 +294,29 @@
                 <button class="btn-icon btn-add-db" onclick="openSpellModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
             </div>
         </div>
-
         <div id="tag-filters-panel" style="padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); overflow-x: auto; white-space: nowrap;"></div>
-
         <div id="spell-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
             <h3>Заклинания на модерации</h3>
             <div id="spell-pending-container"></div>
         </div>
-
         <div class="container" id="db-container"></div>
     </div>
+
+    <!-- ВКЛАДКА: БЕСТИАРИЙ (новая) -->
+    <div id="db-bestiary-tab" class="page-content" style="display: none;">
+        <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
+            <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
+                <input type="text" id="bestiary-search-input" placeholder="Поиск по названию..." oninput="filterBestiary()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
+                <button class="btn-icon" onclick="openBestiaryModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
+            </div>
+        </div>
+        <div id="bestiary-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
+            <h3>Монстры на модерации</h3>
+            <div id="bestiary-pending-container"></div>
+        </div>
+        <div class="container" id="bestiary-container"></div>
+    </div>
+</div>
 
     <!-- ВКЛАДКА: ГРУППА -->
 <div id="page-team" class="page-content" style="padding: 15px;">
@@ -617,6 +638,51 @@
         <div style="display: flex; gap: 10px;">
             <input type="text" id="chat-message-input" placeholder="Сообщение..." style="flex-grow: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
             <button class="btn-save" style="width: auto; padding: 10px 20px;" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+</div>
+
+    <div class="modal-overlay" id="modal-add-bestiary">
+    <div class="modal" style="max-width: 600px;">
+        <h2 id="bestiary-modal-title">Новый монстр</h2>
+        <input type="hidden" id="edit-bestiary-id" value="">
+        
+        <div class="form-group" style="background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px dashed var(--mana-color); margin-bottom: 15px;">
+            <label style="color: var(--mana-color);">⚡ Быстрый ввод (вставьте текст сюда)</label>
+            <textarea id="bestiary-quick-paste" placeholder="Вставьте сюда блок статистики монстра..." style="min-height: 80px; font-size: 0.9rem;"></textarea>
+            <button class="btn-save" style="margin-top: 5px; padding: 8px; font-size: 0.9rem;" onclick="parseBestiaryText()">✨ Разобрать текст</button>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group"><label>Название *</label><input type="text" id="bestiary-name" placeholder="Гоблин"></div>
+            <div class="form-group"><label>Английское название</label><input type="text" id="bestiary-eng" placeholder="Goblin"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Тип</label><input type="text" id="bestiary-type" placeholder="Гуманоид (гоблиноид)"></div>
+            <div class="form-group"><label>Размер</label><input type="text" id="bestiary-size" placeholder="Маленький"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Показатель опасности (CR)</label><input type="text" id="bestiary-cr" placeholder="1/4"></div>
+            <div class="form-group"><label>Опыт (XP)</label><input type="text" id="bestiary-xp" placeholder="50"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Класс Доспеха (AC)</label><input type="text" id="bestiary-ac" placeholder="15"></div>
+            <div class="form-group"><label>Хиты (HP)</label><input type="text" id="bestiary-hp" placeholder="7 (2d6)"></div>
+        </div>
+        <div class="form-group"><label>Скорость</label><input type="text" id="bestiary-speed" placeholder="30 футов"></div>
+        <div class="form-row">
+            <div class="form-group"><label>СИЛ</label><input type="text" id="bestiary-str" placeholder="8"></div>
+            <div class="form-group"><label>ЛОВ</label><input type="text" id="bestiary-dex" placeholder="14"></div>
+            <div class="form-group"><label>ТЕЛ</label><input type="text" id="bestiary-con" placeholder="10"></div>
+            <div class="form-group"><label>ИНТ</label><input type="text" id="bestiary-int" placeholder="10"></div>
+            <div class="form-group"><label>МДР</label><input type="text" id="bestiary-wis" placeholder="8"></div>
+            <div class="form-group"><label>ХАР</label><input type="text" id="bestiary-cha" placeholder="8"></div>
+        </div>
+        <div class="form-group"><label>Описание / Действия *</label><textarea id="bestiary-desc" style="min-height: 150px;"></textarea></div>
+        
+        <div class="modal-buttons">
+            <button class="btn-cancel" onclick="closeModal('modal-add-bestiary')">Отмена</button>
+            <button class="btn-save" onclick="saveNewBestiary()">Сохранить</button>
         </div>
     </div>
 </div>
@@ -1855,6 +1921,248 @@ function toggleTagFilter(tag) {
     
     searchInput.value = currentSearch;
     filterDatabase();
+}
+
+// --- БЕСТИАРИЙ ---
+function switchDatabaseTab(tab, el) {
+    document.querySelectorAll('#page-database .main-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('db-spells-tab').style.display = tab === 'spells' ? 'block' : 'none';
+    document.getElementById('db-bestiary-tab').style.display = tab === 'bestiary' ? 'block' : 'none';
+    if (tab === 'bestiary') {
+        filterBestiary();
+        loadBestiaryModeration();
+    } else {
+        filterDatabase();
+        loadSpellModeration();
+    }
+}
+
+async function filterBestiary() {
+    const query = document.getElementById('bestiary-search-input').value.toLowerCase().trim();
+    const container = document.getElementById('bestiary-container');
+    container.innerHTML = '';
+    
+    const approvedData = await apiRequest(`/bestiary?filter=status=="approved"`);
+    let approved = approvedData.items || approvedData;
+    if (!Array.isArray(approved)) approved = [];
+
+    const myData = await apiRequest(`/bestiary?filter=room_code=="${currentRoom.code}"`);
+    let my = myData.items || myData;
+    if (!Array.isArray(my)) my = [];
+
+    const allMap = new Map();
+    approved.forEach(b => allMap.set(b.id, b));
+    my.forEach(b => allMap.set(b.id, b));
+    const all = Array.from(allMap.values());
+
+    const filtered = all.filter(b => {
+        if (!query) return true;
+        return (b.name || b.data?.name || '').toLowerCase().includes(query);
+    });
+
+    if (filtered.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">Ничего не найдено.</p>';
+        return;
+    }
+
+    filtered.forEach(b => {
+        const isPending = b.status === 'pending';
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="card-header" onclick="openViewBestiary('${b.id}')">
+                <div>
+                    <div class="card-title">
+                        ${escapeHtml(b.name || b.data?.name)} 
+                        ${b.data?.eng ? `[${b.data.eng}]` : ''}
+                        ${isPending ? '<span style="color:var(--warning); font-size:0.8rem;">(На модерации)</span>' : ''}
+                    </div>
+                    <div class="card-subtitle">CR: ${b.data?.cr || '?'} • ${b.data?.type || ''}</div>
+                </div>
+                <div>▼</div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+async function loadBestiaryModeration() {
+    const userEmail = localStorage.getItem('user_email');
+    const isAdmin = userEmail === 'naina98@mail.ua';
+    const isMaster = currentRoom && currentRoom.owner_id === currentUser.id;
+    const panel = document.getElementById('bestiary-moderation-panel');
+    const container = document.getElementById('bestiary-pending-container');
+
+    if (!isAdmin && !isMaster) {
+        panel.style.display = 'none';
+        return;
+    }
+
+    container.innerHTML = '';
+    panel.style.display = 'block';
+
+    let pending = [];
+    if (isAdmin) {
+        const data = await apiRequest(`/bestiary?filter=status=="pending"`);
+        pending = data.items || data;
+    } else if (isMaster) {
+        const data = await apiRequest(`/bestiary?filter=status=="pending"&filter=room_code=="${currentRoom.code}"`);
+        pending = data.items || data;
+    }
+    if (!Array.isArray(pending)) pending = [];
+
+    if (pending.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">Нет монстров на модерации.</p>';
+        return;
+    }
+
+    pending.forEach(b => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        div.innerHTML = `
+            <div><b>${escapeHtml(b.name)}</b> (CR: ${b.data?.cr || '?'})</div>
+            <div>
+                <button class="btn-save" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="approveBestiary('${b.id}', ${isAdmin})">✔️</button>
+                <button class="btn-cancel" style="padding:5px 10px; width:auto;" onclick="rejectBestiary('${b.id}')">❌</button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+async function approveBestiary(id, isAdmin) {
+    await apiRequest(`/bestiary/${id}`, 'PATCH', { status: 'approved', room_code: isAdmin ? 'global' : currentRoom.code });
+    showToast('Монстр одобрен!', '#4caf50');
+    filterBestiary();
+    loadBestiaryModeration();
+}
+
+async function rejectBestiary(id) {
+    await apiRequest(`/bestiary/${id}`, 'DELETE');
+    showToast('Монстр удален', '#f44336');
+    filterBestiary();
+    loadBestiaryModeration();
+}
+
+function openBestiaryModal(monster = null) {
+    openModal('modal-add-bestiary');
+    document.getElementById('bestiary-modal-title').textContent = monster ? 'Редактировать' : 'Новый монстр';
+    document.getElementById('edit-bestiary-id').value = monster?.id || '';
+    document.getElementById('bestiary-name').value = monster?.name || '';
+    document.getElementById('bestiary-eng').value = monster?.data?.eng || '';
+    document.getElementById('bestiary-type').value = monster?.data?.type || '';
+    document.getElementById('bestiary-size').value = monster?.data?.size || '';
+    document.getElementById('bestiary-cr').value = monster?.data?.cr || '';
+    document.getElementById('bestiary-xp').value = monster?.data?.xp || '';
+    document.getElementById('bestiary-ac').value = monster?.data?.ac || '';
+    document.getElementById('bestiary-hp').value = monster?.data?.hp || '';
+    document.getElementById('bestiary-speed').value = monster?.data?.speed || '';
+    document.getElementById('bestiary-str').value = monster?.data?.str || '';
+    document.getElementById('bestiary-dex').value = monster?.data?.dex || '';
+    document.getElementById('bestiary-con').value = monster?.data?.con || '';
+    document.getElementById('bestiary-int').value = monster?.data?.int || '';
+    document.getElementById('bestiary-wis').value = monster?.data?.wis || '';
+    document.getElementById('bestiary-cha').value = monster?.data?.cha || '';
+    document.getElementById('bestiary-desc').value = monster?.data?.desc || '';
+    document.getElementById('bestiary-quick-paste').value = '';
+}
+
+async function saveNewBestiary() {
+    const id = document.getElementById('edit-bestiary-id').value;
+    const name = document.getElementById('bestiary-name').value.trim();
+    const desc = document.getElementById('bestiary-desc').value.trim();
+    if (!name || !desc) { showToast('Заполните название и описание', '#f39c12'); return; }
+
+    const userEmail = localStorage.getItem('user_email');
+    const isAdmin = userEmail === 'naina98@mail.ua';
+    
+    const status = isAdmin ? 'approved' : 'pending';
+    const roomCode = isAdmin ? 'global' : currentRoom.code;
+
+    const payload = {
+        room_code: roomCode,
+        name,
+        status,
+        data: {
+            name,
+            eng: document.getElementById('bestiary-eng').value.trim(),
+            type: document.getElementById('bestiary-type').value.trim(),
+            size: document.getElementById('bestiary-size').value.trim(),
+            cr: document.getElementById('bestiary-cr').value.trim(),
+            xp: document.getElementById('bestiary-xp').value.trim(),
+            ac: document.getElementById('bestiary-ac').value.trim(),
+            hp: document.getElementById('bestiary-hp').value.trim(),
+            speed: document.getElementById('bestiary-speed').value.trim(),
+            str: document.getElementById('bestiary-str').value.trim(),
+            dex: document.getElementById('bestiary-dex').value.trim(),
+            con: document.getElementById('bestiary-con').value.trim(),
+            int: document.getElementById('bestiary-int').value.trim(),
+            wis: document.getElementById('bestiary-wis').value.trim(),
+            cha: document.getElementById('bestiary-cha').value.trim(),
+            desc
+        }
+    };
+
+    try {
+        if (id) {
+            await apiRequest(`/bestiary/${id}`, 'PATCH', payload);
+        } else {
+            await apiRequest('/bestiary', 'POST', payload);
+        }
+        filterBestiary();
+        closeModal('modal-add-bestiary');
+        showToast(isAdmin ? 'Монстр добавлен в базу!' : 'Монстр отправлен на модерацию!', '#4caf50');
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+function openViewBestiary(id) {
+    apiRequest(`/bestiary?filter=room_code=="${currentRoom.code}"`).then(data => {
+        let all = data.items || data;
+        const b = all.find(item => item.id === id);
+        if (!b) return;
+
+        // Здесь можно сделать красивую модалку просмотра, как у заклинаний
+        alert(`${b.name} [${b.data?.eng || ''}]\nCR: ${b.data?.cr || '?'}\nТип: ${b.data?.type || ''}\n\n${b.data?.desc || ''}`);
+    });
+}
+
+function parseBestiaryText() {
+    const text = document.getElementById('bestiary-quick-paste').value;
+    if (!text) { showToast('Вставьте текст для разбора', '#f39c12'); return; }
+
+    // Простой парсер (можно улучшать)
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+    
+    // Название (первая строка)
+    if (lines[0]) {
+        const nameMatch = lines[0].match(/^(.+?)(?:\s*\[(.+?)\])?$/);
+        if (nameMatch) {
+            document.getElementById('bestiary-name').value = nameMatch[1].trim();
+            document.getElementById('bestiary-eng').value = nameMatch[2] || '';
+        }
+    }
+
+    // Ищем CR, тип, размер, AC, HP по ключевым словам
+    const fullText = text.toLowerCase();
+    const crMatch = fullText.match(/cr\s*([\d\/]+)/i) || text.match(/Показатель опасности[:\s]*([\d\/]+)/i);
+    if (crMatch) document.getElementById('bestiary-cr').value = crMatch[1];
+
+    const acMatch = text.match(/Класс Доспеха[:\s]*(\d+)/i) || text.match(/AC[:\s]*(\d+)/i);
+    if (acMatch) document.getElementById('bestiary-ac').value = acMatch[1];
+
+    const hpMatch = text.match(/Хиты[:\s]*(\d+(?:\s*\(\d+d\d+\))?)/i) || text.match(/HP[:\s]*(\d+)/i);
+    if (hpMatch) document.getElementById('bestiary-hp').value = hpMatch[1];
+
+    // Описание — все, что после блока статов (упрощенно)
+    const descMatch = text.match(/(?:Действия|Описание|Actions)[:\s]*([\s\S]*)/i);
+    if (descMatch) {
+        document.getElementById('bestiary-desc').value = descMatch[1].trim();
+    } else {
+        document.getElementById('bestiary-desc').value = text; // fallback
+    }
+
+    showToast('Текст разобран! Проверьте поля.', '#4caf50');
 }
 
 function renderTagLegend() {
