@@ -173,7 +173,7 @@
     <div id="page-rooms" class="page-content active" style="padding: 15px;">
         <div style="display: flex; gap: 10px; margin-bottom: 15px;">
             <button class="btn-save" style="flex:1;" onclick="openModal('modal-create-room')">➕ Создать комнату</button>
-            <button class="btn-cancel" style="flex:1;" onclick="openModal('modal-join-room')">🔑 Войти по коду</button>
+            <button class="btn-cancel" onclick="openModal('modal-join-room')">🔑 Войти по коду</button>
         </div>
         <h3>Мои комнаты</h3>
         <div id="rooms-list-container"></div>
@@ -542,6 +542,15 @@
         <p style="color:var(--text-muted); font-size:0.9rem;">Выберите персонажа из вашей песочницы.</p>
         <div id="add-my-char-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px; max-height:300px; overflow-y:auto;"></div>
         <button class="btn-save" onclick="confirmAddMyChar()">Добавить</button>
+    </div>
+</div>
+
+    <div class="modal-overlay" id="modal-join-room">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-join-room')">✕</button>
+        <h2>Войти по коду</h2>
+        <input type="text" id="join-room-code" placeholder="Код комнаты" style="width:100%; padding:10px; margin-bottom:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+        <button class="btn-save" onclick="joinRoomByCode()">Войти</button>
     </div>
 </div>
 
@@ -2090,7 +2099,16 @@ document.addEventListener('click', e => { const p = document.getElementById('col
 // --- УТИЛИТЫ ---
 function escapeHtml(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
 function openModal(id) { 
-    document.getElementById(id).classList.add('active'); 
+    const el = document.getElementById(id);
+    if (!el) {
+        console.error('Модалка не найдена:', id);
+        return;
+    }
+    el.classList.add('active'); 
+    
+    if(id==='modal-stats') { ... }
+    // ... остальной код ...
+}
     
     // Заполняем поля, если открывается модалка характеристик
     if(id==='modal-stats') { 
