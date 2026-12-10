@@ -613,7 +613,7 @@ async function loginUser() {
         const data = await apiRequest('/auth/login', 'POST', { email, password });
         localStorage.setItem('auth_token', data.tokens.accessToken);
         localStorage.setItem('user_id', data.user.id);
-        localStorage.setItem('user_email', email);
+        localStorage.setItem('user_email', email); // Сохраняем email для админ-проверок
         currentUser = data.user;
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
