@@ -163,11 +163,13 @@
     </div>
 
     <div class="main-tabs" id="main-app-tabs">
-        <div class="main-tab active" data-tab="rooms" onclick="switchTab('rooms', this)">🏠 Комнаты</div>
-        <div class="main-tab" data-tab="player" onclick="switchTab('player', this)">⚔️ Персонаж</div>
-        <div class="main-tab" data-tab="database" onclick="switchTab('database', this)">📖 База</div>
-        <div class="main-tab" data-tab="team" onclick="switchTab('team', this)">👥 Группа</div>
-    </div>
+        <div class="main-tabs" id="main-app-tabs">
+    <div class="main-tab active" data-tab="rooms" onclick="switchTab('rooms', this)">🏠 Комнаты</div>
+    <div class="main-tab" data-tab="player" onclick="switchTab('player', this)">⚔️ Персонаж</div>
+    <div class="main-tab" data-tab="database" onclick="switchTab('database', this)">📖 База</div>
+    <div class="main-tab" data-tab="team" onclick="switchTab('team', this)">👥 Группа</div>
+    <div class="main-tab" data-tab="friends" onclick="switchTab('friends', this)">👥 Друзья</div>
+</div>
 
     <!-- ВКЛАДКА: КОМНАТЫ -->
     <div id="page-rooms" class="page-content active" style="padding: 15px;">
@@ -261,16 +263,32 @@
     </div>
 
     <!-- ВКЛАДКА: ГРУППА -->
-    <div id="page-team" class="page-content" style="padding: 15px;">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
-            <button class="btn-save" onclick="teamShortRest()" style="background: var(--mana-color);">⛺ Короткий отдых</button>
-            <button class="btn-save" onclick="teamLongRest()" style="background: var(--success);">🌙 Длинный отдых</button>
-            <button class="btn-save" onclick="openDamageModal()" style="background: var(--danger);">🩸 Нанести урон</button>
-            <button class="btn-save" onclick="openModal('modal-team-notes')" style="background: var(--warning);">📝 Заметки</button>
-        </div>
-        <div id="team-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;"></div>
+<div id="page-team" class="page-content" style="padding: 15px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+        <button class="btn-save" onclick="teamShortRest()" style="background: var(--mana-color);">⛺ Короткий отдых</button>
+        <button class="btn-save" onclick="teamLongRest()" style="background: var(--success);">🌙 Длинный отдых</button>
+        <button class="btn-save" onclick="openDamageModal()" style="background: var(--danger);">🩸 Нанести урон</button>
+        <button class="btn-save" onclick="openModal('modal-team-notes')" style="background: var(--warning);">📝 Заметки</button>
     </div>
+    <div id="team-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;"></div>
 </div>
+
+<!-- ВКЛАДКА: ДРУЗЬЯ (ДОБАВИТЬ СЮДА, ПОСЛЕ page-team) -->
+<div id="page-friends" class="page-content" style="padding: 15px;">
+    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+        <input type="text" id="friend-search-input" placeholder="Введите ID или email друга..." style="flex-grow: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
+        <button class="btn-save" style="width: auto; padding: 10px 20px;" onclick="searchFriend()">🔍 Найти</button>
+    </div>
+    
+    <h3>Мои друзья</h3>
+    <div id="friends-list"></div>
+    
+    <h3 style="margin-top: 20px;">Заявки в друзья</h3>
+    <div id="friend-requests-list"></div>
+</div>
+<!-- КОНЕЦ БЛОКА ДРУЗЕЙ -->
+
+</div> <!-- Закрывается main-app -->
 
 <button class="dice-fab" onclick="openModal('modal-dice')" title="Бросить кубики">🎲</button>
 
@@ -543,6 +561,19 @@
     </div>
 </div>
 
+<!-- Модалка чата -->
+<div class="modal-overlay" id="modal-chat">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-chat')">✕</button>
+        <h2>Личные сообщения</h2>
+        <div id="chat-messages" style="max-height: 300px; overflow-y: auto; background: var(--bg-color); padding: 10px; border-radius: 8px; margin-bottom: 10px;"></div>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="chat-message-input" placeholder="Сообщение..." style="flex-grow: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
+            <button class="btn-save" style="width: auto; padding: 10px 20px;" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -592,6 +623,138 @@ async function apiRequest(path, method = 'GET', body = null) {
         throw new Error(err.message || `Ошибка: ${res.status}`);
     }
     return res.json();
+}
+
+// --- ДРУЗЬЯ ---
+async function searchFriend() {
+    const query = document.getElementById('friend-search-input').value.trim();
+    if (!query) return;
+    
+    // Ищем пользователя по email или ID (упрощенно: ищем по email в _mungil_auth_users)
+    try {
+        const users = await apiRequest(`/_mungil_auth_users?filter=email=="${query}"`);
+        let found = users.items || users;
+        if (!Array.isArray(found) || found.length === 0) {
+            showToast('Пользователь не найден', '#f44336');
+            return;
+        }
+        const user = found[0];
+        if (user.id === currentUser.id) { showToast('Это вы', '#f39c12'); return; }
+        
+        // Отправляем заявку в друзья
+        await apiRequest('/friends', 'POST', {
+            user_id: currentUser.id,
+            friend_id: user.id,
+            status: 'pending'
+        });
+        showToast(`Заявка отправлена пользователю ${user.email}`, '#4caf50');
+        await loadFriends();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+async function loadFriends() {
+    const friendsContainer = document.getElementById('friends-list');
+    const requestsContainer = document.getElementById('friend-requests-list');
+    friendsContainer.innerHTML = '';
+    requestsContainer.innerHTML = '';
+    
+    const data = await apiRequest('/friends');
+    let all = data.items || data;
+    if (!Array.isArray(all)) all = [];
+    
+    // Друзья (accepted)
+    const friends = all.filter(f => (f.user_id === currentUser.id || f.friend_id === currentUser.id) && f.status === 'accepted');
+    if (friends.length === 0) friendsContainer.innerHTML = '<p style="color:var(--text-muted);">Нет друзей.</p>';
+    else {
+        friends.forEach(f => {
+            const friendId = f.user_id === currentUser.id ? f.friend_id : f.user_id;
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `
+                <span>Друг (ID: ${friendId.substring(0,8)}...)</span>
+                <button class="btn-save" style="padding:5px 10px; width:auto;" onclick="openChat('${friendId}')">💬 Написать</button>
+            `;
+            friendsContainer.appendChild(div);
+        });
+    }
+    
+    // Заявки (pending)
+    const pending = all.filter(f => f.friend_id === currentUser.id && f.status === 'pending');
+    if (pending.length === 0) requestsContainer.innerHTML = '<p style="color:var(--text-muted);">Нет заявок.</p>';
+    else {
+        pending.forEach(f => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `
+                <span>Заявка от (ID: ${f.user_id.substring(0,8)}...)</span>
+                <div>
+                    <button class="btn-save" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="acceptFriend('${f.id}')">✔️</button>
+                    <button class="btn-cancel" style="padding:5px 10px; width:auto;" onclick="rejectFriend('${f.id}')">❌</button>
+                </div>
+            `;
+            requestsContainer.appendChild(div);
+        });
+    }
+}
+
+async function acceptFriend(id) {
+    await apiRequest(`/friends/${id}`, 'PATCH', { status: 'accepted' });
+    showToast('Друг добавлен!', '#4caf50');
+    await loadFriends();
+}
+
+async function rejectFriend(id) {
+    await apiRequest(`/friends/${id}`, 'DELETE');
+    showToast('Заявка отклонена', '#f44336');
+    await loadFriends();
+}
+
+// --- ЛИЧНЫЕ СООБЩЕНИЯ ---
+let currentChatFriendId = null;
+
+function openChat(friendId) {
+    currentChatFriendId = friendId;
+    openModal('modal-chat');
+    loadMessages(friendId);
+}
+
+async function loadMessages(friendId) {
+    const container = document.getElementById('chat-messages');
+    container.innerHTML = '';
+    
+    const data = await apiRequest('/messages');
+    let all = data.items || data;
+    if (!Array.isArray(all)) all = [];
+    
+    // Фильтруем сообщения между нами
+    const chat = all.filter(m => 
+        (m.from_user_id === currentUser.id && m.to_user_id === friendId) ||
+        (m.from_user_id === friendId && m.to_user_id === currentUser.id)
+    ).sort((a, b) => a.id.localeCompare(b.id)); // по id (если есть created_at — по нему)
+    
+    chat.forEach(m => {
+        const div = document.createElement('div');
+        div.style.cssText = `margin-bottom: 5px; padding: 5px 10px; border-radius: 10px; max-width: 80%; ${m.from_user_id === currentUser.id ? 'background: var(--mana-color); color: white; margin-left: auto;' : 'background: var(--bg-color); border: 1px solid var(--border-color);'}`;
+        div.textContent = m.text;
+        container.appendChild(div);
+    });
+    container.scrollTop = container.scrollHeight;
+}
+
+async function sendMessage() {
+    const input = document.getElementById('chat-message-input');
+    const text = input.value.trim();
+    if (!text || !currentChatFriendId) return;
+    
+    try {
+        await apiRequest('/messages', 'POST', {
+            from_user_id: currentUser.id,
+            to_user_id: currentChatFriendId,
+            text: text
+        });
+        input.value = '';
+        await loadMessages(currentChatFriendId);
+    } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 // --- АВТОРИЗАЦИЯ ---
@@ -729,12 +892,16 @@ async function loadMyRooms() {
                 <b>Вы:</b> ${isDM ? '👑 Мастер' : '⚔️ Игрок'} <br>
                 <b>Персонажи:</b> ${charNames || 'Нет'}
             </div>
-            <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px;">
-                ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px;" onclick="event.stopPropagation(); openTransferMasterModal('${room.code}')">👑 Передать мастера</button>` : ''}
-                <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); leaveRoom('${room.code}')">🚪 Выйти</button>
-                ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--warning); border-color:var(--warning);" onclick="event.stopPropagation(); openKickPlayerModal('${room.code}')">❌ Удалить игрока</button>` : ''}
-                ${room.owner_id === currentUser.id ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); deleteRoom('${room.code}')">🗑️ Удалить комнату</button>` : ''}
-            </div>
+            // Внутри loadMyRooms, в блоке с кнопками:
+<div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px;">
+    ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px;" onclick="event.stopPropagation(); openTransferMasterModal('${room.code}')">👑 Передать мастера</button>` : ''}
+    <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); leaveRoom('${room.code}')">🚪 Выйти</button>
+    ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--warning); border-color:var(--warning);" onclick="event.stopPropagation(); openKickPlayerModal('${room.code}')">❌ Удалить игрока</button>` : ''}
+    ${room.owner_id === currentUser.id ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); deleteRoom('${room.code}')">🗑️ Удалить комнату</button>` : ''}
+    
+    <!-- НОВАЯ КНОПКА ПОДЕЛИТЬСЯ -->
+    <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--mana-color); border-color:var(--mana-color);" onclick="event.stopPropagation(); shareRoom('${room.code}', '${room.name}')">🔗 Поделиться</button>
+</div>
         `;
         card.onclick = () => switchRoom(room);
         container.appendChild(card);
@@ -754,6 +921,33 @@ async function loadMyRooms() {
         document.getElementById('master-panel').style.display = 'none';
     }
 }А
+
+async function shareRoom(roomCode, roomName) {
+    const text = `Присоединяйся к моей D&D комнате "${roomName}"! Код: ${roomCode}`;
+    
+    if (navigator.share) {
+        // Для телефонов
+        try {
+            await navigator.share({
+                title: 'D&D Комната',
+                text: text,
+                // url: window.location.origin // можно добавить ссылку
+            });
+            showToast('Ссылка отправлена!', '#4caf50');
+        } catch (e) { 
+            if (e.name !== 'AbortError') console.log('Ошибка:', e); 
+        }
+    } else {
+        // Для компьютеров (копируем в буфер)
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast('Код скопирован в буфер обмена!', '#4caf50');
+        } catch (e) {
+            // Если буфер недоступен, показываем prompt
+            prompt('Скопируйте код комнаты:', roomCode);
+        }
+    }
+}
 
 async function deleteRoom(roomCode) {
     if (!confirm('Вы уверены, что хотите полностью удалить эту комнату? Все данные (заявки, персонажи в комнате) будут удалены.')) return;
@@ -2187,8 +2381,11 @@ function switchTab(id, el) {
     if (id === 'team') {
         renderTeam();
     }
+    if (id === 'friends') {
+    loadFriends();
 }
-
+}
+    
 // --- ЭКСПОРТ / ИМПОРТ ---
 function exportData() {
     const data = { characters, activeCharId };
