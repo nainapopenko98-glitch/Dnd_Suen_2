@@ -180,8 +180,11 @@
         <div id="master-panel" style="display:none; margin-top:20px; border-top: 1px solid var(--border-color); padding-top: 15px;">
             <h3>Заявки на вступление</h3>
             <div id="pending-requests-container"></div>
-        </div>
+            <!-- НОВАЯ КНОПКА ДЛЯ МАСТЕРА -->
+    <div style="margin-top: 15px;">
+        <button class="btn-save" style="background: var(--mana-color);" onclick="openAddMyCharModal()">➕ Добавить своего персонажа</button>
     </div>
+</div>
 
     <!-- ВКЛАДКА: ПЕРСОНАЖ -->
     <div id="page-player" class="page-content">
@@ -276,16 +279,18 @@
         <button class="close-modal" onclick="closeModal('modal-create-room')">✕</button>
         <h2>Создать комнату</h2>
         <input type="text" id="new-room-name" placeholder="Название" style="width:100%; padding:10px; margin-bottom:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
-        <button class="btn-save" onclick="createRoom()">Создать</button>
-    </div>
-</div>
+        
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">Кем вы будете в этой комнате?</p>
+        <div style="display:flex; gap:10px; margin-bottom:15px;">
+            <label style="flex:1; display:flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="radio" name="room-role" value="dm" checked> 👑 Мастер
+            </label>
+            <label style="flex:1; display:flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="radio" name="room-role" value="player"> ⚔️ Игрок
+            </label>
+        </div>
 
-<div class="modal-overlay" id="modal-join-room">
-    <div class="modal">
-        <button class="close-modal" onclick="closeModal('modal-join-room')">✕</button>
-        <h2>Войти по коду</h2>
-        <input type="text" id="join-room-code" placeholder="Код комнаты" style="width:100%; padding:10px; margin-bottom:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
-        <button class="btn-save" onclick="joinRoomByCode()">Войти</button>
+        <button class="btn-save" onclick="createRoom()">Создать</button>
     </div>
 </div>
 
@@ -496,6 +501,27 @@
     </div>
 </div>
 
+<div class="modal-overlay" id="modal-transfer-master">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-transfer-master')">✕</button>
+        <h2>Передать мастера</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Выберите игрока, который станет новым Мастером.</p>
+        <input type="hidden" id="transfer-room-code">
+        <div id="transfer-player-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px; max-height:300px; overflow-y:auto;"></div>
+        <button class="btn-save" onclick="confirmTransferMaster()">Передать</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-my-char">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-add-my-char')">✕</button>
+        <h2>Добавить персонажа в комнату</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Выберите персонажа из вашей песочницы.</p>
+        <div id="add-my-char-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px; max-height:300px; overflow-y:auto;"></div>
+        <button class="btn-save" onclick="confirmAddMyChar()">Добавить</button>
+    </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -625,13 +651,26 @@ async function loadMyRooms() {
     const container = document.getElementById('rooms-list-container');
     container.innerHTML = '';
 
-    const myRoomIds = allMembers.filter(m => m.user_id === currentUser.id && m.status === 'approved').map(m => m.room_code);
-    myRooms = allRooms.filter(r => r.owner_id === currentUser.id || myRoomIds.includes(r.code));
+    // Находим все комнаты, где я участник (одобрен)
+    const myMemberRecords = allMembers.filter(m => m.user_id === currentUser.id && m.status === 'approved');
+    const myRoomCodes = myMemberRecords.map(m => m.room_code);
+    
+    // Комнаты, где я владелец или участник
+    myRooms = allRooms.filter(r => r.owner_id === currentUser.id || myRoomCodes.includes(r.code));
 
     myRooms.forEach(room => {
-        const isDM = room.owner_id === currentUser.id;
-        const myCharsInRoom = allMembers.filter(m => m.room_code === room.code && m.user_id === currentUser.id && m.status === 'approved' && m.character_id).map(m => m.character_id);
-        const charNames = myCharsInRoom.map(id => { const c = characters.find(ch => ch.id === id); return c ? c.name : 'Неизвестный'; }).join(', ');
+        const myRoleInRoom = myMemberRecords.find(m => m.room_code === room.code)?.role;
+        const isDM = myRoleInRoom === 'dm';
+        
+        // Считаем персонажей, за которых я играю в этой комнате
+        const myCharsInRoom = myMemberRecords
+            .filter(m => m.room_code === room.code && m.character_id)
+            .map(m => m.character_id);
+            
+        const charNames = myCharsInRoom.map(id => {
+            const c = characters.find(ch => ch.id === id);
+            return c ? c.name : 'Неизвестный';
+        }).join(', ');
 
         const card = document.createElement('div');
         card.className = 'room-card';
@@ -642,17 +681,77 @@ async function loadMyRooms() {
                 <b>Вы:</b> ${isDM ? '👑 Мастер' : '⚔️ Игрок'} <br>
                 <b>Персонажи:</b> ${charNames || 'Нет'}
             </div>
+            <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px;">
+                ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px;" onclick="event.stopPropagation(); openTransferMasterModal('${room.code}')">👑 Передать мастера</button>` : ''}
+                <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); leaveRoom('${room.code}')">🚪 Выйти</button>
+                ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--warning); border-color:var(--warning);" onclick="event.stopPropagation(); openKickPlayerModal('${room.code}')">❌ Удалить игрока</button>` : ''}
+            </div>
         `;
         card.onclick = () => switchRoom(room);
         container.appendChild(card);
     });
 
+    // Панель заявок для мастера (только если текущая комната — его)
     if (currentRoom && currentRoom.owner_id === currentUser.id && currentRoom.name !== 'Песочница') {
         document.getElementById('master-panel').style.display = 'block';
         await loadPendingRequests(currentRoom.code);
     } else {
         document.getElementById('master-panel').style.display = 'none';
     }
+}
+
+async function leaveRoom(roomCode) {
+    if (!confirm('Вы уверены, что хотите выйти из этой комнаты?')) return;
+    try {
+        const membersData = await apiRequest(`/room_members?filter=room_code=="${roomCode}"&filter=user_id=="${currentUser.id}"`);
+        let members = membersData.items || membersData;
+        if (Array.isArray(members) && members.length > 0) {
+            for (const m of members) {
+                await apiRequest(`/room_members/${m.id}`, 'DELETE');
+            }
+            showToast('Вы вышли из комнаты', '#f44336');
+            await loadMyRooms();
+        }
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+async function openKickPlayerModal(roomCode) {
+    document.getElementById('kick-room-code').value = roomCode;
+    const container = document.getElementById('kick-player-list');
+    container.innerHTML = '';
+    
+    const membersData = await apiRequest(`/room_members?filter=room_code=="${roomCode}"`);
+    let members = membersData.items || membersData;
+    
+    const others = members.filter(m => m.user_id !== currentUser.id && m.status === 'approved');
+    
+    if (others.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">Нет других игроков для удаления.</p>';
+        openModal('modal-kick-player');
+        return;
+    }
+    
+    others.forEach(m => {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border:1px solid var(--border-color); border-radius:5px;';
+        label.innerHTML = `<input type="radio" name="kick-player" value="${m.id}"> <span>Игрок ${m.user_id.substring(0, 8)}... (${m.role === 'dm' ? 'Мастер' : 'Игрок'})</span>`;
+        container.appendChild(label);
+    });
+    
+    openModal('modal-kick-player');
+}
+
+async function confirmKickPlayer() {
+    const selected = document.querySelector('input[name="kick-player"]:checked');
+    if (!selected) { showToast('Выберите игрока', '#f39c12'); return; }
+    const memberId = selected.value;
+
+    try {
+        await apiRequest(`/room_members/${memberId}`, 'DELETE');
+        showToast('Игрок удален из комнаты', '#f44336');
+        closeModal('modal-kick-player');
+        await loadMyRooms();
+    } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 async function loadPendingRequests(roomCode) {
@@ -683,6 +782,68 @@ async function loadPendingRequests(roomCode) {
     } catch(e) { console.log(e); }
 }
 
+async function openAddMyCharModal() {
+    if (!currentRoom) { showToast('Сначала выберите комнату', '#f39c12'); return; }
+    
+    // Получаем всех персонажей пользователя (из песочницы)
+    const charsData = await apiRequest('/characters');
+    let allChars = charsData.items || charsData;
+    if (!Array.isArray(allChars)) allChars = [];
+    const myChars = allChars.filter(c => c.owner_id === currentUser.id);
+
+    const container = document.getElementById('add-my-char-list');
+    container.innerHTML = '';
+
+    if (myChars.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">У вас нет персонажей. Создайте их в песочнице.</p>';
+        openModal('modal-add-my-char');
+        return;
+    }
+
+    // Получаем уже добавленных в комнату, чтобы не дублировать
+    const membersData = await apiRequest(`/room_members?filter=room_code=="${currentRoom.code}"`);
+    let members = membersData.items || membersData;
+    const alreadyAddedCharIds = members
+        .filter(m => m.user_id === currentUser.id && m.status === 'approved' && m.character_id)
+        .map(m => m.character_id);
+
+    myChars.forEach(c => {
+        if (alreadyAddedCharIds.includes(c.id)) return; // Пропускаем уже добавленных
+
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border:1px solid var(--border-color); border-radius:5px;';
+        label.innerHTML = `<input type="checkbox" value="${c.id}" style="width:20px; height:20px;"> <span>${escapeHtml(c.name)}</span>`;
+        container.appendChild(label);
+    });
+
+    if (container.children.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">Все ваши персонажи уже добавлены в эту комнату.</p>';
+    }
+
+    openModal('modal-add-my-char');
+}
+
+async function confirmAddMyChar() {
+    const checkboxes = document.querySelectorAll('#add-my-char-list input[type="checkbox"]:checked');
+    if (checkboxes.length === 0) { showToast('Выберите персонажа', '#f39c12'); return; }
+
+    try {
+        for (const cb of checkboxes) {
+            await apiRequest('/room_members', 'POST', {
+                room_code: currentRoom.code,
+                user_id: currentUser.id,
+                role: 'player', // Мастер добавляет как игрока (или можно сделать 'dm', если хотите)
+                status: 'approved',
+                character_id: cb.value
+            });
+        }
+        showToast(`Добавлено ${checkboxes.length} персонажей!`, '#4caf50');
+        closeModal('modal-add-my-char');
+        await loadCharacters(); // Обновляем список персонажей в комнате
+        await loadMyRooms();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
 async function approveRequest(memberId) {
     try {
         await apiRequest(`/room_members/${memberId}`, 'PATCH', { status: 'approved' });
@@ -704,11 +865,24 @@ async function rejectRequest(memberId) {
 async function createRoom() {
     const name = document.getElementById('new-room-name').value;
     if (!name) return;
+    
+    // Получаем выбранную роль
+    const role = document.querySelector('input[name="room-role"]:checked').value;
     const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    
     try {
+        // Создаем комнату (владелец всегда вы)
         await apiRequest('/rooms', 'POST', { name, code, owner_id: currentUser.id });
-        await apiRequest('/room_members', 'POST', { room_code: code, user_id: currentUser.id, role: 'dm', status: 'approved' });
-        showToast('Комната создана!', '#4caf50');
+        
+        // Добавляем себя в участники с выбранной ролью и статусом approved
+        await apiRequest('/room_members', 'POST', { 
+            room_code: code, 
+            user_id: currentUser.id, 
+            role: role, 
+            status: 'approved' 
+        });
+        
+        showToast(`Комната создана! Вы — ${role === 'dm' ? 'Мастер' : 'Игрок'}`, '#4caf50');
         closeModal('modal-create-room');
         await loadMyRooms();
     } catch (e) { showToast(e.message, '#f44336'); }
