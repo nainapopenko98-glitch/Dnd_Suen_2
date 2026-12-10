@@ -42,6 +42,29 @@ export default {
       rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
       indexes: ['room_code', 'user_id'],
     },
+        // --- Друзья ---
+    {
+      name: 'friends',
+      fields: [
+        { name: 'user_id', type: 'text', required: true },      // Кто отправил заявку
+        { name: 'friend_id', type: 'text', required: true },    // Кому отправили
+        { name: 'status', type: 'text', default: 'pending' },   // pending, accepted, rejected
+      ],
+      rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
+      indexes: ['user_id', 'friend_id'],
+    },
+    // --- Личные сообщения ---
+    {
+      name: 'messages',
+      fields: [
+        { name: 'from_user_id', type: 'text', required: true }, // Кто отправил
+        { name: 'to_user_id', type: 'text', required: true },   // Кому
+        { name: 'text', type: 'text', required: true },         // Текст сообщения
+        { name: 'read', type: 'boolean', default: false },      // Прочитано или нет
+      ],
+      rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
+      indexes: ['from_user_id', 'to_user_id'],
+    },
     {
       name: 'spells',
       fields: [
