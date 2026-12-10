@@ -776,7 +776,8 @@ async function openTransferMasterModal(roomCode) {
     others.forEach(m => {
         const label = document.createElement('label');
         label.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border:1px solid var(--border-color); border-radius:5px;';
-        label.innerHTML = `<input type="radio" name="new-master" value="${m.user_id}"> <span>Игрок ${m.user_id.substring(0, 8)}...</span>`;
+        const nick = m.nickname || `Игрок ${m.user_id.substring(0, 8)}...`;
+        label.innerHTML = `<input type="radio" name="new-master" value="${m.user_id}"> <span>${nick}</span>`;
         container.appendChild(label);
     });
     
@@ -828,9 +829,10 @@ async function openKickPlayerModal(roomCode) {
     }
     
     others.forEach(m => {
+        const nick = m.nickname || `Игрок ${m.user_id.substring(0, 8)}...`;
         const label = document.createElement('label');
         label.style.cssText = 'display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border:1px solid var(--border-color); border-radius:5px;';
-        label.innerHTML = `<input type="radio" name="kick-player" value="${m.id}"> <span>Игрок ${m.user_id.substring(0, 8)}... (${m.role === 'dm' ? 'Мастер' : 'Игрок'})</span>`;
+        label.innerHTML = `<input type="radio" name="kick-player" value="${m.id}"> <span>${nick} (${m.role === 'dm' ? 'Мастер' : 'Игрок'})</span>`;
         container.appendChild(label);
     });
     
@@ -899,7 +901,6 @@ async function loadPendingRequests(roomCode) {
         if (!Array.isArray(allChars)) allChars = [];
 
         pending.forEach(m => {
-            // Берем ник из базы, если нет — используем ID
             const nick = m.nickname || `Игрок ${m.user_id.substring(0, 5)}...`;
             
             // Находим имя персонажа, за которого подана заявка
