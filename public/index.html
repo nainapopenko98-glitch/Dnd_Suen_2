@@ -927,7 +927,6 @@ async function loadMyRooms() {
                 <b>Вы:</b> ${isDM ? '👑 Мастер' : '⚔️ Игрок'} <br>
                 <b>Персонажи:</b> ${charNames || 'Нет'}
             </div>
-            // Внутри loadMyRooms, в блоке с кнопками:
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px;">
     ${isDM ? `<button class="btn-cancel" style="font-size:0.8rem; padding:5px;" onclick="event.stopPropagation(); openTransferMasterModal('${room.code}')">👑 Передать мастера</button>` : ''}
     <button class="btn-cancel" style="font-size:0.8rem; padding:5px; color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation(); leaveRoom('${room.code}')">🚪 Выйти</button>
