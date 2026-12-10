@@ -2106,10 +2106,6 @@ function openModal(id) {
     }
     el.classList.add('active'); 
     
-    if(id==='modal-stats') { ... }
-    // ... остальной код ...
-}
-    
     // Заполняем поля, если открывается модалка характеристик
     if(id==='modal-stats') { 
         renderStats(); 
@@ -2125,7 +2121,6 @@ function openModal(id) {
     // Отрисовываем справку по тегам
     if(id==='modal-tag-legend') renderTagLegend(); 
     
-    // <--- ДОБАВИТЬ ВОТ СЮДА
     // Заполняем поле ника при открытии настроек персонажа
     if(id === 'modal-char-settings') {
         const c = characters.find(x => x.id === activeCharId);
@@ -2134,6 +2129,7 @@ function openModal(id) {
         }
     }
 }
+    
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
 function switchTab(id, el) {
