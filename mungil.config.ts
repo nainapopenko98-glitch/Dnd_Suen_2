@@ -14,7 +14,7 @@ export default {
         { name: 'owner_id', type: 'text', required: true },
         { name: 'is_sandbox', type: 'boolean', default: false }, // <--- Новое поле
       ],
-      rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'auth.uid == owner_id' },
+      rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
       indexes: ['code'],
     },
     {
