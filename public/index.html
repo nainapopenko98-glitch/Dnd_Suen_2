@@ -2079,12 +2079,10 @@ function switchTab(id, el) {
         loadSpellModeration();
     }
     if (id === 'player') { 
-        loadCharacters(); // <--- Загружаем перед отрисовкой
         renderTabs(); 
         renderPlayerCards(); 
     }
     if (id === 'team') {
-        loadCharacters(); // <--- Загружаем перед отрисовкой
         renderTeam();
     }
 }
