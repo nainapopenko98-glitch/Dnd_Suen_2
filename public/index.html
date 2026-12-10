@@ -1070,6 +1070,10 @@ async function loadCharacters() {
             .map(m => m.character_id);
 
         characters = allChars.filter(c => approvedMemberIds.includes(c.id));
+        renderTabs();
+if (activeCharId) {
+    renderPlayerCards();
+}
     }
 
     updatePlayableChars();
