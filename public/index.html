@@ -1789,7 +1789,7 @@ function rollWep(i, type) {
     const w = weapons[i];
     let res = 0;
     if (type === 'atk') res = Math.floor(Math.random() * 20) + 1 + (parseInt(w.bonus) || 0);
-    else { const m = w.dmg.match(/(\d+)d(\d+)/); if(m) { for(let j=0; j<parseInt(m[1]); j++) res += Math.floor(Math.random()*parseInt(m[2]))+1; } else res = parseInt(w.dmg)||0; }>
+    else { const m = w.dmg.match(/(\d+)d(\d+)/); if(m) { for(let j=0; j<parseInt(m[1]); j++) res += Math.floor(Math.random()*parseInt(m[2]))+1; } else res = parseInt(w.dmg)||0; }
     openModal('modal-dice');
     document.getElementById('dice-result').innerHTML = `${w.name} (${type}): <b>${res}</b>`;
 }
