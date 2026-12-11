@@ -1925,29 +1925,23 @@ function toggleTagFilter(tag) {
 
 // --- БЕСТИАРИЙ ---
 function switchDatabaseTab(tab, el) {
-    // Убираем активный класс со всех кнопок под-вкладок
-    document.querySelectorAll('#page-database .main-tab').forEach(t => t.classList.remove('active'));
+    // Убираем активность с кнопок под-вкладок
+    document.querySelectorAll('#page-database > .main-tabs .main-tab').forEach(t => t.classList.remove('active'));
     if(el) el.classList.add('active');
     
-    // Жестко переключаем display
     const spellsTab = document.getElementById('db-spells-tab');
     const bestiaryTab = document.getElementById('db-bestiary-tab');
 
     if (tab === 'spells') {
-        spellsTab.style.setProperty('display', 'block', 'important');
-        spellsTab.classList.add('active');
-        bestiaryTab.style.setProperty('display', 'none', 'important');
-        bestiaryTab.classList.remove('active');
+        if (spellsTab) { spellsTab.style.display = 'block'; spellsTab.classList.add('active'); }
+        if (bestiaryTab) { bestiaryTab.style.display = 'none'; bestiaryTab.classList.remove('active'); }
         
-        // Принудительно перерисовываем всё
         renderTagFilters();
         filterDatabase();
         loadSpellModeration();
     } else if (tab === 'bestiary') {
-        bestiaryTab.style.setProperty('display', 'block', 'important');
-        bestiaryTab.classList.add('active');
-        spellsTab.style.setProperty('display', 'none', 'important');
-        spellsTab.classList.remove('active');
+        if (bestiaryTab) { bestiaryTab.style.display = 'block'; bestiaryTab.classList.add('active'); }
+        if (spellsTab) { spellsTab.style.display = 'none'; spellsTab.classList.remove('active'); }
         
         filterBestiary();
         loadBestiaryModeration();
@@ -2770,20 +2764,30 @@ function openModal(id) {
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showToast(m, c='#333') { const t = document.getElementById('toast'); t.textContent = m; t.style.backgroundColor = c; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
 function switchTab(id, el) {
-    document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+    // 1. Убираем активность со всех главных кнопок
+    document.querySelectorAll('#main-app-tabs .main-tab').forEach(t => t.classList.remove('active'));
+    
+    // 2. Скрываем ВСЕ страницы
+    document.querySelectorAll('#main-app > .page-content').forEach(p => {
+        p.classList.remove('active');
+        p.style.display = 'none'; // Жестко скрываем
+    });
+    
+    // 3. Активируем нужную кнопку
     if(el) el.classList.add('active'); 
     
+    // 4. Показываем нужную страницу
     const page = document.getElementById('page-' + id);
     if(page) {
         page.classList.add('active');
-        page.style.setProperty('display', 'block', 'important'); // На всякий случай
+        page.style.display = 'block'; // Жестко показываем
     }
     
+    // 5. Логика для каждой вкладки
     if (id === 'database') {
-        // Когда заходим в Базу, принудительно показываем вкладку Заклинаний
-        const spellsTabBtn = document.querySelector('#page-database .main-tab'); // Первая кнопка (Заклинания)
-        switchDatabaseTab('spells', spellsTabBtn);
+        // Принудительно открываем под-вкладку Заклинаний
+        const spellsTabBtn = document.querySelector('#page-database .main-tab');
+        if (spellsTabBtn) switchDatabaseTab('spells', spellsTabBtn);
     }
     if (id === 'player') { 
         loadCharacters();
