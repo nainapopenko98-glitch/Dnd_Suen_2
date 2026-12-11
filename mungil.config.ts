@@ -1,6 +1,6 @@
 export default {
   appUrl: 'https://dndsuen2-production.up.railway.app',
-  trustedOrigins: ['https://localhost', 'http://localhost', 'https://dndsuen2-production.up.railway.app'],
+  allowedOrigins: ['https://localhost', 'http://localhost', 'https://dndsuen2-production.up.railway.app'],
   server: { host: '0.0.0.0', port: 8787 },
   static: { dir: './public', spa: true },
   database: { file: './data/mungil.db' },
