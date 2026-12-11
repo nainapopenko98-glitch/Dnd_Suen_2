@@ -1,14 +1,11 @@
 export default {
-  appUrl: 'https://dndsuen2-production.up.railway.app', // <-- ВАШ URL RAILWAY
+  appUrl: 'https://dndsuen2-production.up.railway.app',
+  trustedOrigins: ['https://localhost', 'http://localhost', 'https://dndsuen2-production.up.railway.app'],
   server: { host: '0.0.0.0', port: 8787 },
   static: { dir: './public', spa: true },
   database: { file: './data/mungil.db' },
   storage: { local: { dir: './data/files' } },
   auth: { allowSignup: true },
-    cors: {
-    origin: ['https://localhost', 'http://localhost', 'https://dndsuen2-production.up.railway.app'],
-    credentials: true
-  },
   tables: [
     {
       name: 'rooms',
