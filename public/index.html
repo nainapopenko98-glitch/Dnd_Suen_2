@@ -462,7 +462,7 @@
         <button class="close-modal" onclick="closeModal('modal-weapons')">✕</button>
         <h2>Оружие</h2>
         <table style="width:100%; border-collapse:collapse; margin-bottom:15px; font-size:0.9rem;">
-            <thead><tr><th>Название</th>Бонус<th>Урон</th><th>Действия</th><th></th></tr></thead>
+            <thead><tr><th>Название</th><th>Бонус</th><th>Урон</th><th>Действия</th><th></th></tr></thead>
             <tbody id="weapon-list"></tbody>
         </table>
         <div style="display:flex; gap:10px; justify-content:flex-end;">
@@ -1004,7 +1004,7 @@ async function loadMyRooms() {
         // --- НОВОЕ: Владелец всегда Мастер ---
         const isOwner = room.owner_id === currentUser.id;
         const myRoleInRoom = myMemberRecords.find(m => m.room_code === room.code)?.role;
-        const isDM = isOwner || myRoleInRoom === 'dm'; // <--- Владелец ВСЕГДА Мастер>
+        const isDM = isOwner || myRoleInRoom === 'dm'; // <--- Владелец ВСЕГДА Мастер
         
         // Считаем персонажей, за которых я играю в этой комнате
         const myCharsInRoom = myMemberRecords
@@ -1452,7 +1452,7 @@ async function confirmJoinRoom() {
                 role: 'player', 
                 status: 'pending',
                 character_id: cb.value,
-                nickname: nickname.trim() // <--- СОХРАНЯЕМ НИК>
+                nickname: nickname.trim() // <--- СОХРАНЯЕМ НИК
             });
         }
         showToast(`Отправлено ${checkboxes.length} заявок! Ожидайте одобрения.`, '#f39c12');
@@ -1501,9 +1501,9 @@ if (activeCharId) {
 
     updatePlayableChars();
     renderTeam();
-    renderTabs(); // <--- ДОБАВИТЬ>
+    renderTabs(); // <--- ДОБАВИТЬ
     if (activeCharId) {
-        renderPlayerCards(); // <--- ДОБАВИТЬ>
+        renderPlayerCards(); // <--- ДОБАВИТЬ
     }
     
     if (playableCharacters.length > 0) {
@@ -1809,7 +1809,7 @@ function rollDice() {
     let total = 0, det = [];
     diceQueue.forEach(d => {
         let r = [];
-        for(let i=0; i<d.count; i++) { const v = Math.floor(Math.random()*d.sides)+1; r.push(v); total+=v; }>
+        for(let i=0; i<d.count; i++) { const v = Math.floor(Math.random()*d.sides)+1; r.push(v); total+=v; }
         total += d.mod;
         det.push(`${d.count}d${d.sides}(${r.join(',')})${d.mod?(d.mod>0?'+'+d.mod:d.mod):''}`);
     });
@@ -2415,7 +2415,7 @@ async function addToMyList(id) {
 }
 
 async function castSpell(cost, name) {
-    if(currentMana < cost) { showToast('Мало маны!', '#f44336'); return; }>
+    if(currentMana < cost) { showToast('Мало маны!', '#f44336'); return; }
     currentMana -= cost;
     saveCharacterSettings(); updateUI();
     showToast(`✨ ${name} (-${cost})`, '#4caf50');
@@ -2624,7 +2624,7 @@ async function applyDamage() {
         
         if (checkbox.checked) {
             const amount = parseInt(input.value) || 0;
-            if (amount <= 0) { showToast(`Введите урон для ${c.name}`, '#f39c12'); hasErrors = true; continue; }>
+            if (amount <= 0) { showToast(`Введите урон для ${c.name}`, '#f39c12'); hasErrors = true; continue; }
             
             if (!c.data) c.data = {};
             c.data.currentHp = Math.max(0, (c.data.currentHp || 100) - amount);
@@ -2762,7 +2762,7 @@ function switchTab(id, el) {
     if (id === 'database') {
         filterDatabase();
         loadSpellModeration();
-        renderTagFilters(); // <--- ДОБАВИТЬ ЭТО>
+        renderTagFilters(); // <--- ДОБАВИТЬ ЭТО
     }
     if (id === 'player') { 
         loadCharacters();
@@ -2821,8 +2821,8 @@ async function handleImport(event) {
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
         
-        renderTagFilters(); // <--- ДОЛЖНО БЫТЬ ЗДЕСЬ>
-        renderTagLegend();  // <--- И ЭТО>
+        renderTagFilters(); // <--- ДОЛЖНО БЫТЬ ЗДЕСЬ
+        renderTagLegend();  // <--- И ЭТО
         await enterSandbox();
     }
 })();
