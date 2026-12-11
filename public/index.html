@@ -2849,6 +2849,9 @@ async function handleImport(event) {
         renderTagFilters(); // <--- ДОЛЖНО БЫТЬ ЗДЕСЬ
         renderTagLegend();  // <--- И ЭТО
         await enterSandbox();
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater) {
+    window.Capacitor.Plugins.CapacitorUpdater.notifyAppReady();
+}
     }
 })();
 </script>
