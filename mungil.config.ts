@@ -5,6 +5,10 @@ export default {
   database: { file: './data/mungil.db' },
   storage: { local: { dir: './data/files' } },
   auth: { allowSignup: true },
+    cors: {
+    origin: ['https://localhost', 'http://localhost', 'https://dndsuen2-production.up.railway.app'],
+    credentials: true
+  },
   tables: [
     {
       name: 'rooms',
