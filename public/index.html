@@ -435,7 +435,7 @@
 <!-- ВКЛАДКА: БОЙ -->
 <div id="page-battle" class="page-content" style="padding: 15px;">
     <div id="battle-controls" style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
-        <button class="btn-save" onclick="startBattle()" style="flex:1; min-width:120px;">🎲 Начать бой</button>
+        <button class="btn-save" onclick="openBattleSelect()">🎲 Начать бой</button>
         <button class="btn-save" onclick="rollInitiative()" style="flex:1; min-width:120px; background:var(--warning);">🎯 Инициатива</button>
         <button class="btn-cancel" onclick="endBattle()" style="flex:1; min-width:120px; color:var(--danger);">🏁 Завершить бой</button>
     </div>
@@ -444,11 +444,11 @@
     <hr style="border-color:var(--border-color); margin:20px 0;">
     <div id="battle-monsters" class="container" style="padding:0;"></div>
     <div id="battle-actions" style="display:none; margin-top:20px; flex-wrap:wrap; gap:10px; justify-content:center;">
-        <button class="btn-save" onclick="openAttackWeaponModal()" style="flex:1; min-width:140px; background:var(--warning);">⚔️ Атака оружием</button>
-        <button class="btn-save" onclick="openAttackSpellModal()" style="flex:1; min-width:140px; background:var(--mana-color);">🔮 Атака заклинанием</button>
-        <button class="btn-save" onclick="openBonusAttackModal()" style="flex:1; min-width:140px; background:var(--info-box);">✨ Бонусная атака</button>
-        <button class="btn-cancel" onclick="nextTurn()" style="flex:1; min-width:140px; background:var(--success); color:white;">⏭ Завершить ход</button>
-    </div>
+    <button class="btn-save" onclick="openAttackWeaponModal()" style="flex:1; min-width:140px; background:var(--warning);">⚔️ Атака оружием</button>
+    <button class="btn-save" onclick="openAttackSpellModal()" style="flex:1; min-width:140px; background:var(--mana-color);">🔮 Атака заклинанием</button>
+    <button class="btn-save" onclick="openBonusAttackModal()" style="flex:1; min-width:140px; background:var(--info-box);">✨ Бонусная атака</button>
+    <button class="btn-cancel" onclick="nextTurn()" style="flex:1; min-width:140px; background:var(--success); color:white;">⏭ Завершить ход</button>
+</div>
 </div>
 
 <!-- ВКЛАДКА: ДРУЗЬЯ (ДОБАВИТЬ СЮДА, ПОСЛЕ page-team) -->
@@ -744,6 +744,32 @@
     </div>
 </div>
 
+<div class="modal-overlay" id="modal-attack-weapon">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-attack-weapon')">✕</button>
+        <h2>Атака оружием</h2>
+        <div id="attack-weapon-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-attack-spell">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-attack-spell')">✕</button>
+        <h2>Атака заклинанием</h2>
+        <div id="attack-spell-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+</div>
+
+<!-- МОДАЛКА: ВЫБОР ПЕРСОНАЖЕЙ ДЛЯ БОЯ -->
+<div class="modal-overlay" id="modal-battle-select">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-battle-select')">✕</button>
+        <h2>Кто участвует в бою?</h2>
+        <div id="battle-select-list" style="display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; margin-bottom:15px;"></div>
+        <button class="btn-save" onclick="confirmStartBattle()">Начать бой</button>
+    </div>
+</div>
+
 <!-- МОДАЛКА: СОСТОЯНИЯ И ИСТОЩЕНИЕ -->
 <div class="modal-overlay" id="modal-conditions">
     <div class="modal" style="max-width: 400px;">
@@ -994,17 +1020,37 @@ async function loadBattle() {
     } catch (e) { console.error(e); }
 }
 
-async function startBattle() {
+function openBattleSelect() {
     if (!currentRoom) return;
     if (!characters.length) { showToast('Нет персонажей в комнате', '#f39c12'); return; }
     
-    const order = characters.map(c => ({
+    const container = document.getElementById('battle-select-list');
+    container.innerHTML = characters.map(c => `
+        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border:1px solid var(--border-color); border-radius:5px;">
+            <input type="checkbox" value="${c.id}" checked style="width:20px; height:20px;">
+            <span>${escapeHtml(c.name)}</span>
+        </label>
+    `).join('');
+    
+    openModal('modal-battle-select');
+}
+
+async function confirmStartBattle() {
+    const checkboxes = document.querySelectorAll('#battle-select-list input[type="checkbox"]:checked');
+    if (checkboxes.length === 0) { showToast('Выберите хотя бы одного', '#f39c12'); return; }
+    
+    const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+    const selectedChars = characters.filter(c => selectedIds.includes(c.id));
+    
+    const order = selectedChars.map(c => ({
         id: c.id,
         type: 'char',
         name: c.name,
         init: 0,
         hp: c.data?.currentHp || 100,
         maxHp: c.data?.maxHp || 100,
+        mana: c.data?.currentMana || 0,
+        maxMana: c.data?.maxMana || 50,
         conditions: c.data?.conditions || [],
         avatar: c.data?.avatar || ''
     }));
@@ -1017,6 +1063,7 @@ async function startBattle() {
             active: true
         });
         currentBattle = created;
+        closeModal('modal-battle-select');
         showToast('Бой начат!', '#4caf50');
         renderBattle();
     } catch (e) { showToast(e.message, '#f44336'); }
@@ -1053,6 +1100,7 @@ function renderBattleCard(entity, idx, currentIdx) {
                     <div class="team-name">${escapeHtml(entity.name)} ${isCurrent ? '🟢' : ''}</div>
                     <div class="team-stats">
                         <span class="hp">❤️ ${entity.hp}/${entity.maxHp}</span>
+                        ${entity.mana !== undefined ? `<span class="mana">🔮 ${entity.mana}/${entity.maxMana || 50}</span>` : ''}
                         ${entity.init ? `<span class="mana">🎯 ${entity.init}</span>` : ''}
                     </div>
                 </div>
@@ -1099,13 +1147,16 @@ async function nextTurn() {
 }
 
 async function endBattle() {
-    if (!currentBattle) return;
-    if (!confirm('Завершить бой?')) return;
+    if (!currentBattle) { showToast('Бой не начат', '#f39c12'); return; }
+    if (!confirm('Завершить бой? Все данные боя будут удалены.')) return;
     try {
-        await apiRequest(`/combats/${currentBattle.id}`, 'PATCH', { active: false });
+        await apiRequest(`/combats/${currentBattle.id}`, 'DELETE');
         currentBattle = null;
-        showToast('Бой завершён', '#f39c12');
-        loadBattle();
+        document.getElementById('battle-status').textContent = 'Бой завершён.';
+        document.getElementById('battle-players').innerHTML = '';
+        document.getElementById('battle-monsters').innerHTML = '';
+        document.getElementById('battle-actions').style.display = 'none';
+        showToast('Бой завершён и очищен', '#f39c12');
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 
@@ -1619,6 +1670,68 @@ async function leaveRoom(roomCode) {
             await loadMyRooms();
         }
     } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+function openAttackWeaponModal() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) { showToast('Нет активного персонажа', '#f39c12'); return; }
+    const weapons = c.data?.weapons || [];
+    if (weapons.length === 0) { showToast('Нет оружия', '#f39c12'); return; }
+    
+    const container = document.getElementById('attack-weapon-list');
+    container.innerHTML = weapons.map((w, i) => `
+        <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="doAttackWeapon(${i})">
+            ${escapeHtml(w.name)} (${w.bonus || '+0'}, ${w.dmg || '1d6'})
+        </button>
+    `).join('');
+    openModal('modal-attack-weapon');
+}
+
+function doAttackWeapon(idx) {
+    const c = characters.find(x => x.id === activeCharId);
+    const w = c.data?.weapons?.[idx];
+    if (!w) return;
+    
+    const roll = Math.floor(Math.random() * 20) + 1;
+    const bonus = parseInt(w.bonus) || 0;
+    const total = roll + bonus;
+    
+    showToast(`${w.name}: d20(${roll}) + ${bonus} = ${total}`, '#4caf50');
+    closeModal('modal-attack-weapon');
+}
+
+function openAttackSpellModal() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) { showToast('Нет активного персонажа', '#f39c12'); return; }
+    
+    // Загружаем заклинания персонажа
+    apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`).then(data => {
+        let allSpells = data.items || data;
+        if (!Array.isArray(allSpells)) allSpells = [];
+        const mySpells = allSpells.filter(s => s.data?.owner === activeCharId);
+        
+        if (mySpells.length === 0) { showToast('Нет заклинаний', '#f39c12'); return; }
+        
+        const container = document.getElementById('attack-spell-list');
+        container.innerHTML = mySpells.map(s => `
+            <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="doAttackSpell('${s.id}')">
+                ${escapeHtml(s.name)} (${s.data?.level === 0 ? 'Заговор' : s.data?.level + ' ур.'})
+            </button>
+        `).join('');
+        openModal('modal-attack-spell');
+    });
+}
+
+function doAttackSpell(spellId) {
+    // Упрощённо: бросаем d20 + модификатор Интеллекта (или Харизмы)
+    const c = characters.find(x => x.id === activeCharId);
+    const stats = c.data?.stats || { int: 10 };
+    const mod = Math.floor((stats.int - 10) / 2);
+    const roll = Math.floor(Math.random() * 20) + 1;
+    const total = roll + mod;
+    
+    showToast(`Заклинание: d20(${roll}) + ${mod} = ${total}`, '#4caf50');
+    closeModal('modal-attack-spell');
 }
 
 function saveNickname() {
