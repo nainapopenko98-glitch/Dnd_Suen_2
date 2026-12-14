@@ -480,6 +480,20 @@
     </div>
 </div>
 
+<!-- МОДАЛКА: ВЫБОР ПАПКИ ДЛЯ ЗАКЛИНАНИЯ -->
+<div class="modal-overlay" id="modal-select-folder">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-select-folder')">✕</button>
+        <h2>В какую папку добавить?</h2>
+        <div id="folder-select-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px;"></div>
+        <div class="form-group">
+            <label>Или создайте новую папку:</label>
+            <input type="text" id="new-folder-name" placeholder="Название папки" style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+        </div>
+        <button class="btn-save" onclick="confirmFolderSelect()">Добавить</button>
+    </div>
+</div>
+
 <!-- МОДАЛКА: ВЫБОР ЦЕЛИ -->
 <div class="modal-overlay" id="modal-target-select">
     <div class="modal" style="max-width: 400px;">
@@ -3321,11 +3335,76 @@ function openSpellModalFromView() {
     });
 }
 
+let pendingSpellId = null;
+
 function addToMyListFromView() {
     if (!currentViewSpellId) return;
-    const id = currentViewSpellId;
+    pendingSpellId = currentViewSpellId;
     closeModal('modal-view-spell');
-    addToMyList(id);
+    
+    // Загружаем папки персонажа
+    const c = characters.find(x => x.id === activeCharId);
+    let folders = c?.data?.folders || ['Все', 'Бой', 'Утилита'];
+    if (!folders.includes('Все')) folders.unshift('Все');
+    
+    const container = document.getElementById('folder-select-list');
+    container.innerHTML = folders.map(f => `
+        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:5px; border:1px solid var(--border-color); border-radius:5px;">
+            <input type="radio" name="folder-select" value="${f}" ${f === 'Все' ? 'checked' : ''}>
+            <span>${escapeHtml(f)}</span>
+        </label>
+    `).join('');
+    
+    document.getElementById('new-folder-name').value = '';
+    openModal('modal-select-folder');
+}
+
+function confirmFolderSelect() {
+    if (!pendingSpellId) return;
+    const selected = document.querySelector('input[name="folder-select"]:checked');
+    const newFolder = document.getElementById('new-folder-name').value.trim();
+    
+    let folder = selected ? selected.value : 'Все';
+    if (newFolder) folder = newFolder;
+    
+    closeModal('modal-select-folder');
+    addToMyListWithFolder(pendingSpellId, folder);
+    pendingSpellId = null;
+}
+
+async function addToMyListWithFolder(spellId, folder) {
+    try {
+        const spellsData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
+        let allSpells = spellsData.items || spellsData;
+        if (!Array.isArray(allSpells)) allSpells = [];
+        const base = allSpells.find(s => s.id === spellId);
+        if (!base) { showToast('Заклинание не найдено', '#f44336'); return; }
+        
+        const payload = {
+            room_code: currentRoom.code,
+            name: base.name,
+            status: 'approved',
+            data: { ...base.data, owner: activeCharId, folder }
+        };
+        
+        await apiRequest('/spells', 'POST', payload);
+        
+        // Добавляем папку в список папок персонажа, если её нет
+        const c = characters.find(x => x.id === activeCharId);
+        if (c) {
+            if (!c.data) c.data = {};
+            if (!c.data.folders) c.data.folders = ['Все'];
+            if (!c.data.folders.includes(folder)) {
+                c.data.folders.push(folder);
+                await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
+            }
+        }
+        
+        renderPlayerCards();
+        showToast(`Добавлено в папку: ${folder}`, '#4caf50');
+    } catch (e) {
+        showToast(e.message, '#f44336');
+    }
 }
 
 function openSpellModal(spell = null) {
