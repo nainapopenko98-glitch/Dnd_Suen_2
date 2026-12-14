@@ -278,6 +278,47 @@
     </div>
 </div>
 
+ <!-- ВКЛАДКА: БАЗА ЗАКЛИНАНИЙ -->
+    <div id="page-database" class="page-content">
+    <!-- Под-вкладки -->
+    <div class="main-tabs" style="position: static; background: transparent; border-bottom: 1px solid var(--border-color); margin-bottom: 15px;">
+        <div class="main-tab active" onclick="switchDatabaseTab('spells', this)">📖 Заклинания</div>
+        <div class="main-tab" onclick="switchDatabaseTab('bestiary', this)">🐉 Бестиарий</div>
+    </div>
+
+    <!-- ВКЛАДКА: ЗАКЛИНАНИЯ -->
+    <div id="db-spells-tab" class="page-content active">
+        <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
+            <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
+                <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
+                <button class="btn-icon" onclick="openModal('modal-tag-legend')" title="Справка по тегам" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--info-box); color: white; font-weight: bold;">ℹ️</button>
+                <button class="btn-icon btn-add-db" onclick="openSpellModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
+            </div>
+        </div>
+        <div id="tag-filters-panel" style="padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); overflow-x: auto; white-space: nowrap;"></div>
+        <div id="spell-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
+            <h3>Заклинания на модерации</h3>
+            <div id="spell-pending-container"></div>
+        </div>
+        <div class="container" id="db-container"></div>
+    </div>
+
+    <!-- ВКЛАДКА: БЕСТИАРИЙ -->
+    <div id="db-bestiary-tab" class="page-content" style="display: none;">
+        <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
+            <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
+                <input type="text" id="bestiary-search-input" placeholder="Поиск по названию..." oninput="filterBestiary()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
+                <button class="btn-icon" onclick="openBestiaryModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
+            </div>
+        </div>
+        <div id="bestiary-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
+            <h3>Монстры на модерации</h3>
+            <div id="bestiary-pending-container"></div>
+        </div>
+        <div class="container" id="bestiary-container"></div>
+    </div>
+</div>
+
     <!-- ВКЛАДКА: ГРУППА -->
 <div id="page-team" class="page-content" style="padding: 15px;">
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
