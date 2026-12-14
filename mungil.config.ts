@@ -92,8 +92,8 @@ export default {
   name: 'combats',
   fields: [
     { name: 'room_code', type: 'text', required: true },
-    { name: 'order', type: 'text' }, // <-- было json, стало text
-    { name: 'current_turn', type: 'number', default: 0 },
+    { name: 'order', type: 'json' },
+    { name: 'current_turn', type: 'integer', default: 0 }, // <-- было number, стало integer
     { name: 'active', type: 'boolean', default: true },
   ],
   rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
