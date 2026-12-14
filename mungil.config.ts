@@ -89,15 +89,15 @@ export default {
       indexes: ['room_code'],
     },
     {
-      name: 'combats',
-      fields: [
-        { name: 'room_code', type: 'text', required: true },
-        { name: 'order', type: 'json' },
-        { name: 'current_turn', type: 'number', default: 0 },
-        { name: 'active', type: 'boolean', default: true },
-      ],
-      rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
-      indexes: ['room_code'],
-    },
+  name: 'combats',
+  fields: [
+    { name: 'room_code', type: 'text', required: true },
+    { name: 'order', type: 'text' }, // <-- было json, стало text
+    { name: 'current_turn', type: 'number', default: 0 },
+    { name: 'active', type: 'boolean', default: true },
+  ],
+  rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
+  indexes: ['room_code'],
+},
   ],
 };
