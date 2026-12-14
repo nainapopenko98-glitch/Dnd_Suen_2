@@ -437,7 +437,7 @@
     <div id="battle-actions" style="display:none; margin-top:20px; flex-wrap:wrap; gap:10px; justify-content:center;">
     <button class="btn-save" onclick="openAttackWeaponModal()" style="flex:1; min-width:140px; background:var(--warning);">⚔️ Атака оружием</button>
     <button class="btn-save" onclick="openAttackSpellModal()" style="flex:1; min-width:140px; background:var(--mana-color);">🔮 Атака заклинанием</button>
-    <button class="btn-save" onclick="openBonusAttackModal()" style="flex:1; min-width:140px; background:var(--info-box);">✨ Бонусная атака</button>
+    <button class="btn-save" onclick="doBonusAttack()" style="flex:1; min-width:140px; background:var(--info-box);">✨ Бонусная атака</button>
     <button class="btn-cancel" onclick="nextTurn()" style="flex:1; min-width:140px; background:var(--success); color:white;">⏭ Завершить ход</button>
 </div>
 </div>
@@ -1124,6 +1124,11 @@ function setDiceMode(mode) {
     document.getElementById('btn-dis').style.color = mode === 'dis' ? 'white' : 'var(--text-main)';
 }
 
+function doBonusAttack() {
+    showToast('Бонусная атака: опишите действие и бросьте кубы', '#f39c12');
+    openModal('modal-dice');
+}
+    
 let currentPlayerSpell = null;
 
 function openViewPlayerSpell(spellId) {
@@ -2826,7 +2831,6 @@ function switchDatabaseTab(tab, el) {
         if (spellsTab) { spellsTab.style.display = 'none'; spellsTab.classList.remove('active'); }
         
         filterBestiary();
-        loadBestiaryModeration();
     }
 }
 
@@ -2883,14 +2887,12 @@ async function approveBestiary(id, isAdmin) {
     await apiRequest(`/bestiary/${id}`, 'PATCH', { status: 'approved', room_code: isAdmin ? 'global' : currentRoom.code });
     showToast('Монстр одобрен!', '#4caf50');
     filterBestiary();
-    loadBestiaryModeration();
 }
 
 async function rejectBestiary(id) {
     await apiRequest(`/bestiary/${id}`, 'DELETE');
     showToast('Монстр удален', '#f44336');
     filterBestiary();
-    loadBestiaryModeration();
 }
 
 function openBestiaryModal(monster = null) {
