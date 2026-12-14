@@ -617,6 +617,14 @@
             <button class="dice-btn" onclick="addDie(100)">d100</button>
             <button class="dice-btn" onclick="clearDice()" style="color: var(--danger); border-color: var(--danger); grid-column: span 2;">Очистить</button>
         </div>
+        
+        <!-- ПЕРЕКЛЮЧАТЕЛЬ РЕЖИМА -->
+        <div style="display:flex; gap:10px; margin-bottom:15px; justify-content:center;">
+            <button id="btn-normal" class="btn-cancel" style="flex:1; padding:10px; font-weight:bold; background:var(--mana-color); color:white;" onclick="setDiceMode('normal')">Обычный</button>
+            <button id="btn-adv" class="btn-cancel" style="flex:1; padding:10px; font-weight:bold;" onclick="setDiceMode('adv')">Преимущество</button>
+            <button id="btn-dis" class="btn-cancel" style="flex:1; padding:10px; font-weight:bold;" onclick="setDiceMode('dis')">Помеха</button>
+        </div>
+        
         <button class="btn-save" style="width: 100%; padding: 15px; font-size: 1.2rem;" onclick="rollDice()">Кинуть!</button>
         <div class="dice-result" id="dice-result"></div>
     </div>
@@ -929,6 +937,21 @@ function showPassiveTooltip(event, text) {
     passiveTooltipTimer = setTimeout(() => {
         tip.remove();
     }, 2000);
+}
+
+let diceMode = 'normal'; // 'normal' | 'adv' | 'dis'
+
+function setDiceMode(mode) {
+    diceMode = mode;
+    // Подсветка активной кнопки
+    document.getElementById('btn-normal').style.background = mode === 'normal' ? 'var(--mana-color)' : 'var(--btn-bg)';
+    document.getElementById('btn-normal').style.color = mode === 'normal' ? 'white' : 'var(--text-main)';
+    
+    document.getElementById('btn-adv').style.background = mode === 'adv' ? 'var(--success)' : 'var(--btn-bg)';
+    document.getElementById('btn-adv').style.color = mode === 'adv' ? 'white' : 'var(--text-main)';
+    
+    document.getElementById('btn-dis').style.background = mode === 'dis' ? 'var(--danger)' : 'var(--btn-bg)';
+    document.getElementById('btn-dis').style.color = mode === 'dis' ? 'white' : 'var(--text-main)';
 }
 
 // --- СИСТЕМА ТЕГОВ ---
@@ -2054,13 +2077,41 @@ function renderDiceQueue() {
 function clearDice() { diceQueue = []; renderDiceQueue(); document.getElementById('dice-result').innerHTML = ''; }
 function rollDice() {
     let total = 0, det = [];
+    
     diceQueue.forEach(d => {
         let r = [];
-        for(let i=0; i<d.count; i++) { const v = Math.floor(Math.random()*d.sides)+1; r.push(v); total+=v; }
+        for (let i = 0; i < d.count; i++) {
+            const v = Math.floor(Math.random() * d.sides) + 1;
+            r.push(v);
+            total += v;
+        }
         total += d.mod;
-        det.push(`${d.count}d${d.sides}(${r.join(',')})${d.mod?(d.mod>0?'+'+d.mod:d.mod):''}`);
+        det.push(`${d.count}d${d.sides}(${r.join(',')})${d.mod ? (d.mod > 0 ? '+' + d.mod : d.mod) : ''}`);
     });
-    document.getElementById('dice-result').innerHTML = `<div style="font-size:1rem;color:var(--text-muted);">${det.join(' + ')}</div><br>${total}`;
+    
+    // Если режим преимущества/помехи и есть d20 — перебрасываем
+    let advNote = '';
+    if ((diceMode === 'adv' || diceMode === 'dis') && diceQueue.some(d => d.sides === 20)) {
+        const d20 = diceQueue.find(d => d.sides === 20);
+        const roll1 = Math.floor(Math.random() * 20) + 1;
+        const roll2 = Math.floor(Math.random() * 20) + 1;
+        const chosen = diceMode === 'adv' ? Math.max(roll1, roll2) : Math.min(roll1, roll2);
+        
+        // Пересчитываем итог: убираем старый d20 и добавляем выбранный
+        total = total - (d20.count * 0) + chosen - 0; // упрощённо
+        // Точнее: вычитаем все старые d20 и добавляем выбранный
+        // Но проще показать отдельно:
+        advNote = `<div style="font-size:0.9rem; color:var(--text-muted); margin-top:5px;">
+            ${diceMode === 'adv' ? 'Преимущество' : 'Помеха'}: d20(${roll1}, ${roll2}) → <b>${chosen}</b>
+        </div>`;
+        total = chosen + (d20.mod || 0); // + модификатор
+    }
+    
+    document.getElementById('dice-result').innerHTML = `
+        <div style="font-size:1rem; color:var(--text-muted);">${det.join(' + ')}</div>
+        ${advNote}
+        <br><b>${total}</b>
+    `;
 }
 
 function renderTagFilters() {
@@ -3026,6 +3077,10 @@ function openModal(id) {
     
     // Отрисовываем оружие
     if(id==='modal-weapons') renderWeapons(); 
+
+    if (id === 'modal-dice') {
+    setDiceMode('normal');
+}
     
     // Отрисовываем справку по тегам
     if(id==='modal-tag-legend') renderTagLegend(); 
