@@ -372,16 +372,14 @@
         <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
         <h2>Настройки персонажа</h2>
         
-        <!-- НОВОЕ ПОЛЕ ДЛЯ НИКА -->
-        <div class="form-group">
-            <label>Ник персонажа</label>
-            <input type="text" id="char-nickname-input" placeholder="Введите имя..." style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
-        </div>
-
-        <!-- Кнопка сохранения ника -->
-        <div class="modal-buttons" style="margin-top:10px;">
-            <button class="btn-save" onclick="saveNickname()">💾 Сохранить ник</button>
-        </div>
+        <!-- Ник игрока в комнате -->
+<div class="form-group" style="margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+    <label>Ник игрока в комнате</label>
+    <input type="text" id="player-nickname-input" placeholder="Введите ник..." style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+</div>
+<div class="modal-buttons" style="margin-top:10px;">
+    <button class="btn-save" onclick="savePlayerNickname()">💾 Сохранить ник в комнате</button>
+</div>
 
         <div style="margin-top:15px; border-top:1px solid var(--border-color); padding-top:15px; display:flex; flex-direction:column; gap:10px;">
             <button class="btn-cancel" onclick="createCharacter()">➕ Создать нового</button>
@@ -1218,18 +1216,29 @@ async function leaveRoom(roomCode) {
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 
-function saveNickname() {
-    const newName = document.getElementById('char-nickname-input').value.trim();
-    if (!newName) { showToast('Введите ник', '#f39c12'); return; }
+async function savePlayerNickname() {
+    const newNick = document.getElementById('player-nickname-input').value.trim();
+    if (!newNick) { showToast('Введите ник', '#f39c12'); return; }
     
-    const c = characters.find(x => x.id === activeCharId);
-    if (!c) return;
-    
-    c.name = newName;
-    saveCharacterSettings();
-    updateCharSelect();
-    closeModal('modal-char-settings');
-    showToast('Ник обновлен!', '#4caf50');
+    try {
+        // Находим запись room_members для текущего пользователя в текущей комнате
+        const membersData = await apiRequest(`/room_members?filter=room_code=="${currentRoom.code}"&filter=user_id=="${currentUser.id}"`);
+        let members = membersData.items || membersData;
+        
+        if (!Array.isArray(members) || members.length === 0) {
+            showToast('Вы не в этой комнате', '#f44336');
+            return;
+        }
+        
+        // Обновляем ник для всех записей (может быть несколько персонажей)
+        for (const m of members) {
+            await apiRequest(`/room_members/${m.id}`, 'PATCH', { nickname: newNick });
+        }
+        
+        showToast(`Ник "${newNick}" сохранён в комнате ${currentRoom.name}`, '#4caf50');
+    } catch (e) {
+        showToast(e.message, '#f44336');
+    }
 }
 
 async function loadPendingRequests(roomCode) {
@@ -2752,10 +2761,23 @@ function openModal(id) {
     
     // Заполняем поле ника при открытии настроек персонажа
     if(id === 'modal-char-settings') {
-        const c = characters.find(x => x.id === activeCharId);
-        if (c) {
-            document.getElementById('char-nickname-input').value = c.name || '';
-        }
+    const c = characters.find(x => x.id === activeCharId);
+    if (c) {
+        document.getElementById('char-nickname-input').value = c.name || '';
+    }
+    
+    // Загружаем ник игрока в текущей комнате
+    if (currentRoom) {
+        apiRequest(`/room_members?filter=room_code=="${currentRoom.code}"&filter=user_id=="${currentUser.id}"`)
+            .then(data => {
+                let members = data.items || data;
+                if (Array.isArray(members) && members.length > 0 && members[0].nickname) {
+                    document.getElementById('player-nickname-input').value = members[0].nickname;
+                } else {
+                    document.getElementById('player-nickname-input').value = '';
+                }
+            })
+            .catch(e => console.error('Ошибка загрузки ника:', e));
     }
 }
     
