@@ -1970,8 +1970,7 @@ if (c) {
     c.data.ac = acValue;
 }
 
-    const c = characters.find(x => x.id === activeCharId);
-    if (c) {
+if (c) {  // ← используем ту же c, что объявлена выше
         if (!c.data) c.data = {};
         c.data.backstory = backstory;
         c.data.allies = allies;
