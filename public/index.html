@@ -3809,7 +3809,6 @@ function switchTab(id, el) {
  if (id === 'database') {
         const spellsTabBtn = document.querySelector('#page-database .main-tab');
         if (spellsTabBtn) switchDatabaseTab('spells', spellsTabBtn);
-        filterDatabase();
         renderTagFilters();
         updateAdminButtons();
     }
