@@ -2879,38 +2879,6 @@ async function filterBestiary() {
     });
 }
 
-    container.innerHTML = '';
-    panel.style.display = 'block';
-
-    let pending = [];
-    if (isAdmin) {
-        const data = await apiRequest(`/bestiary?filter=status=="pending"`);
-        pending = data.items || data;
-    } else if (isMaster) {
-        const data = await apiRequest(`/bestiary?filter=status=="pending"&filter=room_code=="${currentRoom.code}"`);
-        pending = data.items || data;
-    }
-    if (!Array.isArray(pending)) pending = [];
-
-    if (pending.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted);">Нет монстров на модерации.</p>';
-        return;
-    }
-
-    pending.forEach(b => {
-        const div = document.createElement('div');
-        div.className = 'list-item';
-        div.innerHTML = `
-            <div><b>${escapeHtml(b.name)}</b> (CR: ${b.data?.cr || '?'})</div>
-            <div>
-                <button class="btn-save" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="approveBestiary('${b.id}', ${isAdmin})">✔️</button>
-                <button class="btn-cancel" style="padding:5px 10px; width:auto;" onclick="rejectBestiary('${b.id}')">❌</button>
-            </div>
-        `;
-        container.appendChild(div);
-    });
-}
-
 async function approveBestiary(id, isAdmin) {
     await apiRequest(`/bestiary/${id}`, 'PATCH', { status: 'approved', room_code: isAdmin ? 'global' : currentRoom.code });
     showToast('Монстр одобрен!', '#4caf50');
