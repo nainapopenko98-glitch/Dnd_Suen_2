@@ -480,6 +480,15 @@
     </div>
 </div>
 
+<!-- МОДАЛКА: ВЫБОР ЦЕЛИ -->
+<div class="modal-overlay" id="modal-target-select">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-target-select')">✕</button>
+        <h2>Выберите цель</h2>
+        <div id="target-select-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+</div>
+
 <div class="modal-overlay" id="modal-select-char-for-room">
     <div class="modal">
         <button class="close-modal" onclick="closeModal('modal-select-char-for-room')">✕</button>
@@ -675,6 +684,24 @@
         </div>
         <div class="form-group"><label>Компоненты</label><input type="text" id="add-components" placeholder="Вербальный, Соматический"></div>
         <div class="form-group"><label>Теги (через пробел)</label><input type="text" id="add-tags" placeholder="#урон #огонь"></div>
+
+            <div class="form-group">
+    <label>Тип урона</label>
+    <select id="add-damage-type">
+        <option value="">Нет</option>
+        <option value="огонь">🔥 Огонь</option>
+        <option value="холод">❄️ Холод</option>
+        <option value="молния">⚡ Молния</option>
+        <option value="кислота">🧪 Кислота</option>
+        <option value="яд">☠️ Яд</option>
+        <option value="звук">🔊 Звук</option>
+        <option value="некротика">💀 Некротика</option>
+        <option value="излучение">✨ Излучение</option>
+        <option value="силовое">💫 Силовое</option>
+        <option value="психика">🧠 Психика</option>
+        <option value="физический">⚔️ Физический</option>
+    </select>
+</div>
         
         <!-- НОВЫЕ ПОЛЯ ДЛЯ БОЯ -->
 <div class="form-row">
@@ -871,7 +898,7 @@
     </div>
 </div>
 
-    <div class="modal-overlay" id="modal-add-bestiary">
+   <div class="modal-overlay" id="modal-add-bestiary">
     <div class="modal" style="max-width: 600px;">
         <h2 id="bestiary-modal-title">Новый монстр</h2>
         <input type="hidden" id="edit-bestiary-id" value="">
@@ -907,6 +934,21 @@
             <div class="form-group"><label>МДР</label><input type="text" id="bestiary-wis" placeholder="8"></div>
             <div class="form-group"><label>ХАР</label><input type="text" id="bestiary-cha" placeholder="8"></div>
         </div>
+        
+        <!-- НОВЫЕ ПОЛЯ: СОПРОТИВЛЕНИЯ / УЯЗВИМОСТИ / ИММУНИТЕТЫ -->
+        <div class="form-group">
+            <label>Сопротивления (типы урона через запятую)</label>
+            <input type="text" id="bestiary-resistances" placeholder="огонь, холод, яд">
+        </div>
+        <div class="form-group">
+            <label>Уязвимости (типы урона через запятую)</label>
+            <input type="text" id="bestiary-vulnerabilities" placeholder="излучение, некротика">
+        </div>
+        <div class="form-group">
+            <label>Иммунитеты (типы урона через запятую)</label>
+            <input type="text" id="bestiary-immunities" placeholder="яд, физический">
+        </div>
+        
         <div class="form-group"><label>Описание / Действия *</label><textarea id="bestiary-desc" style="min-height: 150px;"></textarea></div>
         
         <div class="modal-buttons">
@@ -1790,6 +1832,65 @@ function doAttackSpell(spellId) {
             '#4caf50'
         );
         closeModal('modal-attack-spell');
+        
+        // === ПРИМЕНЕНИЕ УРОНА К МОНСТРАМ ===
+        if (!currentBattle) { showToast('Бой не начат', '#f39c12'); return; }
+        const monsters = (currentBattle.order || []).filter(o => o.type === 'monster' && o.hp > 0);
+        if (monsters.length === 0) { showToast('Нет монстров для атаки', '#f39c12'); return; }
+        
+        openTargetSelect(monsters, (monsterId) => {
+            applyDamageToMonster(monsterId, damageTotal, spell.data?.damageType);
+        });
+    });
+}
+
+// Выбор цели (модалка)
+function openTargetSelect(monsterList, callback) {
+    const container = document.getElementById('target-select-list');
+    container.innerHTML = monsterList.map(m => `
+        <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="selectTarget('${m.id}')">
+            ${escapeHtml(m.name)} (HP: ${m.hp}/${m.maxHp})
+        </button>
+    `).join('');
+    window._targetCallback = callback;
+    openModal('modal-target-select');
+}
+
+function selectTarget(monsterId) {
+    closeModal('modal-target-select');
+    if (window._targetCallback) window._targetCallback(monsterId);
+    window._targetCallback = null;
+}
+
+// Применение урона к монстру с учётом сопротивлений/уязвимостей/иммунитетов
+function applyDamageToMonster(monsterId, damage, damageType) {
+    if (!currentBattle) return;
+    const order = currentBattle.order || [];
+    const monster = order.find(o => o.id === monsterId);
+    if (!monster) return;
+    
+    const resistances = monster.resistances || [];
+    const vulnerabilities = monster.vulnerabilities || [];
+    const immunities = monster.immunities || [];
+    
+    let finalDamage = damage;
+    const type = (damageType || '').toLowerCase();
+    
+    if (type && immunities.includes(type)) {
+        finalDamage = 0;
+    } else if (type && resistances.includes(type)) {
+        finalDamage = Math.floor(finalDamage / 2);
+    } else if (type && vulnerabilities.includes(type)) {
+        finalDamage = finalDamage * 2;
+    }
+    
+    monster.hp = Math.max(0, monster.hp - finalDamage);
+    
+    apiRequest(`/combats/${currentBattle.id}`, 'PATCH', { order }).then(() => {
+        renderBattle();
+        if (monster.hp === 0) {
+            showToast(`${monster.name} повержен!`, '#4caf50');
+        }
     });
 }
 
@@ -2700,6 +2801,9 @@ function openBestiaryModal(monster = null) {
     document.getElementById('bestiary-wis').value = monster?.data?.wis || '';
     document.getElementById('bestiary-cha').value = monster?.data?.cha || '';
     document.getElementById('bestiary-desc').value = monster?.data?.desc || '';
+    document.getElementById('bestiary-resistances').value = (monster?.data?.resistances || []).join(', ');
+    document.getElementById('bestiary-vulnerabilities').value = (monster?.data?.vulnerabilities || []).join(', ');
+    document.getElementById('bestiary-immunities').value = (monster?.data?.immunities || []).join(', ');
     document.getElementById('bestiary-quick-paste').value = '';
 }
 
@@ -2735,7 +2839,11 @@ async function saveNewBestiary() {
             int: document.getElementById('bestiary-int').value.trim(),
             wis: document.getElementById('bestiary-wis').value.trim(),
             cha: document.getElementById('bestiary-cha').value.trim(),
-            desc
+            desc,
+            // НОВЫЕ ПОЛЯ: сопротивления, уязвимости, иммунитеты
+            resistances: document.getElementById('bestiary-resistances').value.split(',').map(s => s.trim().toLowerCase()).filter(s => s),
+            vulnerabilities: document.getElementById('bestiary-vulnerabilities').value.split(',').map(s => s.trim().toLowerCase()).filter(s => s),
+            immunities: document.getElementById('bestiary-immunities').value.split(',').map(s => s.trim().toLowerCase()).filter(s => s)
         }
     };
 
@@ -3088,6 +3196,7 @@ async function saveNewSpell() {
             // НОВЫЕ ПОЛЯ ДЛЯ БОЯ
             damageDice: document.getElementById('add-damage-dice').value.trim(),
             damageStat: document.getElementById('add-damage-stat').value || ''
+            damageType: document.getElementById('add-damage-type').value || '',
         }
     };
 
@@ -3144,6 +3253,7 @@ function openSpellModal(spell = null) {
     document.getElementById('quick-paste-area').value = '';
     document.getElementById('add-damage-dice').value = spell?.data?.damageDice || '';
     document.getElementById('add-damage-stat').value = spell?.data?.damageStat || '';
+    document.getElementById('add-damage-type').value = spell?.data?.damageType || '';
 }
 
 function parseSpellText() {
