@@ -188,10 +188,8 @@
             <button onclick="openModal('modal-char-settings')" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.2rem;" title="Настройки персонажа">⚙️</button>
         </div>
         <div style="display:flex; gap:6px; align-items:center; position:relative;">
-            <button onclick="openModal('modal-room-settings')" class="theme-toggle" title="Настройки комнаты">🏠</button>
             <button onclick="exportData()" class="theme-toggle" title="Экспорт JSON">💾</button>
             <button onclick="triggerImport()" class="theme-toggle" title="Импорт JSON">📥</button>
-            <button class="theme-toggle" onclick="toggleColorPicker(event)" title="Цвет акцента">🎨</button>
             <button class="theme-toggle" onclick="toggleTheme()" title="Сменить тему">🌓</button>
             <button class="theme-toggle" onclick="logout()" title="Выйти" style="color: var(--danger);">🚪</button>
             <div class="color-picker" id="color-picker"></div>
@@ -224,58 +222,57 @@
   </div>
 </div>
 
-    <!-- ВКЛАДКА: ПЕРСОНАЖ -->
-    <div id="page-player" class="page-content">
-        <div class="header">
-            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
-                <button style="flex:1; min-width:100px; padding:10px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">📊 Данные</button>
-                <button style="flex:1; min-width:100px; padding:10px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
-                <button style="flex:1; min-width:100px; padding:10px; background:var(--danger); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openDamageModal()">🩸 Урон</button>
-            </div>
-            
-            <div class="stat-row">
-                <div class="stat-box">
-                    <div class="stat-label"><span>❤️ ХП</span></div>
-                    <div class="bar-bg"><div class="bar-fill" id="hp-bar" style="background: var(--hp-color);"></div></div>
-                    <div class="hp-controls" style="margin-top: 5px;">
-                        <button class="hp-btn" onclick="changeHp(-1)">-</button>
-                        <span><span id="current-hp">0</span> / <span id="max-hp-display">0</span></span>
-                        <button class="hp-btn" onclick="changeHp(1)">+</button>
-                    </div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-label"><span>🔮 Мана</span></div>
-                    <div class="bar-bg"><div class="bar-fill" id="mana-bar" style="background: var(--mana-color);"></div></div>
-                    <div class="hp-controls" style="margin-top: 5px;">
-                        <span><span id="current-mana">0</span> / <span id="max-mana-display">0</span></span>
-                    </div>
+   <!-- ВКЛАДКА: ПЕРСОНАЖ -->
+<div id="page-player" class="page-content">
+    <div class="header">
+        <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
+            <button style="flex:1; min-width:100px; padding:10px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">📊 Данные</button>
+            <button style="flex:1; min-width:100px; padding:10px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
+            <button style="flex:1; min-width:100px; padding:10px; background:var(--danger); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openDamageModal()">🩸 Урон</button>
+            <button style="min-width:50px; padding:10px; background:var(--btn-bg); color:var(--text-main); border:none; border-radius:8px; font-weight:bold; cursor:pointer; font-size:1.1rem;" onclick="openModal('modal-char-limits')" title="Настройки лимитов">⚙️</button>
+        </div>
+
+        <div class="stat-row">
+            <div class="stat-box">
+                <div class="stat-label"><span>❤️ ХП</span></div>
+                <div class="bar-bg"><div class="bar-fill" id="hp-bar" style="background: var(--hp-color);"></div></div>
+                <div class="hp-controls" style="margin-top: 5px;">
+                    <button class="hp-btn" onclick="changeHp(-1)">-</button>
+                    <span><span id="current-hp">0</span> / <span id="max-hp-display">0</span></span>
+                    <button class="hp-btn" onclick="changeHp(1)">+</button>
                 </div>
             </div>
-            
-            <div class="settings-row">
-                <label>Макс. ХП: <input type="number" id="max-hp-input" value="100" min="1" onchange="updateSettings()"></label>
-                <label>Макс. мана: <input type="number" id="max-mana-input" value="50" min="1" onchange="updateSettings()"></label>
-                <label>Кор. отдых:
-                    <select id="short-rest-input" onchange="updateSettings()">
-                        <option value="20">20%</option>
-                        <option value="30">30%</option>
-                    </select>
-                </label>
-            </div>
-            <div class="wallet">
-                <div class="coin-box coin-gold"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('gold', -1)">-</button><span id="money-gold">0</span><button class="coin-btn" onclick="changeMoney('gold', 1)">+</button></div>
-                <div class="coin-box coin-silver"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('silver', -1)">-</button><span id="money-silver">0</span><button class="coin-btn" onclick="changeMoney('silver', 1)">+</button></div>
-                <div class="coin-box coin-copper"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('copper', -1)">-</button><span id="money-copper">0</span><button class="coin-btn" onclick="changeMoney('copper', 1)">+</button></div>
+            <div class="stat-box">
+                <div class="stat-label"><span>🔮 Мана</span></div>
+                <div class="bar-bg"><div class="bar-fill" id="mana-bar" style="background: var(--mana-color);"></div></div>
+                <div class="hp-controls" style="margin-top: 5px;">
+                    <span><span id="current-mana">0</span> / <span id="max-mana-display">0</span></span>
+                </div>
             </div>
         </div>
-        <div class="tabs-container" id="tabs-container"></div>
-        <div class="container" id="player-container"></div>
-        <div class="bottom-panel">
-            <button onclick="shortRest()">Кор. отдых</button>
-            <button onclick="longRest()">Длинный отдых</button>
-            <button onclick="openModal('modal-potion')">Зелье (1d4×2)</button>
-        </div>
+
+        <div class="wallet">
+    <div class="coin-box coin-gold">
+        <span class="coin-icon"></span>
+        <input type="number" id="money-gold-input" value="0" min="0" onchange="updateMoney('gold', this.value)" style="width:60px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; text-align:center;">
     </div>
+    <div class="coin-box coin-silver">
+        <span class="coin-icon"></span>
+        <input type="number" id="money-silver-input" value="0" min="0" onchange="updateMoney('silver', this.value)" style="width:60px; ...">
+    </div>
+    <div class="coin-box coin-copper">
+        <span class="coin-icon"></span>
+        <input type="number" id="money-copper-input" value="0" min="0" onchange="updateMoney('copper', this.value)" style="width:60px; ...">
+    </div>
+</div>
+    <div class="tabs-container" id="tabs-container"></div>
+    <div class="container" id="player-container"></div>
+    <div class="bottom-panel">
+        <button onclick="shortRest()">Кор. отдых</button>
+        <button onclick="longRest()">Длинный отдых</button>
+        <button onclick="openModal('modal-potion')">Зелье (1d4×2)</button>
+    </div>
+</div>
 
     <!-- ВКЛАДКА: БАЗА ЗАКЛИНАНИЙ -->
     <div id="page-database" class="page-content">
@@ -374,23 +371,30 @@
         <button class="close-modal" onclick="closeModal('modal-char-settings')">✕</button>
         <h2>Настройки персонажа</h2>
         
-        <!-- НОВОЕ ПОЛЕ ДЛЯ НИКА -->
-        <div class="form-group">
-            <label>Ник персонажа</label>
-            <input type="text" id="char-nickname-input" placeholder="Введите имя..." style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
-        </div>
+        <!-- Ник персонажа -->
+<div class="form-group">
+    <label>Ник персонажа (личный)</label>
+    <input type="text" id="char-nickname-input" placeholder="Введите имя..." style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+</div>
+<div class="modal-buttons" style="margin-top:10px;">
+    <button class="btn-save" onclick="saveNickname()">💾 Сохранить ник персонажа</button>
+</div>
 
-        <!-- Кнопка сохранения ника -->
-        <div class="modal-buttons" style="margin-top:10px;">
-            <button class="btn-save" onclick="saveNickname()">💾 Сохранить ник</button>
-        </div>
+<div style="margin: 15px 0; border-top: 1px solid var(--border-color);"></div>
 
-        <div style="margin-top:15px; border-top:1px solid var(--border-color); padding-top:15px; display:flex; flex-direction:column; gap:10px;">
-            <button class="btn-cancel" onclick="createCharacter()">➕ Создать нового</button>
-            <button class="btn-cancel" onclick="renameCharacter()">✏️ Переименовать</button>
-            <button class="btn-cancel" style="color:var(--danger);" onclick="deleteCharacter()">🗑️ Удалить</button>
-        </div>
-    </div>
+<!-- НИК В КОМНАТЕ -->
+<div class="form-group">
+    <label>Ваш ник в этой комнате (виден другим игрокам)</label>
+    <input type="text" id="room-nickname-input" placeholder="Введите ник в комнате..." style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+</div>
+<div class="modal-buttons" style="margin-top:10px;">
+    <button class="btn-save" style="background:var(--warning);" onclick="saveRoomNickname()">💾 Сохранить ник в комнате</button>
+</div>
+
+<div style="margin-top:15px; border-top:1px solid var(--border-color); padding-top:15px; display:flex; flex-direction:column; gap:10px;">
+    <button class="btn-cancel" onclick="createCharacter()">➕ Создать нового</button>
+    <button class="btn-cancel" onclick="renameCharacter()">✏️ Переименовать</button>
+    <button class="btn-cancel" style="color:var(--danger);" onclick="deleteCharacter()">🗑️ Удалить</button>
 </div>
 
 <div class="modal-overlay" id="modal-room-settings">
@@ -684,6 +688,45 @@
             <button class="btn-cancel" onclick="closeModal('modal-add-bestiary')">Отмена</button>
             <button class="btn-save" onclick="saveNewBestiary()">Сохранить</button>
         </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-char-limits">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-char-limits')">✕</button>
+        <h2>Настройки лимитов</h2>
+        <div class="form-group">
+            <label>Макс. ХП</label>
+            <input type="number" id="max-hp-input" value="100" min="1">
+        </div>
+        <div class="form-group">
+            <label>Макс. мана</label>
+            <input type="number" id="max-mana-input" value="50" min="1">
+        </div>
+        <div class="form-group">
+            <label>Короткий отдых (%)</label>
+            <select id="short-rest-input">
+                <option value="20">20%</option>
+                <option value="30">30%</option>
+                <option value="50">50%</option>
+                <option value="100">100%</option>
+            </select>
+        </div>
+        <button class="btn-save" onclick="updateSettings(); closeModal('modal-char-limits');">Сохранить</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-conditions">
+    <div class="modal">
+        <button class="close-modal" onclick="closeModal('modal-conditions')">✕</button>
+        <h2>Состояния и истощение</h2>
+        <input type="hidden" id="conditions-char-id">
+        <div id="conditions-list" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+        <div class="form-group">
+            <label>Истощение (0-6)</label>
+            <input type="number" id="exhaustion-input" min="0" max="6" value="0">
+        </div>
+        <button class="btn-save" onclick="saveConditions()">Сохранить</button>
     </div>
 </div>
 
@@ -1051,6 +1094,24 @@ async function loadMyRooms() {
         }
     } else {
         document.getElementById('master-panel').style.display = 'none';
+    }
+}
+
+async function saveRoomNickname() {
+    const nick = document.getElementById('room-nickname-input').value.trim();
+    if (!nick) { showToast('Введите ник', '#f39c12'); return; }
+    if (!currentRoom) { showToast('Сначала выберите комнату', '#f39c12'); return; }
+
+    // Ищем запись участника для текущей комнаты
+    const membersData = await apiRequest(`/room_members?filter=room_code=="${currentRoom.code}"&filter=user_id=="${currentUser.id}"`);
+    let members = membersData.items || membersData;
+    
+    if (Array.isArray(members) && members.length > 0) {
+        await apiRequest(`/room_members/${members[0].id}`, 'PATCH', { nickname: nick });
+        showToast('Ник в комнате обновлен!', '#4caf50');
+        closeModal('modal-char-settings');
+    } else {
+        showToast('Вы не участник этой комнаты', '#f44336');
     }
 }
 
@@ -1518,6 +1579,46 @@ if (activeCharId) {
     }
 }
 
+const CONDITIONS = ['бессознательный', 'испуганный', 'невидимый', 'недееспособный', 'оглохший', 'окаменевший', 'опутанный', 'ослеплённый', 'отравленный', 'очарованный', 'ошеломлённый', 'парализованный', 'сбитый с ног', 'схваченный'];
+
+function openConditionsModal(charId) {
+    document.getElementById('conditions-char-id').value = charId;
+    const c = characters.find(x => x.id === charId);
+    const active = c.data?.conditions || [];
+    const exhaustion = c.data?.exhaustion || 0;
+    
+    const list = document.getElementById('conditions-list');
+    list.innerHTML = CONDITIONS.map(cond => `
+        <button class="tab-btn ${active.includes(cond) ? 'active' : ''}" onclick="toggleCondition('${cond}', this)">${cond}</button>
+    `).join('');
+    
+    document.getElementById('exhaustion-input').value = exhaustion;
+    openModal('modal-conditions');
+}
+
+function toggleCondition(cond, el) {
+    el.classList.toggle('active');
+}
+
+async function saveConditions() {
+    const charId = document.getElementById('conditions-char-id').value;
+    const c = characters.find(x => x.id === charId);
+    if (!c) return;
+    
+    const active = [];
+    document.querySelectorAll('#conditions-list .tab-btn.active').forEach(btn => active.push(btn.textContent));
+    const exhaustion = parseInt(document.getElementById('exhaustion-input').value) || 0;
+    
+    if (!c.data) c.data = {};
+    c.data.conditions = active;
+    c.data.exhaustion = exhaustion;
+    
+    await apiRequest(`/characters/${charId}`, 'PATCH', { data: c.data });
+    closeModal('modal-conditions');
+    renderTeam();
+    showToast('Состояния сохранены', '#4caf50');
+}
+
 function updatePlayableChars() {
     if (currentRoom && currentRoom.owner_id === currentUser.id) {
         playableCharacters = characters;
@@ -1591,9 +1692,18 @@ function updateUI() {
     document.getElementById('max-hp-display').textContent = maxHp;
     document.getElementById('mana-bar').style.width = Math.min(100, Math.max(0, (currentMana / maxMana) * 100)) + '%';
     document.getElementById('hp-bar').style.width = Math.min(100, Math.max(0, (currentHp / maxHp) * 100)) + '%';
-    document.getElementById('money-gold').textContent = money.gold || 0;
-    document.getElementById('money-silver').textContent = money.silver || 0;
-    document.getElementById('money-copper').textContent = money.copper || 0;
+    
+    const goldInput = document.getElementById('money-gold-input');
+    const silverInput = document.getElementById('money-silver-input');
+    const copperInput = document.getElementById('money-copper-input');
+    if (goldInput) goldInput.value = money.gold || 0;
+    if (silverInput) silverInput.value = money.silver || 0;
+    if (copperInput) copperInput.value = money.copper || 0;
+}
+
+function updateMoney(type, value) {
+    money[type] = Math.max(0, parseInt(value) || 0);
+    saveCharacterSettings();
 }
 
 function changeHp(amount) { currentHp = Math.min(maxHp, Math.max(0, currentHp + amount)); saveCharacterSettings(); updateUI(); renderTeam(); }
@@ -2563,47 +2673,43 @@ function renderTeam() {
     }
 
     characters.forEach(c => {
-        const isPlayable = playableCharacters.some(pc => pc.id === c.id);
-        const isActive = (c.id === activeCharId);
+        const d = c.data || {};
+        const avatarUrl = d.avatar || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="%23333"/><text x="25" y="30" text-anchor="middle" fill="white" font-size="20">?</text></svg>';
+        const hp = d.currentHp || 0, maxHp = d.maxHp || 100;
+        const mana = d.currentMana || 0, maxMana = d.maxMana || 50;
+        const ac = d.armorClass || 10; // если есть поле КД
+        const money = d.money || { gold: 0, silver: 0, copper: 0 };
         
-        const avatarUrl = c.data?.avatar || 'https://via.placeholder.com/50?text=No+Avatar';
-        
+        // Пассивные чувства из характеристик (10 + мод)
+        const wis = d.stats?.wis || 10;
+        const int = d.stats?.int || 10;
+        const passivePerception = 10 + Math.floor((wis - 10) / 2);
+        const passiveInsight = 10 + Math.floor((wis - 10) / 2);
+        const passiveInvestigation = 10 + Math.floor((int - 10) / 2);
+
         const div = document.createElement('div');
-        div.style.cssText = `
-            display: flex; 
-            flex-direction: column;
-            padding: 10px; 
-            background: var(--card-bg); 
-            border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; 
-            border-radius: 10px; 
-            opacity: ${isPlayable ? '1' : '0.7'}; 
-            gap: 10px; 
-            width: 100%;
-            box-sizing: border-box;
-        `;
-        
-        let innerContent = `
-            <div style="display: flex; flex-direction: row; gap: 12px; align-items: center;">
-                <img src="${avatarUrl}" style="width: 50px; height: 50px; min-width: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">
-                <div style="flex-grow: 1; display: flex; flex-direction: column;">
-                    <div style="font-weight:bold; font-size:1rem; margin-bottom:4px; line-height: 1.2;">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
-                    <div style="font-size:0.8rem; margin-bottom: 2px;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
-                    <div style="font-size:0.8rem; margin-bottom: 2px;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
-                    <div style="font-size:0.8rem; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px;">
-                        <span style="color: var(--gold);">💰 ${c.data?.money?.gold || 0}</span>
-                        <span style="color: var(--silver);">🥈 ${c.data?.money?.silver || 0}</span>
-                        <span style="color: var(--copper);">🥉 ${c.data?.money?.copper || 0}</span>
+        div.className = 'team-card';
+        div.style.cssText = `background:var(--card-bg); border:1px solid var(--border-color); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px;`;
+
+        div.innerHTML = `
+            <div style="display:flex; gap:10px; align-items:center;">
+                <img src="${avatarUrl}" style="width:50px; height:50px; border-radius:50%; object-fit:cover; border:2px solid var(--mana-color);">
+                <div style="flex:1;">
+                    <div style="font-weight:bold;">${escapeHtml(c.name)}</div>
+                    <div style="font-size:0.85rem; display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+                        <span>❤️ ${hp}/${maxHp}</span>
+                        <span>🔮 ${mana}/${maxMana}</span>
+                        <span>🛡️ ${ac}</span>
+                        <button onclick="openConditionsModal('${c.id}')" style="background:none; border:none; color:var(--warning); cursor:pointer; font-size:1rem;" title="Состояния">⚡</button>
                     </div>
                 </div>
             </div>
+            <div style="font-size:0.8rem; display:flex; justify-content:space-between; color:var(--text-muted);">
+                <span>💰 ${money.gold}з ${money.silver}с ${money.copper}м</span>
+                <span>👁️ ${passivePerception} | 🧠 ${passiveInvestigation} | 💬 ${passiveInsight}</span>
+            </div>
+            <div id="conditions-${c.id}" style="font-size:0.75rem; color:var(--warning); min-height:1em;"></div>
         `;
-
-        let buttonHtml = '';
-        if (isPlayable) {
-            buttonHtml = `<button class="btn-save" style="padding: 8px; font-size: 0.85rem; width: 100%; margin-top: 5px;" onclick="switchCharacter('${c.id}')">Управлять</button>`;
-        }
-
-        div.innerHTML = innerContent + buttonHtml;
         container.appendChild(div);
     });
 }
@@ -2725,40 +2831,61 @@ function openModal(id) {
     }
     el.classList.add('active'); 
     
-    // Заполняем поля, если открывается модалка характеристик
-    if(id==='modal-stats') { 
-    renderStats(); 
-    document.getElementById('proficiencies-text').value = proficienciesText; 
-    document.getElementById('features-text').value = featuresText; 
-    document.getElementById('class-features-text').value = classFeaturesText; 
-    document.getElementById('appearance-text').value = appearanceText; 
+    // Модалка характеристик
+    if(id === 'modal-stats') { 
+        renderStats(); 
+        document.getElementById('proficiencies-text').value = proficienciesText; 
+        document.getElementById('features-text').value = featuresText; 
+        document.getElementById('class-features-text').value = classFeaturesText; 
+        document.getElementById('appearance-text').value = appearanceText; 
+        
+        const c = characters.find(x => x.id === activeCharId);
+        if (c && c.data) {
+            document.getElementById('backstory-text').value = c.data.backstory || '';
+            document.getElementById('allies-text').value = c.data.allies || '';
+            document.getElementById('traits-text').value = c.data.traits || '';
+            document.getElementById('ideals-text').value = c.data.ideals || '';
+            document.getElementById('bonds-text').value = c.data.bonds || '';
+            document.getElementById('flaws-text').value = c.data.flaws || '';
+            document.getElementById('goals-text').value = c.data.goals || '';
+        }
+    } 
     
-    // НОВЫЕ ПОЛЯ (загружаем из данных персонажа)
-    const c = characters.find(x => x.id === activeCharId);
-    if (c && c.data) {
-        document.getElementById('backstory-text').value = c.data.backstory || '';
-        document.getElementById('allies-text').value = c.data.allies || '';
-        document.getElementById('traits-text').value = c.data.traits || '';
-        document.getElementById('ideals-text').value = c.data.ideals || '';
-        document.getElementById('bonds-text').value = c.data.bonds || '';
-        document.getElementById('flaws-text').value = c.data.flaws || '';
-        document.getElementById('goals-text').value = c.data.goals || '';
-    }
-} 
+    // Модалка оружия
+    if(id === 'modal-weapons') renderWeapons(); 
     
-    // Отрисовываем оружие
-    if(id==='modal-weapons') renderWeapons(); 
+    // Модалка справки по тегам
+    if(id === 'modal-tag-legend') renderTagLegend(); 
     
-    // Отрисовываем справку по тегам
-    if(id==='modal-tag-legend') renderTagLegend(); 
-    
-    // Заполняем поле ника при открытии настроек персонажа
+    // Модалка настроек персонажа
     if(id === 'modal-char-settings') {
         const c = characters.find(x => x.id === activeCharId);
         if (c) {
             document.getElementById('char-nickname-input').value = c.name || '';
         }
+        
+        // Загружаем ник в комнате
+        if (currentRoom) {
+            apiRequest(`/room_members?filter=room_code=="${currentRoom.code}"&filter=user_id=="${currentUser.id}"`)
+                .then(data => {
+                    let members = data.items || data;
+                    if (Array.isArray(members) && members.length > 0) {
+                        document.getElementById('room-nickname-input').value = members[0].nickname || '';
+                    }
+                }).catch(e => console.log(e));
+        }
     }
+    
+    // НОВОЕ: Модалка лимитов ХП/Маны/Отдыха
+    if(id === 'modal-char-limits') {
+        document.getElementById('max-hp-input').value = maxHp;
+        document.getElementById('max-mana-input').value = maxMana;
+        document.getElementById('short-rest-input').value = shortRestPercent;
+    }
+    
+    // НОВОЕ: Модалка состояний (для группы)
+    // (если ты уже добавила модалку modal-conditions)
+    // if(id === 'modal-conditions') { ... }
 }
     
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
