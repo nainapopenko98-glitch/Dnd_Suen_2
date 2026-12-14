@@ -480,6 +480,22 @@
     </div>
 </div>
 
+<!-- МОДАЛКА: ПРОСМОТР МОНСТРА -->
+<div class="modal-overlay" id="modal-view-bestiary">
+    <div class="modal" style="max-width: 600px;">
+        <button class="close-modal" onclick="closeModal('modal-view-bestiary')">✕</button>
+        <h2 id="view-bestiary-title" style="color: var(--mana-color); margin-bottom: 10px;"></h2>
+        
+        <div id="view-bestiary-meta" style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem;"></div>
+        
+        <div id="view-bestiary-desc" style="font-size: 1rem; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; margin-bottom: 15px;"></div>
+        
+        <div class="modal-buttons">
+            <button class="btn-cancel" onclick="closeModal('modal-view-bestiary')">Закрыть</button>
+        </div>
+    </div>
+</div>
+
 <!-- МОДАЛКА: ВЫБОР ПАПКИ ДЛЯ ЗАКЛИНАНИЯ -->
 <div class="modal-overlay" id="modal-select-folder">
     <div class="modal" style="max-width: 400px;">
@@ -2848,21 +2864,23 @@ function openBestiaryModal(monster = null) {
 }
 
 async function saveNewBestiary() {
+    // Проверка на админа
+    const userEmail = localStorage.getItem('user_email');
+    const isAdmin = userEmail === 'naina98@mail.ua';
+    if (!isAdmin) {
+        showToast('Только админ может создавать монстров', '#f44336');
+        return;
+    }
+    
     const id = document.getElementById('edit-bestiary-id').value;
     const name = document.getElementById('bestiary-name').value.trim();
     const desc = document.getElementById('bestiary-desc').value.trim();
     if (!name || !desc) { showToast('Заполните название и описание', '#f39c12'); return; }
 
-    const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ua';
-    
-    const status = isAdmin ? 'approved' : 'pending';
-    const roomCode = isAdmin ? 'global' : currentRoom.code;
-
     const payload = {
-        room_code: roomCode,
+        room_code: 'global',
         name,
-        status,
+        status: 'approved',
         data: {
             name,
             eng: document.getElementById('bestiary-eng').value.trim(),
@@ -2880,7 +2898,6 @@ async function saveNewBestiary() {
             wis: document.getElementById('bestiary-wis').value.trim(),
             cha: document.getElementById('bestiary-cha').value.trim(),
             desc,
-            // НОВЫЕ ПОЛЯ: сопротивления, уязвимости, иммунитеты
             resistances: document.getElementById('bestiary-resistances').value.split(',').map(s => s.trim().toLowerCase()).filter(s => s),
             vulnerabilities: document.getElementById('bestiary-vulnerabilities').value.split(',').map(s => s.trim().toLowerCase()).filter(s => s),
             immunities: document.getElementById('bestiary-immunities').value.split(',').map(s => s.trim().toLowerCase()).filter(s => s)
@@ -2895,18 +2912,37 @@ async function saveNewBestiary() {
         }
         filterBestiary();
         closeModal('modal-add-bestiary');
-        showToast(isAdmin ? 'Монстр добавлен в базу!' : 'Монстр отправлен на модерацию!', '#4caf50');
+        showToast('Монстр добавлен в базу!', '#4caf50');
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 function openViewBestiary(id) {
-    apiRequest(`/bestiary?filter=room_code=="${currentRoom.code}"`).then(data => {
+    apiRequest('/bestiary').then(data => {
         let all = data.items || data;
+        if (!Array.isArray(all)) all = [];
         const b = all.find(item => item.id === id);
-        if (!b) return;
+        if (!b) { showToast('Монстр не найден', '#f44336'); return; }
 
-        // Здесь можно сделать красивую модалку просмотра, как у заклинаний
-        alert(`${b.name} [${b.data?.eng || ''}]\nCR: ${b.data?.cr || '?'}\nТип: ${b.data?.type || ''}\n\n${b.data?.desc || ''}`);
+        document.getElementById('view-bestiary-title').textContent = `${b.name} [${b.data?.eng || ''}]`;
+        
+        let metaHtml = '';
+        if (b.data?.cr) metaHtml += `<div>⚔️ CR: ${b.data.cr}</div>`;
+        if (b.data?.type) metaHtml += `<div>🧬 Тип: ${b.data.type}</div>`;
+        if (b.data?.size) metaHtml += `<div>📏 Размер: ${b.data.size}</div>`;
+        if (b.data?.ac) metaHtml += `<div>🛡️ КД: ${b.data.ac}</div>`;
+        if (b.data?.hp) metaHtml += `<div>❤️ Хиты: ${b.data.hp}</div>`;
+        if (b.data?.speed) metaHtml += `<div>🏃 Скорость: ${b.data.speed}</div>`;
+        if (b.data?.str || b.data?.dex || b.data?.con || b.data?.int || b.data?.wis || b.data?.cha) {
+            metaHtml += `<div>💪 СИЛ ${b.data.str || '—'} | ЛОВ ${b.data.dex || '—'} | ТЕЛ ${b.data.con || '—'} | ИНТ ${b.data.int || '—'} | МДР ${b.data.wis || '—'} | ХАР ${b.data.cha || '—'}</div>`;
+        }
+        if (b.data?.resistances?.length) metaHtml += `<div>🛡️ Сопротивления: ${b.data.resistances.join(', ')}</div>`;
+        if (b.data?.vulnerabilities?.length) metaHtml += `<div>💔 Уязвимости: ${b.data.vulnerabilities.join(', ')}</div>`;
+        if (b.data?.immunities?.length) metaHtml += `<div>🚫 Иммунитеты: ${b.data.immunities.join(', ')}</div>`;
+        
+        document.getElementById('view-bestiary-meta').innerHTML = metaHtml;
+        document.getElementById('view-bestiary-desc').textContent = b.data?.desc || 'Нет описания.';
+        
+        openModal('modal-view-bestiary');
     });
 }
 
@@ -3209,6 +3245,15 @@ let isSavingSpell = false;
 
 async function saveNewSpell() {
     if (isSavingSpell) return;
+    
+    // Проверка на админа
+    const userEmail = localStorage.getItem('user_email');
+    const isAdmin = userEmail === 'naina98@mail.ua';
+    if (!isAdmin) {
+        showToast('Только админ может создавать заклинания', '#f44336');
+        return;
+    }
+    
     isSavingSpell = true;
     
     try {
@@ -3219,16 +3264,10 @@ async function saveNewSpell() {
         
         const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
         
-        const userEmail = localStorage.getItem('user_email');
-        const isAdmin = userEmail === 'naina98@mail.ua';
-        
-        const spellStatus = isAdmin ? 'approved' : 'pending';
-        const spellRoomCode = isAdmin ? 'global' : currentRoom.code;
-
         const payload = {
-            room_code: spellRoomCode,
+            room_code: 'global',
             name,
-            status: spellStatus,
+            status: 'approved',
             data: { 
                 name, 
                 eng: document.getElementById('add-eng').value.trim(),
@@ -3239,7 +3278,6 @@ async function saveNewSpell() {
                 duration: document.getElementById('add-duration').value,
                 components: document.getElementById('add-components').value,
                 tags,
-                // НОВЫЕ ПОЛЯ ДЛЯ БОЯ
                 damageDice: document.getElementById('add-damage-dice').value.trim(),
                 damageStat: document.getElementById('add-damage-stat').value || '',
                 addModToDamage: document.getElementById('add-add-mod-to-damage').checked,
@@ -3254,7 +3292,7 @@ async function saveNewSpell() {
         }
         filterDatabase(); 
         closeModal('modal-add-spell'); 
-        showToast(isAdmin ? 'Заклинание добавлено в базу!' : 'Заклинание отправлено на модерацию!', '#4caf50');
+        showToast('Заклинание добавлено в базу!', '#4caf50');
     } catch(e) {
         showToast(e.message, '#f44336');
     } finally {
