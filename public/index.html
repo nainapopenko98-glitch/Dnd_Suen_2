@@ -3527,39 +3527,39 @@ function confirmFolderSelect() {
     pendingSpellId = null;
 }
 
+let isAddingSpell = false;
+
 async function addToMyListWithFolder(spellId, folder) {
+    if (isAddingSpell) return;
+    isAddingSpell = true;
+    
     try {
-        // Ищем заклинание по ВСЕМ (без фильтра по комнате)
-        const spellsData = await apiRequest('/spells');
-        let allSpells = spellsData.items || spellsData;
-        if (!Array.isArray(allSpells)) allSpells = [];
-        const base = allSpells.find(s => s.id === spellId);
-        if (!base) { showToast('Заклинание не найдено', '#f44336'); return; }
-        
-        const payload = {
-            room_code: currentRoom.code,
-            name: base.name,
-            status: 'approved',
-            data: { ...base.data, owner: activeCharId, folder }
-        };
-        
-        await apiRequest('/spells', 'POST', payload);
-        
-        // Добавляем папку в список папок персонажа, если её нет
         const c = characters.find(x => x.id === activeCharId);
-        if (c) {
-            if (!c.data) c.data = {};
-            if (!c.data.folders) c.data.folders = ['Все'];
-            if (!c.data.folders.includes(folder)) {
-                c.data.folders.push(folder);
-                await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
-            }
+        if (!c) { showToast('Нет активного персонажа', '#f39c12'); return; }
+        
+        if (!c.data) c.data = {};
+        if (!c.data.spellLinks) c.data.spellLinks = [];
+        
+        // Проверяем, нет ли уже такой ссылки в этой папке
+        const already = c.data.spellLinks.some(l => l.spellId === spellId && l.folder === folder);
+        if (already) {
+            showToast('Уже есть в этой папке', '#f39c12');
+            return;
         }
+        
+        c.data.spellLinks.push({ spellId, folder });
+        
+        if (!c.data.folders) c.data.folders = ['Все'];
+        if (!c.data.folders.includes(folder)) c.data.folders.push(folder);
+        
+        await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
         
         renderPlayerCards();
         showToast(`Добавлено в папку: ${folder}`, '#4caf50');
     } catch (e) {
         showToast(e.message, '#f44336');
+    } finally {
+        isAddingSpell = false;
     }
 }
 
