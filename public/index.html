@@ -235,6 +235,17 @@
     cursor: pointer;
     color: var(--warning);
 }
+
+.passive-icon {
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+.passive-icon:active {
+    background: var(--mana-color);
+    color: white;
+}
         /* ... остальные стили ... */
 
 @media (max-width: 600px) {
@@ -860,6 +871,47 @@ let stats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
 let skills = {}, savingThrows = {};
 let proficienciesText = '', featuresText = '', classFeaturesText = '', appearanceText = '';
 let weapons = [], shortRestPercent = 30, currentFolder = "Все", diceQueue = [];
+
+let passiveTooltipTimer = null;
+
+function showPassiveTooltip(event, text) {
+    event.stopPropagation();
+    
+    // Удаляем старую плашку, если есть
+    const old = document.getElementById('passive-tooltip');
+    if (old) old.remove();
+    
+    // Создаем новую плашку
+    const tip = document.createElement('div');
+    tip.id = 'passive-tooltip';
+    tip.textContent = text;
+    tip.style.cssText = `
+        position: fixed;
+        background: rgba(0,0,0,0.9);
+        color: white;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        z-index: 3000;
+        pointer-events: none;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        white-space: nowrap;
+    `;
+    
+    // Позиционируем рядом с иконкой
+    const rect = event.target.getBoundingClientRect();
+    tip.style.left = rect.left + 'px';
+    tip.style.top = (rect.bottom + 5) + 'px';
+    
+    document.body.appendChild(tip);
+    
+    // Автоматически скрываем через 2 секунды
+    clearTimeout(passiveTooltipTimer);
+    passiveTooltipTimer = setTimeout(() => {
+        tip.remove();
+    }, 2000);
+}
 
 // --- СИСТЕМА ТЕГОВ ---
 const DEFAULT_TAG_GROUPS = {
@@ -2777,9 +2829,9 @@ function renderTeam() {
             
             <div class="team-passive">
     <span>Пассивные:</span>
-    <span title="Восприятие">👁️ ${passivePerception}</span>
-    <span title="Проницательность">🧠 ${passiveInsight}</span>
-    <span title="Анализ">🔍 ${passiveInvestigation}</span>
+    <span class="passive-icon" onclick="showPassiveTooltip(event, 'Восприятие')">👁️ ${passivePerception}</span>
+    <span class="passive-icon" onclick="showPassiveTooltip(event, 'Проницательность')">🧠 ${passiveInsight}</span>
+    <span class="passive-icon" onclick="showPassiveTooltip(event, 'Анализ')">🔍 ${passiveInvestigation}</span>
 </div>
         `;
         
