@@ -302,6 +302,7 @@
     <div class="main-tab" data-tab="player" onclick="switchTab('player', this)">⚔️ Персонаж</div>
     <div class="main-tab" data-tab="database" onclick="switchTab('database', this)">📖 База</div>
     <div class="main-tab" data-tab="team" onclick="switchTab('team', this)">👥 Группа</div>
+    <div class="main-tab" data-tab="battle" onclick="switchTab('battle', this)">⚔️ Бой</div>
     <div class="main-tab" data-tab="friends" onclick="switchTab('friends', this)">👥 Друзья</div>
 </div>
 
@@ -429,6 +430,25 @@
         <button class="btn-save" onclick="openModal('modal-team-notes')" style="background: var(--warning);">📝 Заметки</button>
     </div>
     <div id="team-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;"></div>
+</div>
+
+<!-- ВКЛАДКА: БОЙ -->
+<div id="page-battle" class="page-content" style="padding: 15px;">
+    <div id="battle-controls" style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+        <button class="btn-save" onclick="startBattle()" style="flex:1; min-width:120px;">🎲 Начать бой</button>
+        <button class="btn-save" onclick="rollInitiative()" style="flex:1; min-width:120px; background:var(--warning);">🎯 Инициатива</button>
+        <button class="btn-cancel" onclick="endBattle()" style="flex:1; min-width:120px; color:var(--danger);">🏁 Завершить бой</button>
+    </div>
+    <div id="battle-status" style="text-align:center; margin-bottom:15px; color:var(--text-muted);"></div>
+    <div id="battle-players" class="container" style="padding:0;"></div>
+    <hr style="border-color:var(--border-color); margin:20px 0;">
+    <div id="battle-monsters" class="container" style="padding:0;"></div>
+    <div id="battle-actions" style="display:none; margin-top:20px; flex-wrap:wrap; gap:10px; justify-content:center;">
+        <button class="btn-save" onclick="openAttackWeaponModal()" style="flex:1; min-width:140px; background:var(--warning);">⚔️ Атака оружием</button>
+        <button class="btn-save" onclick="openAttackSpellModal()" style="flex:1; min-width:140px; background:var(--mana-color);">🔮 Атака заклинанием</button>
+        <button class="btn-save" onclick="openBonusAttackModal()" style="flex:1; min-width:140px; background:var(--info-box);">✨ Бонусная атака</button>
+        <button class="btn-cancel" onclick="nextTurn()" style="flex:1; min-width:140px; background:var(--success); color:white;">⏭ Завершить ход</button>
+    </div>
 </div>
 
 <!-- ВКЛАДКА: ДРУЗЬЯ (ДОБАВИТЬ СЮДА, ПОСЛЕ page-team) -->
@@ -952,6 +972,141 @@ function setDiceMode(mode) {
     
     document.getElementById('btn-dis').style.background = mode === 'dis' ? 'var(--danger)' : 'var(--btn-bg)';
     document.getElementById('btn-dis').style.color = mode === 'dis' ? 'white' : 'var(--text-main)';
+}
+
+let currentBattle = null;
+
+async function loadBattle() {
+    if (!currentRoom) return;
+    try {
+        const data = await apiRequest(`/combats?filter=room_code=="${currentRoom.code}"&filter=active==true`);
+        let battles = data.items || data;
+        if (Array.isArray(battles) && battles.length > 0) {
+            currentBattle = battles[0];
+            renderBattle();
+        } else {
+            currentBattle = null;
+            document.getElementById('battle-status').textContent = 'Бой не начат.';
+            document.getElementById('battle-players').innerHTML = '';
+            document.getElementById('battle-monsters').innerHTML = '';
+            document.getElementById('battle-actions').style.display = 'none';
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function startBattle() {
+    if (!currentRoom) return;
+    if (!characters.length) { showToast('Нет персонажей в комнате', '#f39c12'); return; }
+    
+    const order = characters.map(c => ({
+        id: c.id,
+        type: 'char',
+        name: c.name,
+        init: 0,
+        hp: c.data?.currentHp || 100,
+        maxHp: c.data?.maxHp || 100,
+        conditions: c.data?.conditions || [],
+        avatar: c.data?.avatar || ''
+    }));
+    
+    try {
+        const created = await apiRequest('/combats', 'POST', {
+            room_code: currentRoom.code,
+            order,
+            current_turn: 0,
+            active: true
+        });
+        currentBattle = created;
+        showToast('Бой начат!', '#4caf50');
+        renderBattle();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+function renderBattle() {
+    if (!currentBattle) return;
+    const order = currentBattle.order || [];
+    const players = order.filter(o => o.type === 'char');
+    const monsters = order.filter(o => o.type === 'monster');
+    
+    const currentIdx = currentBattle.current_turn || 0;
+    
+    document.getElementById('battle-status').textContent = 
+        `Текущий ход: ${order[currentIdx]?.name || '—'}`;
+    
+    // Игроки
+    document.getElementById('battle-players').innerHTML = players.map((p, i) => renderBattleCard(p, i, currentIdx)).join('');
+    // Монстры
+    document.getElementById('battle-monsters').innerHTML = monsters.map((m, i) => renderBattleCard(m, i + players.length, currentIdx)).join('');
+    
+    document.getElementById('battle-actions').style.display = 'flex';
+}
+
+function renderBattleCard(entity, idx, currentIdx) {
+    const isCurrent = idx === currentIdx;
+    const border = isCurrent ? '2px solid var(--success)' : '1px solid var(--border-color)';
+    const conditions = (entity.conditions || []).map(c => `<span class="condition-tag">${c}</span>`).join('');
+    return `
+        <div class="team-card" style="border:${border};">
+            <div class="team-card-header">
+                <img src="${entity.avatar || 'https://via.placeholder.com/40'}" class="team-avatar">
+                <div>
+                    <div class="team-name">${escapeHtml(entity.name)} ${isCurrent ? '🟢' : ''}</div>
+                    <div class="team-stats">
+                        <span class="hp">❤️ ${entity.hp}/${entity.maxHp}</span>
+                        ${entity.init ? `<span class="mana">🎯 ${entity.init}</span>` : ''}
+                    </div>
+                </div>
+            </div>
+            ${conditions ? `<div class="team-conditions">${conditions}</div>` : ''}
+            ${entity.type === 'monster' ? `<button class="btn-cancel" style="font-size:0.75rem; padding:4px 8px;" onclick="openMonsterInfo('${entity.id}')">i</button>` : ''}
+        </div>
+    `;
+}
+
+async function rollInitiative() {
+    if (!currentBattle) return;
+    const order = currentBattle.order || [];
+    order.forEach(o => {
+        const dexMod = o.type === 'char' 
+            ? Math.floor(((o.stats?.dex || 10) - 10) / 2)
+            : Math.floor(((o.dex || 10) - 10) / 2);
+        o.init = Math.floor(Math.random() * 20) + 1 + dexMod;
+    });
+    order.sort((a, b) => b.init - a.init);
+    currentBattle.order = order;
+    currentBattle.current_turn = 0;
+    
+    try {
+        await apiRequest(`/combats/${currentBattle.id}`, 'PATCH', { order, current_turn: 0 });
+        showToast('Инициатива брошена!', '#4caf50');
+        renderBattle();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+async function nextTurn() {
+    if (!currentBattle) return;
+    const order = currentBattle.order || [];
+    const next = (currentBattle.current_turn || 0) + 1;
+    if (next >= order.length) {
+        currentBattle.current_turn = 0;
+    } else {
+        currentBattle.current_turn = next;
+    }
+    try {
+        await apiRequest(`/combats/${currentBattle.id}`, 'PATCH', { current_turn: currentBattle.current_turn });
+        renderBattle();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+async function endBattle() {
+    if (!currentBattle) return;
+    if (!confirm('Завершить бой?')) return;
+    try {
+        await apiRequest(`/combats/${currentBattle.id}`, 'PATCH', { active: false });
+        currentBattle = null;
+        showToast('Бой завершён', '#f39c12');
+        loadBattle();
+    } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 // --- СИСТЕМА ТЕГОВ ---
@@ -3141,6 +3296,9 @@ function switchTab(id, el) {
     if (id === 'friends') {
         loadFriends();
     }
+    if (id === 'battle') {
+    loadBattle();
+}
 }
     
 // --- ЭКСПОРТ / ИМПОРТ ---
