@@ -235,39 +235,34 @@
                 <div class="stat-box">
                     <div class="stat-label"><span>❤️ ХП</span></div>
                     <div class="bar-bg"><div class="bar-fill" id="hp-bar" style="background: var(--hp-color);"></div></div>
-                    <div class="hp-controls" style="margin-top: 5px;">
-                        <button class="hp-btn" onclick="changeHp(-1)">-</button>
-                        <span><span id="current-hp">0</span> / <span id="max-hp-display">0</span></span>
-                        <button class="hp-btn" onclick="changeHp(1)">+</button>
-                    </div>
+                    <div class="hp-controls" style="margin-top: 5px; justify-content: center;">
+                    <span><span id="current-hp">0</span> / <span id="max-hp-display">0</span></span>
+                  </div>
                 </div>
-                <div class="stat-box">
-                    <div class="stat-label"><span>🔮 Мана</span></div>
-                    <div class="bar-bg"><div class="bar-fill" id="mana-bar" style="background: var(--mana-color);"></div></div>
-                    <div class="hp-controls" style="margin-top: 5px;">
-                        <span><span id="current-mana">0</span> / <span id="max-mana-display">0</span></span>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="stat-box" style="display:flex; align-items:center; justify-content:center;">
+                <div class="stat-box" style="display:flex; align-items:center; gap:10px;">
+    <div style="flex:1;">
+        <div class="stat-label"><span>🔮 Мана</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="mana-bar" style="background: var(--mana-color);"></div></div>
+        <div class="hp-controls" style="margin-top: 5px; justify-content:center;">
+            <span><span id="current-mana">0</span> / <span id="max-mana-display">0</span></span>
+        </div>
+    </div>
     <button class="hp-btn" onclick="openModal('modal-char-limits')" title="Настройки лимитов" style="font-size:1.2rem;">⚙️</button>
 </div>
             <div class="wallet">
-                <div class="coin-box coin-gold"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('gold', -1)">-</button><span id="money-gold">0</span><button class="coin-btn" onclick="changeMoney('gold', 1)">+</button></div>
-                <div class="coin-box coin-silver"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('silver', -1)">-</button><span id="money-silver">0</span><button class="coin-btn" onclick="changeMoney('silver', 1)">+</button></div>
-                <div class="coin-box coin-copper"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('copper', -1)">-</button><span id="money-copper">0</span><button class="coin-btn" onclick="changeMoney('copper', 1)">+</button></div>
-            </div>
-        </div>
-        <div class="tabs-container" id="tabs-container"></div>
-        <div class="container" id="player-container"></div>
-        <div class="bottom-panel">
-            <button onclick="shortRest()">Кор. отдых</button>
-            <button onclick="longRest()">Длинный отдых</button>
-            <button onclick="openModal('modal-potion')">Зелье (1d4×2)</button>
-        </div>
+    <div class="coin-box coin-gold">
+        <span class="coin-icon"></span>
+        <input type="number" id="money-gold" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('gold', this.value)">
     </div>
-
+    <div class="coin-box coin-silver">
+        <span class="coin-icon"></span>
+        <input type="number" id="money-silver" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('silver', this.value)">
+    </div>
+    <div class="coin-box coin-copper">
+        <span class="coin-icon"></span>
+        <input type="number" id="money-copper" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('copper', this.value)">
+    </div>
+</div>
     <!-- ВКЛАДКА: БАЗА ЗАКЛИНАНИЙ -->
     <div id="page-database" class="page-content">
     <!-- Под-вкладки -->
@@ -1620,9 +1615,15 @@ function updateUI() {
     document.getElementById('max-hp-display').textContent = maxHp;
     document.getElementById('mana-bar').style.width = Math.min(100, Math.max(0, (currentMana / maxMana) * 100)) + '%';
     document.getElementById('hp-bar').style.width = Math.min(100, Math.max(0, (currentHp / maxHp) * 100)) + '%';
-    document.getElementById('money-gold').textContent = money.gold || 0;
-    document.getElementById('money-silver').textContent = money.silver || 0;
-    document.getElementById('money-copper').textContent = money.copper || 0;
+    document.getElementById('money-gold').value = money.gold || 0;
+    document.getElementById('money-silver').value = money.silver || 0;
+    document.getElementById('money-copper').value = money.copper || 0;
+}
+
+function setMoney(type, val) {
+    money[type] = Math.max(0, parseInt(val) || 0);
+    saveCharacterSettings();
+    updateUI();
 }
 
 function changeHp(amount) { currentHp = Math.min(maxHp, Math.max(0, currentHp + amount)); saveCharacterSettings(); updateUI(); renderTeam(); }
