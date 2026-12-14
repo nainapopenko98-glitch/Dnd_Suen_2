@@ -526,10 +526,20 @@
             <button class="tab-btn" onclick="switchStatTab('tab-appearance', this)">🖼️ Личность</button>
         </div>
         
-        <div id="tab-stats" class="stat-tab-content active">
-            <p class="help-text" style="margin-bottom:15px; font-size:0.8rem; color:var(--text-muted);">Клик по кружочку меняет владение: Пусто (0) -> Закрашено (+2) -> Ободок (+4).</p>
-            <div class="stats-grid" id="stats-container"></div>
+        <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px; align-items: flex-end;">
+    <div class="form-group" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+        <label>Класс Доспеха (КД)</label>
+        <input type="number" id="ac-input" value="10" min="0" style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+    </div>
+    <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+        <label>Пассивные чувства</label>
+        <div id="passive-stats-display" style="display:flex; gap:12px; padding:10px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:5px; font-size:0.9rem; justify-content:center;">
+            <span title="Восприятие">👁️ <span id="passive-perception">10</span></span>
+            <span title="Проницательность">🧠 <span id="passive-insight">10</span></span>
+            <span title="Анализ">🔍 <span id="passive-investigation">10</span></span>
         </div>
+    </div>
+</div>
         <div id="tab-proficiencies" class="stat-tab-content" style="display:none;">
             <div class="form-group"><label>Владения (языки, инструменты, доспехи, оружие)</label><textarea id="proficiencies-text" style="min-height:300px;"></textarea></div>
         </div>
@@ -1922,6 +1932,18 @@ function renderStats() {
         `;
         container.appendChild(block);
     });
+    
+    // === ПЕРЕСЧЁТ ПАССИВНЫХ ЧУВСТВ ===
+    const wisMod = Math.floor(((stats.wis || 10) - 10) / 2);
+    const intMod = Math.floor(((stats.int || 10) - 10) / 2);
+    
+    const ppEl = document.getElementById('passive-perception');
+    const piEl = document.getElementById('passive-insight');
+    const pinvEl = document.getElementById('passive-investigation');
+    
+    if (ppEl) ppEl.textContent = 10 + wisMod;
+    if (piEl) piEl.textContent = 10 + wisMod;
+    if (pinvEl) pinvEl.textContent = 10 + intMod;
 }
 
 function cycleSkill(id) { skills[id] = ((skills[id]||0)+1)%3; renderStats(); }
@@ -1940,6 +1962,13 @@ function saveStats() {
     const bonds = document.getElementById('bonds-text').value;
     const flaws = document.getElementById('flaws-text').value;
     const goals = document.getElementById('goals-text').value;
+    // Сохраняем КД
+const acValue = parseInt(document.getElementById('ac-input').value) || 10;
+const c = characters.find(x => x.id === activeCharId);
+if (c) {
+    if (!c.data) c.data = {};
+    c.data.ac = acValue;
+}
 
     const c = characters.find(x => x.id === activeCharId);
     if (c) {
@@ -2957,23 +2986,36 @@ function openModal(id) {
     
     // Заполняем поля, если открывается модалка характеристик
     if(id==='modal-stats') { 
-        renderStats(); 
-        document.getElementById('proficiencies-text').value = proficienciesText; 
-        document.getElementById('features-text').value = featuresText; 
-        document.getElementById('class-features-text').value = classFeaturesText; 
-        document.getElementById('appearance-text').value = appearanceText; 
-        
-        const c = characters.find(x => x.id === activeCharId);
-        if (c && c.data) {
-            document.getElementById('backstory-text').value = c.data.backstory || '';
-            document.getElementById('allies-text').value = c.data.allies || '';
-            document.getElementById('traits-text').value = c.data.traits || '';
-            document.getElementById('ideals-text').value = c.data.ideals || '';
-            document.getElementById('bonds-text').value = c.data.bonds || '';
-            document.getElementById('flaws-text').value = c.data.flaws || '';
-            document.getElementById('goals-text').value = c.data.goals || '';
-        }
-    } 
+    renderStats(); 
+    document.getElementById('proficiencies-text').value = proficienciesText; 
+    document.getElementById('features-text').value = featuresText; 
+    document.getElementById('class-features-text').value = classFeaturesText; 
+    document.getElementById('appearance-text').value = appearanceText; 
+    // Заполняем поле КД
+    document.getElementById('ac-input').value = characters.find(x => x.id === activeCharId)?.data?.ac || 10;
+    
+    const c = characters.find(x => x.id === activeCharId);
+    if (c && c.data) {
+        document.getElementById('backstory-text').value = c.data.backstory || '';
+        document.getElementById('allies-text').value = c.data.allies || '';
+        document.getElementById('traits-text').value = c.data.traits || '';
+        document.getElementById('ideals-text').value = c.data.ideals || '';
+        document.getElementById('bonds-text').value = c.data.bonds || '';
+        document.getElementById('flaws-text').value = c.data.flaws || '';
+        document.getElementById('goals-text').value = c.data.goals || '';
+    }
+    
+    // Обновляем пассивные чувства при открытии
+    const wisModOpen = Math.floor(((stats.wis || 10) - 10) / 2);
+    const intModOpen = Math.floor(((stats.int || 10) - 10) / 2);
+    const ppOpen = document.getElementById('passive-perception');
+    const piOpen = document.getElementById('passive-insight');
+    const pinvOpen = document.getElementById('passive-investigation');
+    if (ppOpen) ppOpen.textContent = 10 + wisModOpen;
+    if (piOpen) piOpen.textContent = 10 + wisModOpen;
+    if (pinvOpen) pinvOpen.textContent = 10 + intModOpen;
+}
+    
     
     // Отрисовываем оружие
     if(id==='modal-weapons') renderWeapons(); 
