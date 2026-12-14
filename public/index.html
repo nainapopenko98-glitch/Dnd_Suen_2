@@ -223,84 +223,58 @@
 </div>
 
     <!-- ВКЛАДКА: ПЕРСОНАЖ -->
-    <div id="page-player" class="page-content">
-        <div class="header">
-            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
-                <button style="flex:1; min-width:100px; padding:10px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">📊 Данные</button>
-                <button style="flex:1; min-width:100px; padding:10px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
-                <button style="flex:1; min-width:100px; padding:10px; background:var(--danger); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openDamageModal()">🩸 Урон</button>
-            </div>
-            
-            <div class="stat-row">
-                <div class="stat-box">
-                    <div class="stat-label"><span>❤️ ХП</span></div>
-                    <div class="bar-bg"><div class="bar-fill" id="hp-bar" style="background: var(--hp-color);"></div></div>
-                    <div class="hp-controls" style="margin-top: 5px; justify-content: center;">
+<div id="page-player" class="page-content">
+    <div class="header">
+        <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
+            <button style="flex:1; min-width:100px; padding:10px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">📊 Данные</button>
+            <button style="flex:1; min-width:100px; padding:10px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
+            <button style="flex:1; min-width:100px; padding:10px; background:var(--danger); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openDamageModal()">🩸 Урон</button>
+        </div>
+        
+        <div class="stat-row">
+            <div class="stat-box">
+                <div class="stat-label"><span>❤️ ХП</span></div>
+                <div class="bar-bg"><div class="bar-fill" id="hp-bar" style="background: var(--hp-color);"></div></div>
+                <div class="hp-controls" style="margin-top: 5px; justify-content: center;">
                     <span><span id="current-hp">0</span> / <span id="max-hp-display">0</span></span>
-                  </div>
                 </div>
-                <div class="stat-box" style="display:flex; align-items:center; gap:10px;">
-    <div style="flex:1;">
-        <div class="stat-label"><span>🔮 Мана</span></div>
-        <div class="bar-bg"><div class="bar-fill" id="mana-bar" style="background: var(--mana-color);"></div></div>
-        <div class="hp-controls" style="margin-top: 5px; justify-content:center;">
-            <span><span id="current-mana">0</span> / <span id="max-mana-display">0</span></span>
-        </div>
-    </div>
-    <button class="hp-btn" onclick="openModal('modal-char-limits')" title="Настройки лимитов" style="font-size:1.2rem;">⚙️</button>
-</div>
-            <div class="wallet">
-    <div class="coin-box coin-gold">
-        <span class="coin-icon"></span>
-        <input type="number" id="money-gold" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('gold', this.value)">
-    </div>
-    <div class="coin-box coin-silver">
-        <span class="coin-icon"></span>
-        <input type="number" id="money-silver" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('silver', this.value)">
-    </div>
-    <div class="coin-box coin-copper">
-        <span class="coin-icon"></span>
-        <input type="number" id="money-copper" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('copper', this.value)">
-    </div>
-</div>
-    <!-- ВКЛАДКА: БАЗА ЗАКЛИНАНИЙ -->
-    <div id="page-database" class="page-content">
-    <!-- Под-вкладки -->
-    <div class="main-tabs" style="position: static; background: transparent; border-bottom: 1px solid var(--border-color); margin-bottom: 15px;">
-        <div class="main-tab active" onclick="switchDatabaseTab('spells', this)">📖 Заклинания</div>
-        <div class="main-tab" onclick="switchDatabaseTab('bestiary', this)">🐉 Бестиарий</div>
-    </div>
-
-    <!-- ВКЛАДКА: ЗАКЛИНАНИЯ -->
-    <div id="db-spells-tab" class="page-content active">
-        <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
-            <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
-                <input type="text" id="search-input" placeholder="Поиск по названию или #тегам" oninput="filterDatabase()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
-                <button class="btn-icon" onclick="openModal('modal-tag-legend')" title="Справка по тегам" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--info-box); color: white; font-weight: bold;">ℹ️</button>
-                <button class="btn-icon btn-add-db" onclick="openSpellModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
+            </div>
+            <div class="stat-box" style="display:flex; align-items:center; gap:10px;">
+                <div style="flex:1;">
+                    <div class="stat-label"><span>🔮 Мана</span></div>
+                    <div class="bar-bg"><div class="bar-fill" id="mana-bar" style="background: var(--mana-color);"></div></div>
+                    <div class="hp-controls" style="margin-top: 5px; justify-content:center;">
+                        <span><span id="current-mana">0</span> / <span id="max-mana-display">0</span></span>
+                    </div>
+                </div>
+                <button class="hp-btn" onclick="openModal('modal-char-limits')" title="Настройки лимитов" style="font-size:1.2rem;">⚙️</button>
             </div>
         </div>
-        <div id="tag-filters-panel" style="padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); overflow-x: auto; white-space: nowrap;"></div>
-        <div id="spell-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
-            <h3>Заклинания на модерации</h3>
-            <div id="spell-pending-container"></div>
-        </div>
-        <div class="container" id="db-container"></div>
-    </div>
-
-    <!-- ВКЛАДКА: БЕСТИАРИЙ -->
-    <div id="db-bestiary-tab" class="page-content" style="display: none;">
-        <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
-            <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
-                <input type="text" id="bestiary-search-input" placeholder="Поиск по названию..." oninput="filterBestiary()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
-                <button class="btn-icon" onclick="openBestiaryModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
+        
+        <div class="wallet">
+            <div class="coin-box coin-gold">
+                <span class="coin-icon"></span>
+                <input type="number" id="money-gold" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('gold', this.value)">
+            </div>
+            <div class="coin-box coin-silver">
+                <span class="coin-icon"></span>
+                <input type="number" id="money-silver" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('silver', this.value)">
+            </div>
+            <div class="coin-box coin-copper">
+                <span class="coin-icon"></span>
+                <input type="number" id="money-copper" value="0" min="0" style="width:70px; text-align:center; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:4px; padding:4px;" onchange="setMoney('copper', this.value)">
             </div>
         </div>
-        <div id="bestiary-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
-            <h3>Монстры на модерации</h3>
-            <div id="bestiary-pending-container"></div>
-        </div>
-        <div class="container" id="bestiary-container"></div>
+    </div>
+    
+    <!-- ВОТ ЭТИ ДВЕ СТРОЧКИ НУЖНО БЫЛО ВОССТАНОВИТЬ -->
+    <div class="tabs-container" id="tabs-container"></div>
+    <div class="container" id="player-container"></div>
+    
+    <div class="bottom-panel">
+        <button onclick="shortRest()">Кор. отдых</button>
+        <button onclick="longRest()">Длинный отдых</button>
+        <button onclick="openModal('modal-potion')">Зелье (1d4×2)</button>
     </div>
 </div>
 
@@ -2382,6 +2356,7 @@ async function filterDatabase() {
 
 function renderTabs() {
     const c = document.getElementById('tabs-container');
+    if (!c) return; // <-- защита от падения, если контейнера нет
     c.innerHTML = '';
     const char = characters.find(x => x.id === activeCharId);
     let folders = char?.data?.folders || ['Все', 'Бой', 'Утилита'];
