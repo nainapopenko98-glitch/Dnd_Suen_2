@@ -677,20 +677,24 @@
         <div class="form-group"><label>Теги (через пробел)</label><input type="text" id="add-tags" placeholder="#урон #огонь"></div>
         
         <!-- НОВЫЕ ПОЛЯ ДЛЯ БОЯ -->
-        <div class="form-row">
-            <div class="form-group">
-                <label>Кубы урона (например, 2d6)</label>
-                <input type="text" id="add-damage-dice" placeholder="2d6">
-            </div>
-            <div class="form-group">
-                <label>Модификатор урона</label>
-                <input type="number" id="add-damage-mod" value="0" placeholder="0">
-            </div>
-        </div>
-        <div class="form-group">
-            <label>Бонус атаки (если заклинание требует броска атаки)</label>
-            <input type="number" id="add-attack-bonus" value="0" placeholder="0">
-        </div>
+<div class="form-row">
+    <div class="form-group">
+        <label>Кубы урона (например, 2d6)</label>
+        <input type="text" id="add-damage-dice" placeholder="2d6">
+    </div>
+    <div class="form-group">
+        <label>Характеристика для урона</label>
+        <select id="add-damage-stat">
+            <option value="">Нет</option>
+            <option value="str">Сила</option>
+            <option value="dex">Ловкость</option>
+            <option value="con">Телосложение</option>
+            <option value="int">Интеллект</option>
+            <option value="wis">Мудрость</option>
+            <option value="cha">Харизма</option>
+        </select>
+    </div>
+</div>
         
         <div class="form-group"><label>Описание *</label><textarea id="add-desc" style="min-height: 150px;"></textarea></div>
         
@@ -1740,15 +1744,53 @@ function openAttackSpellModal() {
 }
 
 function doAttackSpell(spellId) {
-    // Упрощённо: бросаем d20 + модификатор Интеллекта (или Харизмы)
-    const c = characters.find(x => x.id === activeCharId);
-    const stats = c.data?.stats || { int: 10 };
-    const mod = Math.floor((stats.int - 10) / 2);
-    const roll = Math.floor(Math.random() * 20) + 1;
-    const total = roll + mod;
-    
-    showToast(`Заклинание: d20(${roll}) + ${mod} = ${total}`, '#4caf50');
-    closeModal('modal-attack-spell');
+    apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`).then(data => {
+        let allSpells = data.items || data;
+        if (!Array.isArray(allSpells)) allSpells = [];
+        const spell = allSpells.find(s => s.id === spellId);
+        if (!spell) { showToast('Заклинание не найдено', '#f44336'); return; }
+        
+        const c = characters.find(x => x.id === activeCharId);
+        if (!c) { showToast('Нет активного персонажа', '#f39c12'); return; }
+        
+        const stats = c.data?.stats || { int: 10, wis: 10, cha: 10, str: 10, dex: 10, con: 10 };
+        
+        // Модификатор от выбранной характеристики
+        const statKey = spell.data?.damageStat || 'int';
+        const statValue = stats[statKey] || 10;
+        const mod = Math.floor((statValue - 10) / 2);
+        
+        // Бросок атаки (d20 + модификатор)
+        const attackRoll = Math.floor(Math.random() * 20) + 1;
+        const attackTotal = attackRoll + mod;
+        
+        // Бросок урона
+        let damageTotal = 0;
+        let damageDetail = '';
+        const diceStr = spell.data?.damageDice || '';
+        
+        if (diceStr) {
+            const match = diceStr.match(/(\d+)d(\d+)/);
+            if (match) {
+                const count = parseInt(match[1]);
+                const sides = parseInt(match[2]);
+                const rolls = [];
+                for (let i = 0; i < count; i++) {
+                    const r = Math.floor(Math.random() * sides) + 1;
+                    rolls.push(r);
+                    damageTotal += r;
+                }
+                damageTotal += mod; // модификатор от характеристики
+                damageDetail = `${count}d${sides}(${rolls.join(',')})${mod ? (mod > 0 ? '+' + mod : mod) : ''}`;
+            }
+        }
+        
+        showToast(
+            `${spell.name}: Атака d20(${attackRoll})+${mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
+            '#4caf50'
+        );
+        closeModal('modal-attack-spell');
+    });
 }
 
 function saveNickname() {
@@ -3045,8 +3087,7 @@ async function saveNewSpell() {
             tags,
             // НОВЫЕ ПОЛЯ ДЛЯ БОЯ
             damageDice: document.getElementById('add-damage-dice').value.trim(),
-            damageMod: parseInt(document.getElementById('add-damage-mod').value) || 0,
-            attackBonus: parseInt(document.getElementById('add-attack-bonus').value) || 0
+            damageStat: document.getElementById('add-damage-stat').value || ''
         }
     };
 
@@ -3102,8 +3143,7 @@ function openSpellModal(spell = null) {
     document.getElementById('add-desc').value = spell?.data?.desc || '';
     document.getElementById('quick-paste-area').value = '';
     document.getElementById('add-damage-dice').value = spell?.data?.damageDice || '';
-    document.getElementById('add-damage-mod').value = spell?.data?.damageMod || 0;
-    document.getElementById('add-attack-bonus').value = spell?.data?.attackBonus || 0;
+    document.getElementById('add-damage-stat').value = spell?.data?.damageStat || '';
 }
 
 function parseSpellText() {
