@@ -3892,30 +3892,30 @@ function switchTab(id, el) {
     }
     
    // 5. Логика для каждой вкладки
-if (id === 'database') {
-    // Принудительно открываем под-вкладку Заклинаний
-    const spellsTabBtn = document.querySelector('#page-database .main-tab');
-    if (spellsTabBtn) switchDatabaseTab('spells', spellsTabBtn);
-    filterDatabase();
-    loadSpellModeration();
-    renderTagFilters();
-    updateAdminButtons(); // <-- добавлено
-}
-if (id === 'player') { 
-    loadCharacters();
-    renderTabs(); 
-    renderPlayerCards(); 
-}
-if (id === 'team') {
-    loadCharacters();
-    renderTeam();
-}
-if (id === 'friends') {
-    loadFriends();
-}
-if (id === 'battle') {
-    loadBattle();
-}
+ if (id === 'database') {
+        const spellsTabBtn = document.querySelector('#page-database .main-tab');
+        if (spellsTabBtn) switchDatabaseTab('spells', spellsTabBtn);
+        filterDatabase();
+        loadSpellModeration();
+        renderTagFilters();
+        updateAdminButtons();
+    }
+    if (id === 'player') { 
+        loadCharacters();
+        renderTabs(); 
+        renderPlayerCards(); 
+    }
+    if (id === 'team') {
+        loadCharacters();
+        renderTeam();
+    }
+    if (id === 'friends') {
+        loadFriends();
+    }
+    if (id === 'battle') {
+        loadBattle();
+    }
+} // <-- закрывающая скобка функции
     
 // --- ЭКСПОРТ / ИМПОРТ ---
 function exportData() {
