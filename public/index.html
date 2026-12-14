@@ -188,10 +188,8 @@
             <button onclick="openModal('modal-char-settings')" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.2rem;" title="Настройки персонажа">⚙️</button>
         </div>
         <div style="display:flex; gap:6px; align-items:center; position:relative;">
-            <button onclick="openModal('modal-room-settings')" class="theme-toggle" title="Настройки комнаты">🏠</button>
             <button onclick="exportData()" class="theme-toggle" title="Экспорт JSON">💾</button>
             <button onclick="triggerImport()" class="theme-toggle" title="Импорт JSON">📥</button>
-            <button class="theme-toggle" onclick="toggleColorPicker(event)" title="Цвет акцента">🎨</button>
             <button class="theme-toggle" onclick="toggleTheme()" title="Сменить тему">🌓</button>
             <button class="theme-toggle" onclick="logout()" title="Выйти" style="color: var(--danger);">🚪</button>
             <div class="color-picker" id="color-picker"></div>
