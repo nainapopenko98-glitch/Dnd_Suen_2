@@ -704,23 +704,31 @@
             </select>
         </div>
         <div class="form-row">
-            <div class="form-group">
-                <label>Кубы урона (например, 2d6)</label>
-                <input type="text" id="add-damage-dice" placeholder="2d6">
-            </div>
-            <div class="form-group">
-                <label>Характеристика для урона</label>
-                <select id="add-damage-stat">
-                    <option value="">Нет</option>
-                    <option value="str">Сила</option>
-                    <option value="dex">Ловкость</option>
-                    <option value="con">Телосложение</option>
-                    <option value="int">Интеллект</option>
-                    <option value="wis">Мудрость</option>
-                    <option value="cha">Харизма</option>
-                </select>
-            </div>
-        </div>
+    <div class="form-group">
+        <label>Кубы урона (например, 2d6)</label>
+        <input type="text" id="add-damage-dice" placeholder="2d6">
+    </div>
+    <div class="form-group">
+        <label>Характеристика для урона</label>
+        <select id="add-damage-stat">
+            <option value="">Нет</option>
+            <option value="str">Сила</option>
+            <option value="dex">Ловкость</option>
+            <option value="con">Телосложение</option>
+            <option value="int">Интеллект</option>
+            <option value="wis">Мудрость</option>
+            <option value="cha">Харизма</option>
+        </select>
+    </div>
+</div>
+
+<!-- НОВЫЕ ЧЕКБОКСЫ -->
+<div class="form-group">
+    <label><input type="checkbox" id="add-add-mod-to-damage"> Добавлять модификатор характеристики к урону</label>
+</div>
+<div class="form-group">
+    <label><input type="checkbox" id="add-is-aoe"> Заклинание по площади (AoE)</label>
+</div>
         
         <div class="form-group"><label>Описание *</label><textarea id="add-desc" style="min-height: 150px;"></textarea></div>
         
@@ -1811,20 +1819,26 @@ function doAttackSpell(spellId) {
         const diceStr = spell.data?.damageDice || '';
         
         if (diceStr) {
-            const match = diceStr.match(/(\d+)d(\d+)/);
-            if (match) {
-                const count = parseInt(match[1]);
-                const sides = parseInt(match[2]);
-                const rolls = [];
-                for (let i = 0; i < count; i++) {
-                    const r = Math.floor(Math.random() * sides) + 1;
-                    rolls.push(r);
-                    damageTotal += r;
-                }
-                damageTotal += mod; // модификатор от характеристики
-                damageDetail = `${count}d${sides}(${rolls.join(',')})${mod ? (mod > 0 ? '+' + mod : mod) : ''}`;
-            }
+    const match = diceStr.match(/(\d+)d(\d+)/);
+    if (match) {
+        const count = parseInt(match[1]);
+        const sides = parseInt(match[2]);
+        const rolls = [];
+        for (let i = 0; i < count; i++) {
+            const r = Math.floor(Math.random() * sides) + 1;
+            rolls.push(r);
+            damageTotal += r;
         }
+        
+        // Модификатор к урону добавляется только если стоит галочка
+        if (spell.data?.addModToDamage) {
+            damageTotal += mod;
+            damageDetail = `${count}d${sides}(${rolls.join(',')})${mod ? (mod > 0 ? '+' + mod : mod) : ''}`;
+        } else {
+            damageDetail = `${count}d${sides}(${rolls.join(',')})`;
+        }
+    }
+}
         
         showToast(
             `${spell.name}: Атака d20(${attackRoll})+${mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
@@ -3195,6 +3209,7 @@ async function saveNewSpell() {
             // НОВЫЕ ПОЛЯ ДЛЯ БОЯ
             damageDice: document.getElementById('add-damage-dice').value.trim(),
             damageStat: document.getElementById('add-damage-stat').value || '',
+            addModToDamage: document.getElementById('add-add-mod-to-damage').checked,
             damageType: document.getElementById('add-damage-type').value || ''
         }
     };
@@ -3253,6 +3268,7 @@ function openSpellModal(spell = null) {
     document.getElementById('add-damage-dice').value = spell?.data?.damageDice || '';
     document.getElementById('add-damage-stat').value = spell?.data?.damageStat || '';
     document.getElementById('add-damage-type').value = spell?.data?.damageType || '';
+    document.getElementById('add-add-mod-to-damage').checked = spell?.data?.addModToDamage || false;
 }
 
 function parseSpellText() {
