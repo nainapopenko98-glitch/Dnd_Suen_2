@@ -3374,7 +3374,8 @@ function confirmFolderSelect() {
 
 async function addToMyListWithFolder(spellId, folder) {
     try {
-        const spellsData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
+        // Ищем заклинание по ВСЕМ (без фильтра по комнате)
+        const spellsData = await apiRequest('/spells');
         let allSpells = spellsData.items || spellsData;
         if (!Array.isArray(allSpells)) allSpells = [];
         const base = allSpells.find(s => s.id === spellId);
