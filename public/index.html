@@ -2994,15 +2994,15 @@ function openModal(id) {
     // Заполняем поле КД
     document.getElementById('ac-input').value = characters.find(x => x.id === activeCharId)?.data?.ac || 10;
     
-    const c = characters.find(x => x.id === activeCharId);
-    if (c && c.data) {
-        document.getElementById('backstory-text').value = c.data.backstory || '';
-        document.getElementById('allies-text').value = c.data.allies || '';
-        document.getElementById('traits-text').value = c.data.traits || '';
-        document.getElementById('ideals-text').value = c.data.ideals || '';
-        document.getElementById('bonds-text').value = c.data.bonds || '';
-        document.getElementById('flaws-text').value = c.data.flaws || '';
-        document.getElementById('goals-text').value = c.data.goals || '';
+    const charData = characters.find(x => x.id === activeCharId);
+    if (charData && charData.data) {
+        document.getElementById('backstory-text').value = charData.data.backstory || '';
+        document.getElementById('allies-text').value = charData.data.allies || '';
+        document.getElementById('traits-text').value = charData.data.traits || '';
+        document.getElementById('ideals-text').value = charData.data.ideals || '';
+        document.getElementById('bonds-text').value = charData.data.bonds || '';
+        document.getElementById('flaws-text').value = charData.data.flaws || '';
+        document.getElementById('goals-text').value = charData.data.goals || '';
     }
     
     // Обновляем пассивные чувства при открытии
