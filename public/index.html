@@ -250,16 +250,9 @@
                 </div>
             </div>
             
-            <div class="settings-row">
-                <label>Макс. ХП: <input type="number" id="max-hp-input" value="100" min="1" onchange="updateSettings()"></label>
-                <label>Макс. мана: <input type="number" id="max-mana-input" value="50" min="1" onchange="updateSettings()"></label>
-                <label>Кор. отдых:
-                    <select id="short-rest-input" onchange="updateSettings()">
-                        <option value="20">20%</option>
-                        <option value="30">30%</option>
-                    </select>
-                </label>
-            </div>
+            <div class="stat-box" style="display:flex; align-items:center; justify-content:center;">
+    <button class="hp-btn" onclick="openModal('modal-char-limits')" title="Настройки лимитов" style="font-size:1.2rem;">⚙️</button>
+</div>
             <div class="wallet">
                 <div class="coin-box coin-gold"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('gold', -1)">-</button><span id="money-gold">0</span><button class="coin-btn" onclick="changeMoney('gold', 1)">+</button></div>
                 <div class="coin-box coin-silver"><span class="coin-icon"></span><button class="coin-btn" onclick="changeMoney('silver', -1)">-</button><span id="money-silver">0</span><button class="coin-btn" onclick="changeMoney('silver', 1)">+</button></div>
@@ -695,6 +688,34 @@
     </div>
 </div>
 
+<!-- МОДАЛКА: ЛИМИТЫ ПЕРСОНАЖА -->
+<div class="modal-overlay" id="modal-char-limits">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-char-limits')">✕</button>
+        <h2>Лимиты персонажа</h2>
+        
+        <div class="form-group">
+            <label>Макс. ХП</label>
+            <input type="number" id="max-hp-input" value="100" min="1" style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+        </div>
+        <div class="form-group">
+            <label>Макс. мана</label>
+            <input type="number" id="max-mana-input" value="50" min="1" style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+        </div>
+        <div class="form-group">
+            <label>Короткий отдых (%)</label>
+            <select id="short-rest-input" style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+                <option value="20">20%</option>
+                <option value="30">30%</option>
+            </select>
+        </div>
+        
+        <div class="modal-buttons">
+            <button class="btn-save" onclick="updateSettings(); closeModal('modal-char-limits');">Сохранить</button>
+        </div>
+    </div>
+</div>
+    
 <div id="toast"></div>
 
 <script>
@@ -2735,24 +2756,23 @@ function openModal(id) {
     
     // Заполняем поля, если открывается модалка характеристик
     if(id==='modal-stats') { 
-    renderStats(); 
-    document.getElementById('proficiencies-text').value = proficienciesText; 
-    document.getElementById('features-text').value = featuresText; 
-    document.getElementById('class-features-text').value = classFeaturesText; 
-    document.getElementById('appearance-text').value = appearanceText; 
-    
-    // НОВЫЕ ПОЛЯ (загружаем из данных персонажа)
-    const c = characters.find(x => x.id === activeCharId);
-    if (c && c.data) {
-        document.getElementById('backstory-text').value = c.data.backstory || '';
-        document.getElementById('allies-text').value = c.data.allies || '';
-        document.getElementById('traits-text').value = c.data.traits || '';
-        document.getElementById('ideals-text').value = c.data.ideals || '';
-        document.getElementById('bonds-text').value = c.data.bonds || '';
-        document.getElementById('flaws-text').value = c.data.flaws || '';
-        document.getElementById('goals-text').value = c.data.goals || '';
-    }
-} 
+        renderStats(); 
+        document.getElementById('proficiencies-text').value = proficienciesText; 
+        document.getElementById('features-text').value = featuresText; 
+        document.getElementById('class-features-text').value = classFeaturesText; 
+        document.getElementById('appearance-text').value = appearanceText; 
+        
+        const c = characters.find(x => x.id === activeCharId);
+        if (c && c.data) {
+            document.getElementById('backstory-text').value = c.data.backstory || '';
+            document.getElementById('allies-text').value = c.data.allies || '';
+            document.getElementById('traits-text').value = c.data.traits || '';
+            document.getElementById('ideals-text').value = c.data.ideals || '';
+            document.getElementById('bonds-text').value = c.data.bonds || '';
+            document.getElementById('flaws-text').value = c.data.flaws || '';
+            document.getElementById('goals-text').value = c.data.goals || '';
+        }
+    } 
     
     // Отрисовываем оружие
     if(id==='modal-weapons') renderWeapons(); 
@@ -2766,6 +2786,13 @@ function openModal(id) {
         if (c) {
             document.getElementById('char-nickname-input').value = c.name || '';
         }
+    }
+    
+    // Заполняем поля лимитов персонажа (ХП, мана, отдых)
+    if(id === 'modal-char-limits') {
+        document.getElementById('max-hp-input').value = maxHp;
+        document.getElementById('max-mana-input').value = maxMana;
+        document.getElementById('short-rest-input').value = shortRestPercent;
     }
 }
     
