@@ -3109,62 +3109,61 @@ function renderTagLegend() {
 
 // --- ЗАКЛИНАНИЯ ---
 async function filterDatabase() {
-    const query = document.getElementById('search-input').value.toLowerCase().trim();
+    const searchInput = document.getElementById('search-input');
     const container = document.getElementById('db-container');
+    if (!container || !searchInput) return;
+
+    const query = searchInput.value.toLowerCase().trim();
     container.innerHTML = '';
     
     const searchTerms = query.split(/\s+/).filter(t => t.length > 0);
 
-    const approvedData = await apiRequest(`/spells?filter=status=="approved"`);
-    let approvedSpells = approvedData.items || approvedData;
-    if (!Array.isArray(approvedSpells)) approvedSpells = [];
+    try {
+        const approvedData = await apiRequest('/spells');
+        let approvedSpells = approvedData.items || approvedData;
+        if (!Array.isArray(approvedSpells)) approvedSpells = [];
+        approvedSpells = approvedSpells.filter(s => s.status === 'approved');
 
-    const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
-    let mySpells = myData.items || myData;
-    if (!Array.isArray(mySpells)) mySpells = [];
+        const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
+        let mySpells = myData.items || myData;
+        if (!Array.isArray(mySpells)) mySpells = [];
 
-    const allSpellsMap = new Map();
-    approvedSpells.forEach(s => allSpellsMap.set(s.id, s));
-    mySpells.forEach(s => allSpellsMap.set(s.id, s));
-    
-    const allSpells = Array.from(allSpellsMap.values());
-
-    const filtered = allSpells.filter(s => {
-        const name = (s.name || s.data?.name || '').toLowerCase();
-        const eng = (s.data?.eng || '').toLowerCase();
-        const tags = (s.data?.tags || []).map(t => t.toLowerCase());
-        const searchableText = name + " " + eng + " " + tags.join(" ");
+        const allSpellsMap = new Map();
+        approvedSpells.forEach(s => allSpellsMap.set(s.id, s));
+        mySpells.forEach(s => allSpellsMap.set(s.id, s));
         
-        return searchTerms.every(term => searchableText.includes(term));
-    });
+        const allSpells = Array.from(allSpellsMap.values());
 
-    if (filtered.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">Ничего не найдено.</p>';
-        return;
-    }
+        const filtered = allSpells.filter(s => {
+            const name = (s.name || s.data?.name || '').toLowerCase();
+            const eng = (s.data?.eng || '').toLowerCase();
+            const tags = (s.data?.tags || []).map(t => t.toLowerCase());
+            const searchableText = name + " " + eng + " " + tags.join(" ");
+            
+            return searchTerms.every(term => searchableText.includes(term));
+        });
 
-    filtered.forEach(s => {
-        const isPending = s.status === 'pending';
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = `
-            <div class="card-header" onclick="openViewSpell('${s.id}')">
-                <div>
-                    <div class="card-title">
-                        ${escapeHtml(s.name || s.data?.name)} 
-                        ${s.data?.eng ? `[${s.data.eng}]` : ''}
-                        ${isPending ? '<span style="color:var(--warning); font-size:0.8rem;">(На модерации)</span>' : ''}
+        if (filtered.length === 0) {
+            container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">Ничего не найдено.</p>';
+            return;
+        }
+
+        filtered.forEach(s => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div class="card-header" onclick="openViewSpell('${s.id}')">
+                    <div>
+                        <div class="card-title">${escapeHtml(s.name || s.data?.name)} ${s.data?.eng ? `[${s.data.eng}]` : ''}</div>
+                        <div class="card-subtitle">${s.data?.level === 0 ? 'Заговор' : (s.data?.level || 0) + ' ур.'} • ${MANA_COSTS[s.data?.level] || 0} маны</div>
                     </div>
-                    <div class="card-subtitle">${s.data?.level===0?'Заговор':(s.data?.level||0)+' ур.'} • ${MANA_COSTS[s.data?.level] || 0} маны</div>
-                </div>
-                <div>▼</div>
-            </div>
-            <div class="card-details" style="display:none; padding:15px; border-top:1px solid var(--border-color);">
-                <div style="margin-bottom:10px;">${escapeHtml(s.data?.desc||'')}</div>
-                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список персонажа</button>
-            </div>`;
-        container.appendChild(card);
-    });
+                    <div>▼</div>
+                </div>`;
+            container.appendChild(card);
+        });
+    } catch (e) {
+        container.innerHTML = `<p style="color:var(--danger); text-align:center;">Ошибка: ${e.message}</p>`;
+    }
 }
 
 function renderTabs() {
