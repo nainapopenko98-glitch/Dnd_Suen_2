@@ -3233,7 +3233,7 @@ let currentViewSpellId = null;
 
 function openViewSpell(spellId) {
     currentViewSpellId = spellId;
-    apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`).then(data => {
+    apiRequest(`/spells`).then(data => {
         let allSpells = data.items || data;
         if (!Array.isArray(allSpells)) allSpells = [];
         const s = allSpells.find(item => item.id === spellId);
@@ -3258,12 +3258,11 @@ function openViewSpell(spellId) {
         openModal('modal-view-spell');
     });
 }
-
 function openSpellModalFromView() {
     if (!currentViewSpellId) return;
     const id = currentViewSpellId;
     closeModal('modal-view-spell');
-    apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`).then(data => {
+    apiRequest('/spells').then(data => {
         let allSpells = data.items || data;
         if (!Array.isArray(allSpells)) allSpells = [];
         const spell = allSpells.find(s => s.id === id);
