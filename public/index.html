@@ -398,10 +398,6 @@
             </div>
         </div>
         <div id="tag-filters-panel" style="padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); overflow-x: auto; white-space: nowrap;"></div>
-        <div id="spell-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
-            <h3>Заклинания на модерации</h3>
-            <div id="spell-pending-container"></div>
-        </div>
         <div class="container" id="db-container"></div>
     </div>
 
@@ -412,10 +408,6 @@
                 <input type="text" id="bestiary-search-input" placeholder="Поиск по названию..." oninput="filterBestiary()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
                 <button class="btn-icon" id="btn-add-bestiary" onclick="openBestiaryModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
             </div>
-        </div>
-        <div id="bestiary-moderation-panel" style="display:none; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border-color);">
-            <h3>Монстры на модерации</h3>
-            <div id="bestiary-pending-container"></div>
         </div>
         <div class="container" id="bestiary-container"></div>
     </div>
@@ -823,11 +815,12 @@
         <div id="view-spell-tags" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px;"></div>
         
         <!-- Кнопки -->
-        <div class="modal-buttons">
-            <button class="btn-cancel" onclick="openSpellModalFromView()">✏️ Редактировать</button>
-            <button class="btn-save" onclick="addToMyListFromView()">➕ В список персонажа</button>
-            <button class="btn-cancel" onclick="closeModal('modal-view-spell')">Закрыть</button>
-        </div>
+        <<div class="modal-buttons">
+    <button class="btn-cancel" onclick="openSpellModalFromView()">✏️ Редактировать</button>
+    <button class="btn-save" onclick="addToMyListFromView()">➕ В список персонажа</button>
+    <button class="btn-cancel" style="color: var(--danger); border-color: var(--danger);" onclick="deleteSpellFromView()">🗑️ Удалить</button>
+    <button class="btn-cancel" onclick="closeModal('modal-view-spell')">Закрыть</button>
+</div>
     </div>
 </div>
 
@@ -1291,6 +1284,21 @@ function renderBattle() {
     document.getElementById('battle-monsters').innerHTML = monsters.map((m, i) => renderBattleCard(m, i + players.length, currentIdx)).join('');
     
     document.getElementById('battle-actions').style.display = 'flex';
+}
+
+async function deleteSpellFromView() {
+    if (!currentViewSpellId) return;
+    if (!confirm('Удалить заклинание из базы? Это действие нельзя отменить.')) return;
+    
+    try {
+        await apiRequest(`/spells/${currentViewSpellId}`, 'DELETE');
+        closeModal('modal-view-spell');
+        showToast('Заклинание удалено', '#f44336');
+        currentViewSpellId = null;
+        filterDatabase();
+    } catch (e) {
+        showToast(e.message, '#f44336');
+    }
 }
 
 function renderBattleCard(entity, idx, currentIdx) {
@@ -2813,7 +2821,6 @@ function switchDatabaseTab(tab, el) {
         
         renderTagFilters();
         filterDatabase();
-        loadSpellModeration();
     } else if (tab === 'bestiary') {
         if (bestiaryTab) { bestiaryTab.style.display = 'block'; bestiaryTab.classList.add('active'); }
         if (spellsTab) { spellsTab.style.display = 'none'; spellsTab.classList.remove('active'); }
@@ -2871,18 +2878,6 @@ async function filterBestiary() {
         container.appendChild(card);
     });
 }
-
-async function loadBestiaryModeration() {
-    const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ua';
-    const isMaster = currentRoom && currentRoom.owner_id === currentUser.id;
-    const panel = document.getElementById('bestiary-moderation-panel');
-    const container = document.getElementById('bestiary-pending-container');
-
-    if (!isAdmin && !isMaster) {
-        panel.style.display = 'none';
-        return;
-    }
 
     container.innerHTML = '';
     panel.style.display = 'block';
@@ -3140,56 +3135,6 @@ function renderTagLegend() {
     `;
     
     container.innerHTML = helpText;
-}
-
-async function loadSpellModeration() {
-    const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ua'; // Убедитесь, что тут ваш email
-    const isMaster = currentRoom && currentRoom.owner_id === currentUser.id;
-
-    // Показываем панель только админу или мастеру
-    if (!isAdmin && !isMaster) {
-        document.getElementById('spell-moderation-panel').style.display = 'none';
-        return;
-    }
-
-    const container = document.getElementById('spell-pending-container');
-    container.innerHTML = '';
-    document.getElementById('spell-moderation-panel').style.display = 'block';
-
-    let pending = [];
-    try {
-        if (isAdmin) {
-            const data = await apiRequest(`/spells?filter=status=="pending"`);
-            pending = data.items || data;
-        } else if (isMaster) {
-            const data = await apiRequest(`/spells?filter=status=="pending"&filter=room_code=="${currentRoom.code}"`);
-            pending = data.items || data;
-        }
-    } catch (e) { console.error(e); }
-
-    if (!Array.isArray(pending)) pending = [];
-
-    if (pending.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted);">Нет заклинаний на модерации.</p>';
-        return;
-    }
-
-    pending.forEach(s => {
-        const div = document.createElement('div');
-        div.className = 'list-item';
-        div.innerHTML = `
-            <div>
-                <b>${escapeHtml(s.name)}</b> (${s.data?.level === 0 ? 'Заговор' : s.data?.level + ' ур.'})
-                <div style="font-size:0.8rem; color:var(--text-muted);">Комната: ${s.room_code}</div>
-            </div>
-            <div>
-                <button class="btn-save" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="approveSpell('${s.id}', ${isAdmin})">✔️</button>
-                <button class="btn-cancel" style="padding:5px 10px; width:auto;" onclick="rejectSpell('${s.id}')">❌</button>
-            </div>
-        `;
-        container.appendChild(div);
-    });
 }
 
 // --- ЗАКЛИНАНИЯ ---
@@ -3896,7 +3841,6 @@ function switchTab(id, el) {
         const spellsTabBtn = document.querySelector('#page-database .main-tab');
         if (spellsTabBtn) switchDatabaseTab('spells', spellsTabBtn);
         filterDatabase();
-        loadSpellModeration();
         renderTagFilters();
         updateAdminButtons();
     }
