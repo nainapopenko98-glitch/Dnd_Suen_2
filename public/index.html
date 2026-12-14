@@ -145,6 +145,96 @@
         #toast.show { opacity: 1; }
         .list-item { background: var(--bg-color); padding: 10px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color); }
 
+        /* --- ПЛАШКА ПЕРСОНАЖА В ГРУППЕ --- */
+.team-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+}
+
+.team-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.team-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--mana-color);
+    flex-shrink: 0;
+}
+
+.team-name {
+    font-weight: bold;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.team-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    flex-wrap: wrap;
+}
+
+.team-stats .hp { color: var(--hp-color); }
+.team-stats .mana { color: var(--mana-color); }
+.team-stats .ac { color: var(--success); }
+
+.team-conditions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+}
+
+.condition-tag {
+    background: var(--info-box);
+    color: white;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+}
+
+.team-money {
+    font-size: 0.8rem;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.team-passive {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.team-zap-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: none;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    color: var(--warning);
+}
         /* ... остальные стили ... */
 
 @media (max-width: 600px) {
@@ -594,6 +684,30 @@
         <h2>Справка по тегам</h2>
         <div id="tag-legend-content" style="font-size: 0.9rem; line-height: 1.6;"></div>
         <button class="btn-save" style="margin-top:20px;" onclick="closeModal('modal-tag-legend')">Понятно</button>
+    </div>
+</div>
+
+<!-- МОДАЛКА: СОСТОЯНИЯ И ИСТОЩЕНИЕ -->
+<div class="modal-overlay" id="modal-conditions">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-conditions')">✕</button>
+        <h2>Состояния</h2>
+        
+        <div class="form-group">
+            <label>Выберите состояния (можно несколько)</label>
+            <div id="condition-checkboxes" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+        
+        <div class="form-group">
+            <label>Истощение (0–6)</label>
+            <input type="number" id="exhaustion-input" min="0" max="6" value="0" style="width:100%; padding:10px; background:var(--bg-color); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px;">
+        </div>
+        
+        <input type="hidden" id="conditions-char-id" value="">
+        
+        <div class="modal-buttons">
+            <button class="btn-save" onclick="saveConditions()">Сохранить</button>
+        </div>
     </div>
 </div>
 
@@ -2598,9 +2712,9 @@ function parseSpellText() {
     showToast('Текст разобран! Проверьте поля.', '#4caf50');
 }
 
-// --- ГРУППА ---
 function renderTeam() {
     const container = document.getElementById('team-container');
+    if (!container) return;
     container.innerHTML = '';
     
     if (characters.length === 0) {
@@ -2609,51 +2723,68 @@ function renderTeam() {
     }
 
     characters.forEach(c => {
-        const isPlayable = playableCharacters.some(pc => pc.id === c.id);
         const isActive = (c.id === activeCharId);
+        const avatarUrl = c.data?.avatar || 'https://via.placeholder.com/48?text=?';
         
-        const avatarUrl = c.data?.avatar || 'https://via.placeholder.com/50?text=No+Avatar';
+        const hp = c.data?.currentHp || 100;
+        const maxHp = c.data?.maxHp || 100;
+        const mana = c.data?.currentMana || 0;
+        const maxMana = c.data?.maxMana || 50;
+        const ac = c.data?.ac || 10;
+        
+        const conditions = c.data?.conditions || [];
+        const exhaustion = c.data?.exhaustion || 0;
+        
+        // Пассивные чувства из характеристик (Восприятие, Проницательность, Анализ)
+        const stats = c.data?.stats || { wis: 10, int: 10 };
+        const wisMod = Math.floor((stats.wis - 10) / 2);
+        const intMod = Math.floor((stats.int - 10) / 2);
+        const passivePerception = 10 + wisMod;
+        const passiveInsight = 10 + wisMod;
+        const passiveInvestigation = 10 + intMod;
         
         const div = document.createElement('div');
-        div.style.cssText = `
-            display: flex; 
-            flex-direction: column;
-            padding: 10px; 
-            background: var(--card-bg); 
-            border: 1px solid ${isActive ? 'var(--mana-color)' : 'var(--border-color)'}; 
-            border-radius: 10px; 
-            opacity: ${isPlayable ? '1' : '0.7'}; 
-            gap: 10px; 
-            width: 100%;
-            box-sizing: border-box;
-        `;
+        div.className = 'team-card';
+        div.style.borderColor = isActive ? 'var(--mana-color)' : 'var(--border-color)';
         
-        let innerContent = `
-            <div style="display: flex; flex-direction: row; gap: 12px; align-items: center;">
-                <img src="${avatarUrl}" style="width: 50px; height: 50px; min-width: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">
-                <div style="flex-grow: 1; display: flex; flex-direction: column;">
-                    <div style="font-weight:bold; font-size:1rem; margin-bottom:4px; line-height: 1.2;">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
-                    <div style="font-size:0.8rem; margin-bottom: 2px;">❤️ HP: ${c.data?.currentHp || 100}/${c.data?.maxHp || 100}</div>
-                    <div style="font-size:0.8rem; margin-bottom: 2px;">🔮 Мана: ${c.data?.currentMana || 0}/${c.data?.maxMana || 50}</div>
-                    <div style="font-size:0.8rem; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px;">
-                        <span style="color: var(--gold);">💰 ${c.data?.money?.gold || 0}</span>
-                        <span style="color: var(--silver);">🥈 ${c.data?.money?.silver || 0}</span>
-                        <span style="color: var(--copper);">🥉 ${c.data?.money?.copper || 0}</span>
+        div.innerHTML = `
+            <button class="team-zap-btn" onclick="openConditionsModal('${c.id}')" title="Состояния">⚡</button>
+            
+            <div class="team-card-header">
+                <img src="${avatarUrl}" class="team-avatar" alt="avatar">
+                <div>
+                    <div class="team-name">${escapeHtml(c.name)} ${isActive ? '⭐' : ''}</div>
+                    <div class="team-stats">
+                        <span class="hp">❤️ ${hp}/${maxHp}</span>
+                        <span class="mana">🔮 ${mana}/${maxMana}</span>
+                        <span class="ac">🛡️ ${ac}</span>
                     </div>
                 </div>
             </div>
+            
+            ${conditions.length > 0 || exhaustion > 0 ? `
+                <div class="team-conditions">
+                    ${conditions.map(cond => `<span class="condition-tag">${cond}</span>`).join('')}
+                    ${exhaustion > 0 ? `<span class="condition-tag">Истощение ${exhaustion}</span>` : ''}
+                </div>
+            ` : ''}
+            
+            <div class="team-money">
+                <span style="color:var(--gold);">💰 ${c.data?.money?.gold || 0}</span>
+                <span style="color:var(--silver);">🥈 ${c.data?.money?.silver || 0}</span>
+                <span style="color:var(--copper);">🥉 ${c.data?.money?.copper || 0}</span>
+            </div>
+            
+            <div class="team-passive">
+                <span>👁️ Восприятие: ${passivePerception}</span>
+                <span>🧠 Проницательность: ${passiveInsight}</span>
+                <span>🔍 Анализ: ${passiveInvestigation}</span>
+            </div>
         `;
-
-        let buttonHtml = '';
-        if (isPlayable) {
-            buttonHtml = `<button class="btn-save" style="padding: 8px; font-size: 0.85rem; width: 100%; margin-top: 5px;" onclick="switchCharacter('${c.id}')">Управлять</button>`;
-        }
-
-        div.innerHTML = innerContent + buttonHtml;
+        
         container.appendChild(div);
     });
 }
-
 // --- УРОН ---
 function openDamageModal() {
     const container = document.getElementById('damage-char-list');
@@ -2890,6 +3021,60 @@ async function handleImport(event) {
     event.target.value = '';
 }
 
+// Список состояний D&D 5e
+const CONDITIONS_LIST = [
+    'Бессознательный', 'Испуганный', 'Невидимый', 'Недееспособный',
+    'Оглохший', 'Окаменевший', 'Опутанный', 'Ослеплённый',
+    'Отравленный', 'Очарованный', 'Ошеломлённый', 'Парализованный',
+    'Сбитый с ног', 'Схваченный'
+];
+
+// Открыть модалку состояний для персонажа
+function openConditionsModal(charId) {
+    document.getElementById('conditions-char-id').value = charId;
+    const c = characters.find(x => x.id === charId);
+    if (!c) return;
+    
+    const conditions = c.data?.conditions || [];
+    const exhaustion = c.data?.exhaustion || 0;
+    
+    // Рендерим чекбоксы
+    const container = document.getElementById('condition-checkboxes');
+    container.innerHTML = CONDITIONS_LIST.map(cond => `
+        <label style="display:flex; align-items:center; gap:5px; font-size:0.85rem;">
+            <input type="checkbox" value="${cond}" ${conditions.includes(cond) ? 'checked' : ''}>
+            ${cond}
+        </label>
+    `).join('');
+    
+    document.getElementById('exhaustion-input').value = exhaustion;
+    openModal('modal-conditions');
+}
+
+// Сохранить состояния
+async function saveConditions() {
+    const charId = document.getElementById('conditions-char-id').value;
+    const c = characters.find(x => x.id === charId);
+    if (!c) return;
+    
+    const checked = Array.from(document.querySelectorAll('#condition-checkboxes input:checked'))
+        .map(cb => cb.value);
+    const exhaustion = parseInt(document.getElementById('exhaustion-input').value) || 0;
+    
+    if (!c.data) c.data = {};
+    c.data.conditions = checked;
+    c.data.exhaustion = exhaustion;
+    
+    try {
+        await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
+        showToast('Состояния сохранены', '#4caf50');
+        closeModal('modal-conditions');
+        renderTeam();
+    } catch (e) {
+        showToast(e.message, '#f44336');
+    }
+}
+    
 // --- ЗАПУСК ---
 (async () => {
     const token = localStorage.getItem('auth_token');
