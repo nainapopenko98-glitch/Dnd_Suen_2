@@ -77,7 +77,7 @@ export default {
       rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
       indexes: ['room_code'],
     },
-    {
+        {
       name: 'spells',
       fields: [
         { name: 'room_code', type: 'text' },
@@ -87,17 +87,17 @@ export default {
       ],
       rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
       indexes: ['room_code'],
-      {
-  name: 'combats',
-  fields: [
-    { name: 'room_code', type: 'text', required: true },
-    { name: 'order', type: 'json' }, // [{id, type: 'char'|'monster', name, init, hp, maxHp, conditions, avatar}]
-    { name: 'current_turn', type: 'number', default: 0 },
-    { name: 'active', type: 'boolean', default: true },
-  ],
-  rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
-  indexes: ['room_code'],
-},
+    },
+    {
+      name: 'combats',
+      fields: [
+        { name: 'room_code', type: 'text', required: true },
+        { name: 'order', type: 'json' },
+        { name: 'current_turn', type: 'number', default: 0 },
+        { name: 'active', type: 'boolean', default: true },
+      ],
+      rules: { list: 'true', view: 'true', create: 'true', update: 'true', delete: 'true' },
+      indexes: ['room_code'],
     },
   ],
-}
+};
