@@ -762,15 +762,24 @@
 <div class="modal-overlay" id="modal-view-spell">
     <div class="modal" style="max-width: 600px;">
         <button class="close-modal" onclick="closeModal('modal-view-spell')">✕</button>
-        <h2 id="view-spell-title" style="color: var(--mana-color);"></h2>
-        <div id="view-spell-meta" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px;"></div>
-        <div id="view-spell-desc" style="font-size: 1rem; line-height: 1.5; white-space: pre-wrap; margin-bottom: 20px;"></div>
-        <div id="view-spell-tags" style="display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px;"></div>
+        <h2 id="view-spell-title" style="color: var(--mana-color); margin-bottom: 10px;"></h2>
+        
+        <!-- Рамочка с характеристиками -->
+        <div id="view-spell-meta" style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem;">
+        </div>
+        
+        <!-- Описание -->
+        <div id="view-spell-desc" style="font-size: 1rem; line-height: 1.5; white-space: pre-wrap; margin-bottom: 15px;"></div>
+        
+        <!-- Теги -->
+        <div id="view-spell-tags" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px;"></div>
+        
+        <!-- Кнопки -->
         <div class="modal-buttons">
-    <button class="btn-cancel" onclick="openSpellModalFromView()">✏️ Редактировать</button>
-    <button class="btn-save" onclick="addToMyListFromView()">➕ В список персонажа</button>
-    <button class="btn-cancel" onclick="closeModal('modal-view-spell')">Закрыть</button>
-</div>
+            <button class="btn-cancel" onclick="openSpellModalFromView()">✏️ Редактировать</button>
+            <button class="btn-save" onclick="addToMyListFromView()">➕ В список персонажа</button>
+            <button class="btn-cancel" onclick="closeModal('modal-view-spell')">Закрыть</button>
+        </div>
     </div>
 </div>
 
@@ -3233,7 +3242,7 @@ let currentViewSpellId = null;
 
 function openViewSpell(spellId) {
     currentViewSpellId = spellId;
-    apiRequest(`/spells`).then(data => {
+    apiRequest('/spells').then(data => {
         let allSpells = data.items || data;
         if (!Array.isArray(allSpells)) allSpells = [];
         const s = allSpells.find(item => item.id === spellId);
@@ -3241,23 +3250,41 @@ function openViewSpell(spellId) {
 
         document.getElementById('view-spell-title').textContent = `${s.name} [${s.data?.eng || ''}]`;
         
+        // Мета-блок (рамочка)
         let metaHtml = '';
-        if (s.data?.level !== undefined) metaHtml += `<span>Уровень: ${s.data.level === 0 ? 'Заговор' : s.data.level}</span>`;
-        if (s.data?.time) metaHtml += `<span>⏱ ${s.data.time}</span>`;
-        if (s.data?.range) metaHtml += `<span>📍 ${s.data.range}</span>`;
-        if (s.data?.duration) metaHtml += `<span>⏳ ${s.data.duration}</span>`;
-        if (s.data?.components) metaHtml += `<span>🧪 ${s.data.components}</span>`;
+        if (s.data?.level !== undefined) metaHtml += `<div>⚔️ Уровень: ${s.data.level === 0 ? 'Заговор' : s.data.level}</div>`;
+        if (s.data?.time) metaHtml += `<div>⏱ Время: ${s.data.time}</div>`;
+        if (s.data?.range) metaHtml += `<div>📍 Дистанция: ${s.data.range}</div>`;
+        if (s.data?.duration) metaHtml += `<div>⏳ Длительность: ${s.data.duration}</div>`;
+        if (s.data?.components) metaHtml += `<div>🧪 Компоненты: ${s.data.components}</div>`;
+        if (s.data?.damageDice) metaHtml += `<div>🎲 Кубы урона: ${s.data.damageDice}</div>`;
+        if (s.data?.damageType) metaHtml += `<div>🔥 Тип урона: <span style="cursor:pointer; text-decoration:underline;" onclick="filterByTag('${s.data.damageType}')">${s.data.damageType}</span></div>`;
         document.getElementById('view-spell-meta').innerHTML = metaHtml;
 
+        // Описание
         document.getElementById('view-spell-desc').textContent = s.data?.desc || 'Нет описания.';
         
+        // Теги (кликабельные)
         document.getElementById('view-spell-tags').innerHTML = (s.data?.tags || []).map(t => 
-            `<span style="background: var(--tag-bg); color: var(--tag-color); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;">${t}</span>`
+            `<span style="background: var(--tag-bg); color: var(--tag-color); padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; cursor: pointer;" onclick="filterByTag('${t}')">${t}</span>`
         ).join('');
 
         openModal('modal-view-spell');
     });
 }
+
+function filterByTag(tag) {
+    closeModal('modal-view-spell');
+    const searchInput = document.getElementById('search-input');
+    let current = searchInput.value.trim();
+    // Добавляем тег в поиск (если его там нет)
+    if (!current.includes(tag)) {
+        current = current ? current + ' ' + tag : tag;
+    }
+    searchInput.value = current;
+    filterDatabase();
+}
+    
 function openSpellModalFromView() {
     if (!currentViewSpellId) return;
     const id = currentViewSpellId;
