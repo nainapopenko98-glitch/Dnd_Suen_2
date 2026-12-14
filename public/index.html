@@ -769,8 +769,8 @@
         </div>
         
         <!-- Описание -->
-        <div id="view-spell-desc" style="font-size: 1rem; line-height: 1.5; white-space: pre-wrap; margin-bottom: 15px;"></div>
-        
+        <div id="view-spell-desc" style="font-size: 1rem; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; max-width: 100%; margin-bottom: 15px;"></div>
+       
         <!-- Теги -->
         <div id="view-spell-tags" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px;"></div>
         
@@ -3191,43 +3191,48 @@ async function castSpell(cost, name) {
     showToast(`✨ ${name} (-${cost})`, '#4caf50');
 }
 
+let isSavingSpell = false;
+
 async function saveNewSpell() {
-    const id = document.getElementById('edit-spell-id').value;
-    const name = document.getElementById('add-name').value.trim();
-    const desc = document.getElementById('add-desc').value.trim();
-    if(!name || !desc) { showToast('Заполните название и описание', '#f39c12'); return; }
+    if (isSavingSpell) return;
+    isSavingSpell = true;
     
-    const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
-    
-    const userEmail = localStorage.getItem('user_email');
-    const isAdmin = userEmail === 'naina98@mail.ua';
-    
-    const spellStatus = isAdmin ? 'approved' : 'pending';
-    const spellRoomCode = isAdmin ? 'global' : currentRoom.code;
-
-    const payload = {
-        room_code: spellRoomCode,
-        name,
-        status: spellStatus,
-        data: { 
-            name, 
-            eng: document.getElementById('add-eng').value.trim(),
-            desc, 
-            level: parseInt(document.getElementById('add-level').value)||0, 
-            time: document.getElementById('add-time').value,
-            range: document.getElementById('add-range').value,
-            duration: document.getElementById('add-duration').value,
-            components: document.getElementById('add-components').value,
-            tags,
-            // НОВЫЕ ПОЛЯ ДЛЯ БОЯ
-            damageDice: document.getElementById('add-damage-dice').value.trim(),
-            damageStat: document.getElementById('add-damage-stat').value || '',
-            addModToDamage: document.getElementById('add-add-mod-to-damage').checked,
-            damageType: document.getElementById('add-damage-type').value || ''
-        }
-    };
-
     try {
+        const id = document.getElementById('edit-spell-id').value;
+        const name = document.getElementById('add-name').value.trim();
+        const desc = document.getElementById('add-desc').value.trim();
+        if(!name || !desc) { showToast('Заполните название и описание', '#f39c12'); isSavingSpell = false; return; }
+        
+        const tags = document.getElementById('add-tags').value.split(' ').filter(t=>t).map(t=>t.startsWith('#')?t:'#'+t);
+        
+        const userEmail = localStorage.getItem('user_email');
+        const isAdmin = userEmail === 'naina98@mail.ua';
+        
+        const spellStatus = isAdmin ? 'approved' : 'pending';
+        const spellRoomCode = isAdmin ? 'global' : currentRoom.code;
+
+        const payload = {
+            room_code: spellRoomCode,
+            name,
+            status: spellStatus,
+            data: { 
+                name, 
+                eng: document.getElementById('add-eng').value.trim(),
+                desc, 
+                level: parseInt(document.getElementById('add-level').value)||0, 
+                time: document.getElementById('add-time').value,
+                range: document.getElementById('add-range').value,
+                duration: document.getElementById('add-duration').value,
+                components: document.getElementById('add-components').value,
+                tags,
+                // НОВЫЕ ПОЛЯ ДЛЯ БОЯ
+                damageDice: document.getElementById('add-damage-dice').value.trim(),
+                damageStat: document.getElementById('add-damage-stat').value || '',
+                addModToDamage: document.getElementById('add-add-mod-to-damage').checked,
+                damageType: document.getElementById('add-damage-type').value || ''
+            }
+        };
+
         if(id) {
             await apiRequest(`/spells/${id}`, 'PATCH', payload);
         } else {
@@ -3236,8 +3241,13 @@ async function saveNewSpell() {
         filterDatabase(); 
         closeModal('modal-add-spell'); 
         showToast(isAdmin ? 'Заклинание добавлено в базу!' : 'Заклинание отправлено на модерацию!', '#4caf50');
-    } catch(e) { showToast(e.message, '#f44336'); }
+    } catch(e) {
+        showToast(e.message, '#f44336');
+    } finally {
+        isSavingSpell = false;
+    }
 }
+    
 let currentViewSpellId = null;
 
 function openViewSpell(spellId) {
@@ -3257,7 +3267,20 @@ function openViewSpell(spellId) {
         if (s.data?.range) metaHtml += `<div>📍 Дистанция: ${s.data.range}</div>`;
         if (s.data?.duration) metaHtml += `<div>⏳ Длительность: ${s.data.duration}</div>`;
         if (s.data?.components) metaHtml += `<div>🧪 Компоненты: ${s.data.components}</div>`;
-        if (s.data?.damageDice) metaHtml += `<div>🎲 Кубы урона: ${s.data.damageDice}</div>`;
+        if (s.data?.damageDice) {
+    let diceDisplay = s.data.damageDice;
+    if (s.data?.addModToDamage && s.data?.damageStat) {
+        // Берём модификатор из stats персонажа (или 0, если не найден)
+        const c = characters.find(x => x.id === activeCharId);
+        const stats = c?.data?.stats || {};
+        const statVal = stats[s.data.damageStat] || 10;
+        const mod = Math.floor((statVal - 10) / 2);
+        if (mod !== 0) {
+            diceDisplay += (mod > 0 ? `+${mod}` : `${mod}`);
+        }
+    }
+    metaHtml += `<div>🎲 Кубы урона: ${diceDisplay}</div>`;
+}
         if (s.data?.damageType) metaHtml += `<div>🔥 Тип урона: <span style="cursor:pointer; text-decoration:underline;" onclick="filterByTag('${s.data.damageType}')">${s.data.damageType}</span></div>`;
         document.getElementById('view-spell-meta').innerHTML = metaHtml;
 
