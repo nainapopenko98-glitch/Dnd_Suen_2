@@ -505,9 +505,11 @@
         <div id="view-bestiary-desc" style="font-size: 1rem; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; margin-bottom: 15px;"></div>
         
         <div class="modal-buttons">
-            <button class="btn-cancel" onclick="openBestiaryModalFromView()">✏️ Редактировать</button>
-            <button class="btn-cancel" onclick="closeModal('modal-view-bestiary')">Закрыть</button>
-        </div>
+    <button class="btn-save" onclick="addMonsterToTeam()">➕ Добавить в группу</button>
+    <button class="btn-cancel" onclick="openBestiaryModalFromView()">✏️ Редактировать</button>
+    <button class="btn-cancel" style="color: var(--danger); border-color: var(--danger);" onclick="deleteBestiaryFromView()">🗑️ Удалить</button>
+    <button class="btn-cancel" onclick="closeModal('modal-view-bestiary')">Закрыть</button>
+</div>
     </div>
 </div>
 
@@ -1132,6 +1134,43 @@ function openBestiaryModalFromView() {
     });
 }
 
+async function deleteBestiaryFromView() {
+    if (!currentViewBestiaryId) return;
+    if (!confirm('Удалить монстра из базы?')) return;
+    try {
+        await apiRequest(`/bestiary/${currentViewBestiaryId}`, 'DELETE');
+        closeModal('modal-view-bestiary');
+        showToast('Монстр удалён', '#f44336');
+        currentViewBestiaryId = null;
+        filterBestiary();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+async function addMonsterToTeam() {
+    if (!currentViewBestiaryId) return;
+    if (!currentRoom) { showToast('Нет комнаты', '#f39c12'); return; }
+    
+    try {
+        const data = await apiRequest('/bestiary');
+        let all = data.items || data;
+        if (!Array.isArray(all)) all = [];
+        const m = all.find(x => x.id === currentViewBestiaryId);
+        if (!m) { showToast('Монстр не найден', '#f44336'); return; }
+        
+        // Создаём экземпляр монстра в комнате (копия с уникальным id)
+        await apiRequest('/bestiary', 'POST', {
+            room_code: currentRoom.code,
+            name: m.name,
+            status: 'approved',
+            data: { ...m.data, hp: m.data?.hp || 10, maxHp: m.data?.hp || 10, isInstance: true }
+        });
+        
+        showToast(`${m.name} добавлен в группу`, '#4caf50');
+        closeModal('modal-view-bestiary');
+        await loadTeamMonsters();
+    } catch (e) { showToast(e.message, '#f44336'); }
+}
+    
 // --- ИСТОРИЯ ДЕЙСТВИЙ ---
 async function logAction(actionText) {
     if (!currentRoom) return;
@@ -1290,13 +1329,13 @@ let teamMonsters = []; // список монстров в текущей "се�
 async function loadTeamMonsters() {
     if (!currentRoom) return;
     
-    // Загружаем монстров из бестиария (глобальные + комнатные)
     try {
-        const approvedData = await apiRequest('/bestiary');
-        let approved = approvedData.items || approvedData;
-        if (!Array.isArray(approved)) approved = [];
+        const data = await apiRequest(`/bestiary?filter=room_code=="${currentRoom.code}"`);
+        let all = data.items || data;
+        if (!Array.isArray(all)) all = [];
         
-        teamMonsters = approved.filter(b => b.status === 'approved');
+        // Оставляем только экземпляры (isInstance: true)
+        teamMonsters = all.filter(b => b.data?.isInstance === true);
         renderTeamMonsters();
     } catch (e) { console.error(e); }
 }
@@ -1313,7 +1352,7 @@ function renderTeamMonsters() {
     
     teamMonsters.forEach(m => {
         const hp = m.data?.hp || 10;
-        const maxHp = parseInt(hp) || 10;
+        const maxHp = m.data?.maxHp || m.data?.hp || 10;
         
         const div = document.createElement('div');
         div.className = 'team-card';
@@ -1323,15 +1362,25 @@ function renderTeamMonsters() {
                 <div>
                     <div class="team-name">${escapeHtml(m.name)}</div>
                     <div class="team-stats">
-                        <span class="hp">❤️ ${maxHp}/${maxHp}</span>
+                        <span class="hp">❤️ ${hp}/${maxHp}</span>
                         <span class="mana">🛡️ ${m.data?.ac || '?'}</span>
                     </div>
                 </div>
             </div>
             <button class="btn-save" style="padding:8px; font-size:0.85rem; width:100%; margin-top:5px;" onclick="openMonsterDamage('${m.id}')">🩸 Нанести урон</button>
+            <button class="btn-cancel" style="padding:5px; font-size:0.75rem; width:100%; margin-top:5px; color:var(--danger); border-color:var(--danger);" onclick="removeMonsterFromTeam('${m.id}')">🗑️ Убрать из группы</button>
         `;
         container.appendChild(div);
     });
+}
+
+async function removeMonsterFromTeam(monsterId) {
+    if (!confirm('Убрать монстра из группы?')) return;
+    try {
+        await apiRequest(`/bestiary/${monsterId}`, 'DELETE');
+        showToast('Монстр убран из группы', '#f44336');
+        await loadTeamMonsters();
+    } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 function openMonsterDamage(monsterId) {
