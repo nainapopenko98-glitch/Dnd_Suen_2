@@ -2044,7 +2044,7 @@ function openAttackSpellModal() {
 let pendingSpell = null;
 
 function doAttackSpell(spellId) {
-    apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`).then(data => {
+    apiRequest('/spells')
         let allSpells = data.items || data;
         if (!Array.isArray(allSpells)) allSpells = [];
         const spell = allSpells.find(s => s.id === spellId);
