@@ -1154,7 +1154,7 @@ async function openHistoryModal() {
         let all = data.items || data;
         if (!Array.isArray(all)) all = [];
         
-        // Фильтруем по текущей комнате (to_user_id = 'history_' + room_code)
+        // Фильтруем по текущей комнате
         const history = all.filter(m => m.to_user_id === 'history_' + currentRoom.code);
         
         if (history.length === 0) {
@@ -1162,13 +1162,19 @@ async function openHistoryModal() {
             return;
         }
         
-        // Сортируем по id (если есть created_at — по нему)
-        history.sort((a, b) => a.id.localeCompare(b.id));
+        // Сортируем по времени создания (created_at), если есть, иначе — по порядку добавления (как пришло)
+        history.sort((a, b) => {
+            const ta = a.created_at || a.updated_at || '';
+            const tb = b.created_at || b.updated_at || '';
+            if (ta && tb) return ta.localeCompare(tb);
+            return 0; // если нет времени — оставляем как есть (порядок добавления)
+        });
         
         container.innerHTML = history.map(m => 
             `<div style="padding:6px 10px; margin-bottom:4px; background:var(--card-bg); border-radius:6px; font-size:0.9rem; border-left:3px solid var(--mana-color);">${escapeHtml(m.text)}</div>`
         ).join('');
         
+        // Прокручиваем вниз, чтобы новые были видны
         container.scrollTop = container.scrollHeight;
     } catch (e) {
         container.innerHTML = `<p style="color:var(--danger);">Ошибка: ${e.message}</p>`;
