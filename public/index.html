@@ -2128,6 +2128,24 @@ function castSpellWithDice(spell, diceStr) {
         }
     }
     
+    // Просто показываем результат (без привязки к бою)
+    showToast(
+        `${spell.name}: Атака d20(${attackRoll})+${mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
+        '#4caf50'
+    );
+    closeModal('modal-attack-spell');
+    
+    // Если бой активен — применяем урон к монстрам (как раньше)
+    if (currentBattle) {
+        const monsters = (currentBattle.order || []).filter(o => o.type === 'monster' && o.hp > 0);
+        if (monsters.length > 0) {
+            openTargetSelect(monsters, (monsterId) => {
+                applyDamageToMonster(monsterId, damageTotal, spell.data?.damageType);
+            });
+        }
+    }
+}
+    
     showToast(
         `${spell.name}: Атака d20(${attackRoll})+${mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
         '#4caf50'
