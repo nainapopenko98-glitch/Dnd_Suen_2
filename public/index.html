@@ -509,6 +509,15 @@
     </div>
 </div>
 
+<!-- МОДАЛКА: ВЫБОР КУБА УРОНА -->
+<div class="modal-overlay" id="modal-select-dice">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-select-dice')">✕</button>
+        <h2>Выберите куб урона</h2>
+        <div id="dice-select-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+</div>
+
 <!-- МОДАЛКА: ВЫБОР ПАПКИ ДЛЯ ЗАКЛИНАНИЯ -->
 <div class="modal-overlay" id="modal-select-folder">
     <div class="modal" style="max-width: 400px;">
@@ -2032,6 +2041,8 @@ function openAttackSpellModal() {
     });
 }
 
+let pendingSpell = null;
+
 function doAttackSpell(spellId) {
     apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`).then(data => {
         let allSpells = data.items || data;
@@ -2042,58 +2053,91 @@ function doAttackSpell(spellId) {
         const c = characters.find(x => x.id === activeCharId);
         if (!c) { showToast('Нет активного персонажа', '#f39c12'); return; }
         
-        const stats = c.data?.stats || { int: 10, wis: 10, cha: 10, str: 10, dex: 10, con: 10 };
+        // Разбиваем строку кубов по "/"
+        const diceStr = (spell.data?.damageDice || '').trim();
+        const diceVariants = diceStr.split('/').map(s => s.trim()).filter(s => s);
         
-        // Модификатор от выбранной характеристики
-        const statKey = spell.data?.damageStat || 'int';
-        const statValue = stats[statKey] || 10;
-        const mod = Math.floor((statValue - 10) / 2);
-        
-        // Бросок атаки (d20 + модификатор)
-        const attackRoll = Math.floor(Math.random() * 20) + 1;
-        const attackTotal = attackRoll + mod;
-        
-        // Бросок урона
-        let damageTotal = 0;
-        let damageDetail = '';
-        const diceStr = spell.data?.damageDice || '';
-        
-        if (diceStr) {
-    const match = diceStr.match(/(\d+)d(\d+)/);
-    if (match) {
-        const count = parseInt(match[1]);
-        const sides = parseInt(match[2]);
-        const rolls = [];
-        for (let i = 0; i < count; i++) {
-            const r = Math.floor(Math.random() * sides) + 1;
-            rolls.push(r);
-            damageTotal += r;
+        if (diceVariants.length === 0) {
+            // Нет кубов — просто показываем атаку
+            castSpellWithDice(spell, null);
+            return;
         }
         
-        // Модификатор к урону добавляется только если стоит галочка
-        if (spell.data?.addModToDamage) {
-            damageTotal += mod;
-            damageDetail = `${count}d${sides}(${rolls.join(',')})${mod ? (mod > 0 ? '+' + mod : mod) : ''}`;
-        } else {
-            damageDetail = `${count}d${sides}(${rolls.join(',')})`;
+        if (diceVariants.length === 1) {
+            // Один вариант — сотворяем сразу
+            castSpellWithDice(spell, diceVariants[0]);
+            return;
         }
+        
+        // Несколько вариантов — показываем выбор
+        pendingSpell = spell;
+        const container = document.getElementById('dice-select-list');
+        container.innerHTML = diceVariants.map(d => `
+            <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="selectDice('${d}')">
+                ${d}
+            </button>
+        `).join('');
+        openModal('modal-select-dice');
+    });
+}
+
+function selectDice(dice) {
+    closeModal('modal-select-dice');
+    if (pendingSpell) {
+        castSpellWithDice(pendingSpell, dice);
+        pendingSpell = null;
     }
 }
-        
-        showToast(
-            `${spell.name}: Атака d20(${attackRoll})+${mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
-            '#4caf50'
-        );
-        closeModal('modal-attack-spell');
-        
-        // === ПРИМЕНЕНИЕ УРОНА К МОНСТРАМ ===
-        if (!currentBattle) { showToast('Бой не начат', '#f39c12'); return; }
-        const monsters = (currentBattle.order || []).filter(o => o.type === 'monster' && o.hp > 0);
-        if (monsters.length === 0) { showToast('Нет монстров для атаки', '#f39c12'); return; }
-        
-        openTargetSelect(monsters, (monsterId) => {
-            applyDamageToMonster(monsterId, damageTotal, spell.data?.damageType);
-        });
+
+function castSpellWithDice(spell, diceStr) {
+    const c = characters.find(x => x.id === activeCharId);
+    const stats = c.data?.stats || { int: 10, wis: 10, cha: 10, str: 10, dex: 10, con: 10 };
+    
+    const statKey = spell.data?.damageStat || 'int';
+    const statValue = stats[statKey] || 10;
+    const mod = Math.floor((statValue - 10) / 2);
+    
+    // Бросок атаки
+    const attackRoll = Math.floor(Math.random() * 20) + 1;
+    const attackTotal = attackRoll + mod;
+    
+    // Бросок урона
+    let damageTotal = 0;
+    let damageDetail = '';
+    
+    if (diceStr) {
+        const match = diceStr.match(/(\d+)d(\d+)/);
+        if (match) {
+            const count = parseInt(match[1]);
+            const sides = parseInt(match[2]);
+            const rolls = [];
+            for (let i = 0; i < count; i++) {
+                const r = Math.floor(Math.random() * sides) + 1;
+                rolls.push(r);
+                damageTotal += r;
+            }
+            if (spell.data?.addModToDamage) {
+                damageTotal += mod;
+                damageDetail = `${count}d${sides}(${rolls.join(',')})${mod ? (mod > 0 ? '+' + mod : mod) : ''}`;
+            } else {
+                damageDetail = `${count}d${sides}(${rolls.join(',')})`;
+            }
+        }
+    }
+    
+    showToast(
+        `${spell.name}: Атака d20(${attackRoll})+${mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
+        '#4caf50'
+    );
+    closeModal('modal-attack-spell');
+    
+    // Применение урона к монстрам
+    if (!currentBattle) { showToast('Бой не начат', '#f39c12'); return; }
+    const monsters = (currentBattle.order || []).filter(o => o.type === 'monster' && o.hp > 0);
+    if (monsters.length === 0) { showToast('Нет монстров для атаки', '#f39c12'); return; }
+    
+    openTargetSelect(monsters, (monsterId) => {
+        applyDamageToMonster(monsterId, damageTotal, spell.data?.damageType);
     });
 }
 
