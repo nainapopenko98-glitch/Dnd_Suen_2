@@ -404,15 +404,85 @@
     </div>
 
     <!-- ВКЛАДКА: БЕСТИАРИЙ -->
-    <div id="db-bestiary-tab" class="page-content" style="display: none;">
-        <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
-            <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto;">
-                <input type="text" id="bestiary-search-input" placeholder="Поиск по названию..." oninput="filterBestiary()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main);">
-                <button class="btn-icon" id="btn-add-bestiary" onclick="openBestiaryModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
-            </div>
+<div id="db-bestiary-tab" class="page-content" style="display: none;">
+    <div class="search-container" style="padding: 10px; background: var(--panel-bg); position: sticky; top: 50px; z-index: 100; border-bottom: 1px solid var(--border-color);">
+        <div class="search-bar" style="display: flex; gap: 8px; max-width: 1200px; margin: 0 auto; flex-wrap: wrap;">
+            <input type="text" id="bestiary-search-input" placeholder="Поиск по названию..." oninput="filterBestiary()" style="flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); min-width: 200px;">
+            <button class="btn-icon" id="btn-add-bestiary" onclick="openBestiaryModal()" style="padding: 0 14px; height: 44px; border-radius: 8px; background: var(--success); color: white; font-weight: bold;">+</button>
         </div>
-        <div class="container" id="bestiary-container"></div>
+        
+        <!-- Панель фильтров -->
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; max-width: 1200px; margin-left: auto; margin-right: auto;">
+            <select id="filter-size" onchange="filterBestiary()" style="padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); flex: 1; min-width: 130px;">
+                <option value="">Все размеры</option>
+                <option value="T">Крошечный</option>
+                <option value="S">Маленький</option>
+                <option value="M">Средний</option>
+                <option value="L">Большой</option>
+                <option value="H">Огромный</option>
+                <option value="G">Колоссальный</option>
+            </select>
+            
+            <select id="filter-type" onchange="filterBestiary()" style="padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); flex: 1; min-width: 130px;">
+                <option value="">Все типы</option>
+                <option value="дракон">Дракон</option>
+                <option value="нежить">Нежить</option>
+                <option value="гуманоид">Гуманоид</option>
+                <option value="зверь">Зверь</option>
+                <option value="монстр">Монстр</option>
+                <option value="аберрация">Аберрация</option>
+                <option value="исчадие">Исчадие</option>
+                <option value="элементаль">Элементаль</option>
+                <option value="фея">Фея</option>
+                <option value="великан">Великан</option>
+                <option value="растение">Растение</option>
+                <option value="слизь">Слизь</option>
+                <option value="рой">Рой</option>
+                <option value="небожитель">Небожитель</option>
+            </select>
+            
+            <select id="filter-cr" onchange="filterBestiary()" style="padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-main); flex: 1; min-width: 130px;">
+                <option value="">Любая опасность</option>
+                <option value="0">0</option>
+                <option value="0.125">1/8</option>
+                <option value="0.25">1/4</option>
+                <option value="0.5">1/2</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+                <option value="11">11</option>
+                <option value="12">12</option>
+                <option value="13">13</option>
+                <option value="14">14</option>
+                <option value="15">15</option>
+                <option value="16">16</option>
+                <option value="17">17</option>
+                <option value="18">18</option>
+                <option value="19">19</option>
+                <option value="20">20</option>
+                <option value="21">21</option>
+                <option value="22">22</option>
+                <option value="23">23</option>
+                <option value="24">24</option>
+                <option value="25">25</option>
+                <option value="26">26</option>
+                <option value="27">27</option>
+                <option value="28">28</option>
+                <option value="29">29</option>
+                <option value="30">30</option>
+            </select>
+            
+            <button class="btn-cancel" onclick="resetBestiaryFilters()" style="padding: 8px 16px; border-radius: 8px; font-weight: bold;">Сбросить</button>
+        </div>
     </div>
+    <div class="container" id="bestiary-container"></div>
 </div>
    <!-- ВКЛАДКА: ГРУППА -->
 <div id="page-team" class="page-content" style="padding: 15px;">
@@ -1151,7 +1221,7 @@ async function addMonsterToTeam() {
     if (!currentRoom) { showToast('Нет комнаты', '#f39c12'); return; }
     
     try {
-        const data = await apiRequest('/bestiary');
+        const data = await apiRequest('/bestiary?limit=1000');
         let all = data.items || data;
         if (!Array.isArray(all)) all = [];
         const m = all.find(x => x.id === currentViewBestiaryId);
@@ -3156,35 +3226,71 @@ function switchDatabaseTab(tab, el) {
     }
 }
 
-async function filterBestiary() {
-    const query = document.getElementById('bestiary-search-input').value.toLowerCase().trim();
-    const container = document.getElementById('bestiary-container');
-    container.innerHTML = '';
+let allMonstersCache = [];
+
+async function loadAllBestiary() {
+    let all = [];
+    let offset = 0;
+    const limit = 100;
     
-    const approvedData = await apiRequest(`/bestiary?filter=status=="approved"`);
-    let approved = approvedData.items || approvedData;
-    if (!Array.isArray(approved)) approved = [];
+    while (true) {
+        try {
+            const data = await apiRequest(`/bestiary?limit=${limit}&offset=${offset}`);
+            const items = data.items || data;
+            if (!Array.isArray(items) || items.length === 0) break;
+            all = all.concat(items);
+            offset += limit;
+            if (items.length < limit) break;
+        } catch (e) {
+            console.error('Ошибка загрузки бестиария:', e);
+            break;
+        }
+    }
+    
+    allMonstersCache = all;
+    console.log(`Загружено монстров: ${all.length}`);
+}
 
-    const myData = await apiRequest(`/bestiary?filter=room_code=="${currentRoom.code}"`);
-    let my = myData.items || myData;
-    if (!Array.isArray(my)) my = [];
+async function filterBestiary() {
+    const query = (document.getElementById('bestiary-search-input')?.value || '').toLowerCase().trim();
+    const sizeFilter = document.getElementById('filter-size')?.value || '';
+    const typeFilter = document.getElementById('filter-type')?.value || '';
+    const crFilter = document.getElementById('filter-cr')?.value || '';
 
-    const allMap = new Map();
-    approved.forEach(b => allMap.set(b.id, b));
-    my.forEach(b => allMap.set(b.id, b));
-    const all = Array.from(allMap.values());
+    const container = document.getElementById('bestiary-container');
+    if (!container) return;
+    container.innerHTML = '';
 
-    const filtered = all.filter(b => {
-        if (!query) return true;
-        return (b.name || b.data?.name || '').toLowerCase().includes(query);
+    // Если кэш пуст — загружаем все данные
+    if (allMonstersCache.length === 0) {
+        await loadAllBestiary();
+    }
+
+    const filtered = allMonstersCache.filter(b => {
+        const data = b.data || b;
+
+        // Поиск по имени
+        if (query && !(b.name || data.name || '').toLowerCase().includes(query)) return false;
+
+        // Размер
+        if (sizeFilter && (data.size || '').toUpperCase() !== sizeFilter.toUpperCase()) return false;
+
+        // Тип
+        if (typeFilter && !(data.type || '').toLowerCase().includes(typeFilter.toLowerCase())) return false;
+
+        // CR
+        if (crFilter && String(data.cr ?? '') !== crFilter) return false;
+
+        return true;
     });
 
     if (filtered.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">Ничего не найдено.</p>';
+        container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center; padding: 20px;">Ничего не найдено.</p>';
         return;
     }
 
     filtered.forEach(b => {
+        const data = b.data || b;
         const isPending = b.status === 'pending';
         const card = document.createElement('div');
         card.className = 'card';
@@ -3192,11 +3298,11 @@ async function filterBestiary() {
             <div class="card-header" onclick="openViewBestiary('${b.id}')">
                 <div>
                     <div class="card-title">
-                        ${escapeHtml(b.name || b.data?.name)} 
-                        ${b.data?.eng ? `[${b.data.eng}]` : ''}
+                        ${escapeHtml(b.name || data.name)} 
+                        ${data.eng ? `[${data.eng}]` : ''}
                         ${isPending ? '<span style="color:var(--warning); font-size:0.8rem;">(На модерации)</span>' : ''}
                     </div>
-                    <div class="card-subtitle">CR: ${b.data?.cr || '?'} • ${b.data?.type || ''}</div>
+                    <div class="card-subtitle">CR: ${data.cr || '?'} • ${data.type || ''} • ${data.size || ''}</div>
                 </div>
                 <div>▼</div>
             </div>
@@ -3205,6 +3311,14 @@ async function filterBestiary() {
     });
 }
 
+function resetBestiaryFilters() {
+    document.getElementById('bestiary-search-input').value = '';
+    document.getElementById('filter-size').value = '';
+    document.getElementById('filter-type').value = '';
+    document.getElementById('filter-cr').value = '';
+    filterBestiary();
+}
+    
 async function approveBestiary(id, isAdmin) {
     await apiRequest(`/bestiary/${id}`, 'PATCH', { status: 'approved', room_code: isAdmin ? 'global' : currentRoom.code });
     showToast('Монстр одобрен!', '#4caf50');
