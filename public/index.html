@@ -289,6 +289,7 @@
             <button onclick="openModal('modal-char-settings')" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.2rem;" title="Настройки персонажа">⚙️</button>
         </div>
         <div style="display:flex; gap:6px; align-items:center; position:relative;">
+            <button class="theme-toggle" onclick="openHistoryModal()" title="История действий" style="font-size:1.3rem;">📜</button>
             <button onclick="exportData()" class="theme-toggle" title="Экспорт JSON">💾</button>
             <button onclick="triggerImport()" class="theme-toggle" title="Импорт JSON">📥</button>
             <button class="theme-toggle" onclick="toggleTheme()" title="Сменить тему">🌓</button>
@@ -1077,6 +1078,19 @@
         </div>
     </div>
 </div>
+
+<!-- МОДАЛКА: ИСТОРИЯ -->
+<div class="modal-overlay" id="modal-history">
+    <div class="modal" style="max-width: 700px;">
+        <button class="close-modal" onclick="closeModal('modal-history')">✕</button>
+        <h2>📜 История действий</h2>
+        <div id="history-container" style="max-height: 500px; overflow-y: auto; background: var(--bg-color); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color);"></div>
+        <div class="modal-buttons" style="margin-top: 15px;">
+            <button class="btn-cancel" onclick="clearHistory()" style="color: var(--danger); border-color: var(--danger);">🗑️ Очистить историю</button>
+            <button class="btn-cancel" onclick="closeModal('modal-history')">Закрыть</button>
+        </div>
+    </div>
+</div>
     
 <div id="toast"></div>
 
@@ -1116,6 +1130,65 @@ function openBestiaryModalFromView() {
             showToast('Монстр не найден', '#f44336');
         }
     });
+}
+
+// --- ИСТОРИЯ ДЕЙСТВИЙ ---
+async function logAction(actionText) {
+    if (!currentRoom) return;
+    try {
+        await apiRequest('/messages', 'POST', {
+            from_user_id: currentUser.id,
+            to_user_id: 'history_' + currentRoom.code,
+            text: `[${new Date().toLocaleString('ru-RU')}] ${actionText}`
+        });
+    } catch (e) { console.error('Ошибка записи истории:', e); }
+}
+
+async function openHistoryModal() {
+    openModal('modal-history');
+    const container = document.getElementById('history-container');
+    container.innerHTML = '<p style="color:var(--text-muted); text-align:center;">Загрузка...</p>';
+    
+    try {
+        const data = await apiRequest('/messages');
+        let all = data.items || data;
+        if (!Array.isArray(all)) all = [];
+        
+        // Фильтруем по текущей комнате (to_user_id = 'history_' + room_code)
+        const history = all.filter(m => m.to_user_id === 'history_' + currentRoom.code);
+        
+        if (history.length === 0) {
+            container.innerHTML = '<p style="color:var(--text-muted); text-align:center;">История пуста.</p>';
+            return;
+        }
+        
+        // Сортируем по id (если есть created_at — по нему)
+        history.sort((a, b) => a.id.localeCompare(b.id));
+        
+        container.innerHTML = history.map(m => 
+            `<div style="padding:6px 10px; margin-bottom:4px; background:var(--card-bg); border-radius:6px; font-size:0.9rem; border-left:3px solid var(--mana-color);">${escapeHtml(m.text)}</div>`
+        ).join('');
+        
+        container.scrollTop = container.scrollHeight;
+    } catch (e) {
+        container.innerHTML = `<p style="color:var(--danger);">Ошибка: ${e.message}</p>`;
+    }
+}
+
+async function clearHistory() {
+    if (!confirm('Очистить историю действий в этой комнате?')) return;
+    try {
+        const data = await apiRequest('/messages');
+        let all = data.items || data;
+        if (!Array.isArray(all)) all = [];
+        
+        const history = all.filter(m => m.to_user_id === 'history_' + currentRoom.code);
+        for (const m of history) {
+            await apiRequest(`/messages/${m.id}`, 'DELETE');
+        }
+        showToast('История очищена', '#f44336');
+        openHistoryModal();
+    } catch (e) { showToast(e.message, '#f44336'); }
 }
 
 function openInventoryModal() {
@@ -2061,6 +2134,7 @@ function doAttackWeapon(idx) {
     const total = roll + bonus;
     
     showToast(`${w.name}: d20(${roll}) + ${bonus} = ${total}`, '#4caf50');
+    logAction(`${c.name || 'Персонаж'} атаковал оружием "${w.name}": d20(${roll})+${bonus}=${total}`);
     closeModal('modal-attack-weapon');
 }
 
@@ -2174,11 +2248,12 @@ function castSpellWithDice(spell, diceStr) {
     }
     
     // Показываем результат броска
-    showToast(
+        showToast(
         `${spell.name}: Атака d20(${attackRoll})+${mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
         '#4caf50'
     );
     closeModal('modal-attack-spell');
+    logAction(`${characters.find(x=>x.id===activeCharId)?.name || 'Персонаж'} сотворил "${spell.name}": Атака ${attackTotal}, Урон ${damageTotal}`);
     
     // Если бой активен — применяем урон к монстрам
     if (currentBattle) {
@@ -2638,9 +2713,14 @@ function shortRest() {
     currentMana = Math.min(maxMana, currentMana + Math.floor(maxMana * (shortRestPercent / 100)));
     currentHp = Math.min(maxHp, currentHp + Math.floor(maxHp * (shortRestPercent / 100)));
     saveCharacterSettings(); updateUI(); showToast('⛺ Отдых', '#f39c12');
+    logAction(`${characters.find(x=>x.id===activeCharId)?.name || 'Персонаж'} совершил короткий отдых (HP: ${currentHp}/${maxHp}, Мана: ${currentMana}/${maxMana})`);
 }
 
-function longRest() { currentMana = maxMana; currentHp = maxHp; saveCharacterSettings(); updateUI(); showToast('🌙 Полный отдых', '#27ae60'); }
+function longRest() { 
+    currentMana = maxMana; currentHp = maxHp; 
+    saveCharacterSettings(); updateUI(); showToast('🌙 Полный отдых', '#27ae60'); 
+    logAction(`${characters.find(x=>x.id===activeCharId)?.name || 'Персонаж'} совершил длинный отдых (HP: ${currentHp}/${maxHp}, Мана: ${currentMana}/${maxMana})`);
+}
 function drinkPotion(roll) { currentMana = Math.min(maxMana, currentMana + roll * 2); saveCharacterSettings(); updateUI(); closeModal('modal-potion'); }
 
 // --- СОЗДАНИЕ / УДАЛЕНИЕ / ПЕРЕИМЕНОВАНИЕ ---
@@ -2810,6 +2890,7 @@ function applyPotion(roll) {
     renderTeam();
     closeModal('modal-potion');
     showToast(`Восстановлено ${roll * 2} ${potionType === 'hp' ? 'ХП' : 'Маны'}`, '#4caf50');
+    logAction(`${characters.find(x=>x.id===activeCharId)?.name || 'Персонаж'} выпил зелье (${potionType === 'hp' ? 'ХП' : 'Мана'} +${roll*2})`);
     potionType = null;
     document.getElementById('potion-roll-buttons').style.display = 'none';
 }
@@ -3816,6 +3897,8 @@ function openDamageModal() {
 
 async function applyDamage() {
     let hasErrors = false;
+    const logEntries = [];
+    
     for (const c of characters) {
         const checkbox = document.getElementById(`dmg-check-${c.id}`);
         const input = document.getElementById(`dmg-input-${c.id}`);
@@ -3827,16 +3910,23 @@ async function applyDamage() {
             if (!c.data) c.data = {};
             c.data.currentHp = Math.max(0, (c.data.currentHp || 100) - amount);
             await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
+            
+            logEntries.push(`${c.name} получил ${amount} урона (HP: ${c.data.currentHp}/${c.data.maxHp || 100})`);
         }
     }
 
     if (!hasErrors) {
+        // Записываем в историю
+        if (logEntries.length > 0) {
+            await logAction(`🩸 Урон: ${logEntries.join('; ')}`);
+        }
+        
         showToast('Урон нанесен!', '#f44336');
         closeModal('modal-damage');
         await loadCharacters();
     }
 }
-
+    
 // --- ЗАМЕТКИ ГРУППЫ ---
 async function loadTeamNotes() {
     try {
@@ -3879,6 +3969,7 @@ async function teamShortRest() {
         await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
     }
     await loadCharacters(); showToast('Короткий отдых для группы', '#f39c12');
+    logAction(`Групповой короткий отдых для всех персонажей`);
 }
 
 async function teamLongRest() {
@@ -3889,6 +3980,7 @@ async function teamLongRest() {
         await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
     }
     await loadCharacters(); showToast('Длинный отдых для группы', '#27ae60');
+    logAction(`Групповой длинный отдых для всех персонажей`);
 }
 
 // --- ТЕМЫ И ЦВЕТА ---
