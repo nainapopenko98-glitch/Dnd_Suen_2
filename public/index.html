@@ -503,6 +503,7 @@
         <div id="view-bestiary-desc" style="font-size: 1rem; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; margin-bottom: 15px;"></div>
         
         <div class="modal-buttons">
+            <button class="btn-cancel" onclick="openBestiaryModalFromView()">✏️ Редактировать</button>
             <button class="btn-cancel" onclick="closeModal('modal-view-bestiary')">Закрыть</button>
         </div>
     </div>
@@ -1070,6 +1071,25 @@ let skills = {}, savingThrows = {};
 let proficienciesText = '', featuresText = '', classFeaturesText = '', appearanceText = '';
 let weapons = [], shortRestPercent = 30, currentFolder = "Все", diceQueue = [];
 
+let currentViewBestiaryId = null;
+
+function openBestiaryModalFromView() {
+    if (!currentViewBestiaryId) return;
+    const id = currentViewBestiaryId;
+    closeModal('modal-view-bestiary');
+    
+    apiRequest('/bestiary').then(data => {
+        let all = data.items || data;
+        if (!Array.isArray(all)) all = [];
+        const monster = all.find(m => m.id === id);
+        if (monster) {
+            openBestiaryModal(monster);
+        } else {
+            showToast('Монстр не найден', '#f44336');
+        }
+    });
+}
+    
 let passiveTooltipTimer = null;
 
 function showPassiveTooltip(event, text) {
@@ -3046,6 +3066,8 @@ async function saveNewBestiary() {
 }
 
 function openViewBestiary(id) {
+    currentViewBestiaryId = id; // <-- сохраняем ID для кнопки "Редактировать"
+    
     apiRequest('/bestiary').then(data => {
         let all = data.items || data;
         if (!Array.isArray(all)) all = [];
