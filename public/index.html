@@ -3343,22 +3343,45 @@ async function renderPlayerCards() {
     if (!c) return;
     c.innerHTML = '';
     
-    const spellsData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
-    let allSpells = spellsData.items || spellsData;
-    if (!Array.isArray(allSpells)) allSpells = [];
-    
-    // Фильтруем по владельцу (activeCharId) и папке
-    let mySpells = allSpells.filter(s => s.data?.owner === activeCharId);
-    if (currentFolder !== 'Все') {
-        mySpells = mySpells.filter(s => s.data?.folder === currentFolder);
+    const char = characters.find(x => x.id === activeCharId);
+    if (!char) {
+        c.innerHTML = '<p style="color:var(--text-muted);">Выберите персонажа</p>';
+        return;
     }
     
-    if (mySpells.length === 0) {
+    const links = char.data?.spellLinks || [];
+    if (links.length === 0) {
         c.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">В этой папке пока нет заклинаний.</p>';
         return;
     }
     
-    mySpells.forEach(s => {
+    // Фильтруем ссылки по текущей папке
+    const folderLinks = currentFolder === 'Все' ? links : links.filter(l => l.folder === currentFolder);
+    
+    if (folderLinks.length === 0) {
+        c.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">В этой папке пока нет заклинаний.</p>';
+        return;
+    }
+    
+    // Загружаем все заклинания из базы (глобальные + комнатные)
+    const approvedData = await apiRequest('/spells');
+    let approvedSpells = approvedData.items || approvedData;
+    if (!Array.isArray(approvedSpells)) approvedSpells = [];
+    approvedSpells = approvedSpells.filter(s => s.status === 'approved');
+    
+    const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
+    let mySpells = myData.items || myData;
+    if (!Array.isArray(mySpells)) mySpells = [];
+    
+    const allMap = new Map();
+    approvedSpells.forEach(s => allMap.set(s.id, s));
+    mySpells.forEach(s => allMap.set(s.id, s));
+    const allSpells = Array.from(allMap.values());
+    
+    folderLinks.forEach(link => {
+        const s = allSpells.find(x => x.id === link.spellId);
+        if (!s) return;
+        
         const cost = MANA_COSTS[s.data?.level] || 0;
         const card = document.createElement('div');
         card.className = 'card';
@@ -3380,22 +3403,6 @@ function toggleCardDetails(header) {
     if (details) {
         details.style.display = details.style.display === 'none' ? 'block' : 'none';
     }
-}
-
-async function addToMyList(id) {
-    const spellsData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
-    let allSpells = spellsData.items || spellsData;
-    const base = allSpells.find(s => s.id === id);
-    if(!base) return;
-    
-    const targetFolder = currentFolder === 'Все' ? 'Бой' : currentFolder;
-    const payload = { room_code: currentRoom.code, name: base.name, data: { ...base.data, owner: activeCharId, folder: targetFolder } };
-    
-    try {
-        await apiRequest('/spells', 'POST', payload);
-        renderPlayerCards(); 
-        showToast(`Добавлено в папку: ${targetFolder}`, '#4caf50');
-    } catch(e) { showToast(e.message, '#f44336'); }
 }
 
 async function castSpell(cost, name) {
@@ -3587,18 +3594,21 @@ async function addToMyListWithFolder(spellId, folder) {
         if (!c.data) c.data = {};
         if (!c.data.spellLinks) c.data.spellLinks = [];
         
-        // Проверяем, нет ли уже такой ссылки в этой папке
+        // Жёсткая проверка на дубликат: если такая ссылка (spellId + folder) уже есть — выходим
         const already = c.data.spellLinks.some(l => l.spellId === spellId && l.folder === folder);
         if (already) {
             showToast('Уже есть в этой папке', '#f39c12');
             return;
         }
         
+        // Добавляем ссылку
         c.data.spellLinks.push({ spellId, folder });
         
+        // Добавляем папку в список папок персонажа, если её нет
         if (!c.data.folders) c.data.folders = ['Все'];
         if (!c.data.folders.includes(folder)) c.data.folders.push(folder);
         
+        // Сохраняем персонажа в базу
         await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
         
         renderPlayerCards();
@@ -3609,7 +3619,6 @@ async function addToMyListWithFolder(spellId, folder) {
         isAddingSpell = false;
     }
 }
-
 function openSpellModal(spell = null) {
     openModal('modal-add-spell');
     document.getElementById('modal-title').textContent = spell ? 'Редактировать' : 'Новое заклинание';
