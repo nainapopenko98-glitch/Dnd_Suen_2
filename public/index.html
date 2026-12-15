@@ -3932,18 +3932,6 @@ async function applyDamage() {
         await loadCharacters();
     }
 }
-
-    if (!hasErrors) {
-        // Записываем в историю
-        if (logEntries.length > 0) {
-            await logAction(`🩸 Урон: ${logEntries.join('; ')}`);
-        }
-        
-        showToast('Урон нанесен!', '#f44336');
-        closeModal('modal-damage');
-        await loadCharacters();
-    }
-}
     
 // --- ЗАМЕТКИ ГРУППЫ ---
 async function loadTeamNotes() {
