@@ -1350,6 +1350,7 @@ function openMonsterDamage(monsterId) {
     apiRequest(`/bestiary/${m.id}`, 'PATCH', { data: m.data }).then(() => {
         renderTeamMonsters();
         showToast(`${m.name} получил ${dmg} урона (HP: ${newHp})`, '#f44336');
+        logAction(`🩸 Монстр ${m.name} получил ${dmg} урона (HP: ${newHp})`);
     });
 }
     
