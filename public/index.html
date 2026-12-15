@@ -3343,34 +3343,26 @@ async function renderPlayerCards() {
     if (!c) return;
     c.innerHTML = '';
     
-    const char = characters.find(x => x.id === activeCharId);
-    if (!char) { c.innerHTML = '<p style="color:var(--text-muted);">Выберите персонажа</p>'; return; }
-    
-    const links = char.data?.spellLinks || [];
-    if (links.length === 0) {
-        c.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">В этой папке пока нет заклинаний.</p>';
-        return;
-    }
-    
-    const spellsData = await apiRequest('/spells');
+    const spellsData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
     let allSpells = spellsData.items || spellsData;
     if (!Array.isArray(allSpells)) allSpells = [];
     
-    const folderLinks = currentFolder === 'Все' ? links : links.filter(l => l.folder === currentFolder);
+    // Фильтруем по владельцу (activeCharId) и папке
+    let mySpells = allSpells.filter(s => s.data?.owner === activeCharId);
+    if (currentFolder !== 'Все') {
+        mySpells = mySpells.filter(s => s.data?.folder === currentFolder);
+    }
     
-    if (folderLinks.length === 0) {
+    if (mySpells.length === 0) {
         c.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">В этой папке пока нет заклинаний.</p>';
         return;
     }
     
-    folderLinks.forEach(link => {
-        const s = allSpells.find(x => x.id === link.spellId);
-        if (!s) return;
-        
+    mySpells.forEach(s => {
         const cost = MANA_COSTS[s.data?.level] || 0;
         const card = document.createElement('div');
         card.className = 'card';
-                card.innerHTML = `
+        card.innerHTML = `
             <div class="card-header" onclick="openViewPlayerSpell('${s.id}')">
                 <div>
                     <div class="card-title">${escapeHtml(s.name || s.data?.name)} ${s.data?.eng ? `[${s.data.eng}]` : ''}</div>
@@ -3379,6 +3371,7 @@ async function renderPlayerCards() {
                 <div>▼</div>
             </div>
             <button class="card-action" onclick="event.stopPropagation(); doAttackSpell('${s.id}')">Сотворить (${cost})</button>`;
+        c.appendChild(card);
     });
 }
     
