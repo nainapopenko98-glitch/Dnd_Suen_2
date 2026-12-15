@@ -2043,8 +2043,9 @@ function openAttackSpellModal() {
 
 let pendingSpell = null;
 
-function doAttackSpell(spellId) {
-    apiRequest('/spells')
+async function doAttackSpell(spellId) {
+    try {
+        const data = await apiRequest('/spells');
         let allSpells = data.items || data;
         if (!Array.isArray(allSpells)) allSpells = [];
         const spell = allSpells.find(s => s.id === spellId);
@@ -2078,7 +2079,9 @@ function doAttackSpell(spellId) {
             </button>
         `).join('');
         openModal('modal-select-dice');
-    });
+    } catch (e) {
+        showToast(e.message, '#f44336');
+    }
 }
 
 function selectDice(dice) {
