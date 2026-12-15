@@ -329,6 +329,7 @@
     <div class="header">
         <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; flex-wrap: wrap;">
             <button style="flex:1; min-width:100px; padding:10px; background:var(--mana-color); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-stats')">📊 Данные</button>
+            <button style="flex:1; min-width:100px; padding:10px; background:var(--success); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openInventoryModal()">🎒 Инвентарь</button>
             <button style="flex:1; min-width:100px; padding:10px; background:var(--warning); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openModal('modal-weapons')">⚔️ Оружие</button>
             <button style="flex:1; min-width:100px; padding:10px; background:var(--danger); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="openDamageModal()">🩸 Урон</button>
         </div>
@@ -1058,6 +1059,24 @@
         </div>
     </div>
 </div>
+
+<!-- МОДАЛКА: ИНВЕНТАРЬ -->
+<div class="modal-overlay" id="modal-inventory">
+    <div class="modal" style="max-width: 600px;">
+        <button class="close-modal" onclick="closeModal('modal-inventory')">✕</button>
+        <h2>🎒 Инвентарь</h2>
+        
+        <div class="form-group">
+            <label>Записи (каждая строка — отдельный предмет)</label>
+            <textarea id="inventory-text" style="min-height: 300px; font-size: 1rem;" placeholder="Например:&#10;- Верёвка 50 футов&#10;- Факелы x10&#10;- Зелье лечения x2&#10;- Кинжал"></textarea>
+        </div>
+        
+        <div class="modal-buttons">
+            <button class="btn-save" onclick="saveInventory()">💾 Сохранить</button>
+            <button class="btn-cancel" onclick="closeModal('modal-inventory')">Закрыть</button>
+        </div>
+    </div>
+</div>
     
 <div id="toast"></div>
 
@@ -1097,6 +1116,32 @@ function openBestiaryModalFromView() {
             showToast('Монстр не найден', '#f44336');
         }
     });
+}
+
+function openInventoryModal() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) { showToast('Нет активного персонажа', '#f39c12'); return; }
+    
+    document.getElementById('inventory-text').value = c.data?.inventory || '';
+    openModal('modal-inventory');
+}
+
+async function saveInventory() {
+    const c = characters.find(x => x.id === activeCharId);
+    if (!c) return;
+    
+    const text = document.getElementById('inventory-text').value;
+    
+    if (!c.data) c.data = {};
+    c.data.inventory = text;
+    
+    try {
+        await apiRequest(`/characters/${c.id}`, 'PATCH', { data: c.data });
+        showToast('Инвентарь сохранён', '#4caf50');
+        closeModal('modal-inventory');
+    } catch (e) {
+        showToast(e.message, '#f44336');
+    }
 }
     
 let passiveTooltipTimer = null;
