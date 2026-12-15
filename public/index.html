@@ -3370,15 +3370,15 @@ async function renderPlayerCards() {
         const cost = MANA_COSTS[s.data?.level] || 0;
         const card = document.createElement('div');
         card.className = 'card';
-        card.innerHTML = `
+                card.innerHTML = `
             <div class="card-header" onclick="openViewPlayerSpell('${s.id}')">
                 <div>
                     <div class="card-title">${escapeHtml(s.name || s.data?.name)} ${s.data?.eng ? `[${s.data.eng}]` : ''}</div>
                     <div class="card-subtitle">${s.data?.level === 0 ? 'Заговор' : (s.data?.level || 0) + ' ур.'} • ${cost} маны</div>
                 </div>
                 <div>▼</div>
-            </div>`;
-        c.appendChild(card);
+            </div>
+            <button class="card-action" onclick="event.stopPropagation(); doAttackSpell('${s.id}')">Сотворить (${cost})</button>`;
     });
 }
     
