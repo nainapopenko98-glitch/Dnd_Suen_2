@@ -4072,19 +4072,31 @@ function openSpellModalFromView() {
 
 async function loadSpellsFromServer() {
     try {
-        const data = await apiRequest('/spells');
-        const items = data.items || data;
-        if (!Array.isArray(items)) {
-            spellDatabase = [];
-            return;
+        let all = [];
+        let offset = 0;
+        const limit = 50;  // ← серверный лимит, не больше!
+        
+        while (true) {
+            const data = await apiRequest(`/spells?limit=${limit}&offset=${offset}`);
+            const items = data.items || data;
+            
+            if (!Array.isArray(items) || items.length === 0) break;
+            
+            all = all.concat(items);
+            offset += items.length;  // ← сдвигаем на реальное количество, не на limit
+            
+            // Защита от бесконечного цикла
+            if (offset > 10000) break;
         }
-        spellDatabase = items.map(s => ({
+        
+        spellDatabase = all.map(s => ({
             ...s.data,
             id: s.id,
             name: s.name,
             status: s.status || 'approved',
             room_code: s.room_code || 'global'
         }));
+        
         console.log(`Загружено заклинаний: ${spellDatabase.length}`);
     } catch (e) {
         console.error('Ошибка загрузки заклинаний:', e);
