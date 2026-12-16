@@ -2499,12 +2499,37 @@ function castSpellWithDice(spell, diceStr, chosenStat = null) {
     const statValue = stats[statKey] || 10;
     const mod = Math.floor((statValue - 10) / 2);
     
-    // ... дальше ваш код (attackRoll, damageTotal и т.д.) ...
-}
+    // Бросок атаки
+    const attackRoll = Math.floor(Math.random() * 20) + 1;
+    const attackTotal = attackRoll + mod;
+    
+    // Бросок урона
+    let damageTotal = 0;
+    let damageDetail = '';
+    
+    if (diceStr) {
+        const match = diceStr.match(/(\d+)d(\d+)/);
+        if (match) {
+            const count = parseInt(match[1]);
+            const sides = parseInt(match[2]);
+            const rolls = [];
+            for (let i = 0; i < count; i++) {
+                const r = Math.floor(Math.random() * sides) + 1;
+                rolls.push(r);
+                damageTotal += r;
+            }
+            if (spell.data?.addModToDamage) {
+                damageTotal += mod;
+                damageDetail = `${count}d${sides}(${rolls.join(',')})${mod ? (mod > 0 ? '+' + mod : mod) : ''}`;
+            } else {
+                damageDetail = `${count}d${sides}(${rolls.join(',')})`;
+            }
+        }
+    }
     
     // Показываем результат броска
-        showToast(
-        `${spell.name}: Атака d20(${attackRoll})+${mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
+    showToast(
+        `${spell.name}: Атака d20(${attackRoll})${mod >= 0 ? '+' + mod : mod}=${attackTotal} | Урон: ${damageDetail || '—'} = ${damageTotal}`,
         '#4caf50'
     );
     closeModal('modal-attack-spell');
@@ -2519,18 +2544,6 @@ function castSpellWithDice(spell, diceStr, chosenStat = null) {
             });
         }
     }
-}
-
-// Выбор цели (модалка)
-function openTargetSelect(monsterList, callback) {
-    const container = document.getElementById('target-select-list');
-    container.innerHTML = monsterList.map(m => `
-        <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="selectTarget('${m.id}')">
-            ${escapeHtml(m.name)} (HP: ${m.hp}/${m.maxHp})
-        </button>
-    `).join('');
-    window._targetCallback = callback;
-    openModal('modal-target-select');
 }
 
 function selectTarget(monsterId) {
