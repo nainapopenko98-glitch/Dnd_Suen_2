@@ -482,7 +482,16 @@
             <button class="btn-cancel" onclick="resetBestiaryFilters()" style="padding: 8px 16px; border-radius: 8px; font-weight: bold;">Сбросить</button>
         </div>
     </div>
+    
+    <!-- Контейнер с монстрами -->
     <div class="container" id="bestiary-container"></div>
+    
+    <!-- ПАГИНАЦИЯ (добавлена) -->
+    <div id="bestiary-pagination" style="display: flex; justify-content: center; gap: 10px; padding: 15px; align-items: center;">
+        <button class="btn-cancel" onclick="prevBestiaryPage()" id="bestiary-prev-btn" style="padding: 8px 16px; border-radius: 8px; font-weight: bold;">← Назад</button>
+        <span id="bestiary-page-info" style="padding: 8px 15px; font-weight: bold;">Стр. 1</span>
+        <button class="btn-cancel" onclick="nextBestiaryPage()" id="bestiary-next-btn" style="padding: 8px 16px; border-radius: 8px; font-weight: bold;">Вперёд →</button>
+    </div>
 </div>
    <!-- ВКЛАДКА: ГРУППА -->
 <div id="page-team" class="page-content" style="padding: 15px;">
@@ -1391,6 +1400,77 @@ function setDiceMode(mode) {
 function doBonusAttack() {
     showToast('Бонусная атака: опишите действие и бросьте кубы', '#f39c12');
     openModal('modal-dice');
+}
+
+let bestiaryPage = 1;
+const BESTIARY_PAGE_SIZE = 20;
+
+function renderBestiaryPage() {
+    const container = document.getElementById('bestiary-container');
+    if (!container) return;
+    container.innerHTML = '';
+
+    // Фильтры
+    const query = (document.getElementById('bestiary-search-input')?.value || '').toLowerCase().trim();
+    const sizeFilter = document.getElementById('filter-size')?.value || '';
+    const typeFilter = document.getElementById('filter-type')?.value || '';
+    const crFilter = document.getElementById('filter-cr')?.value || '';
+
+    // Фильтруем весь кэш
+    const filtered = allMonstersCache.filter(b => {
+        const data = b.data || b;
+        if (query && !(b.name || data.name || '').toLowerCase().includes(query)) return false;
+        if (sizeFilter && (data.size || '').toUpperCase() !== sizeFilter.toUpperCase()) return false;
+        if (typeFilter && !(data.type || '').toLowerCase().includes(typeFilter.toLowerCase())) return false;
+        if (crFilter && String(data.cr ?? '') !== crFilter) return false;
+        return true;
+    });
+
+    // Пагинация
+    const totalPages = Math.ceil(filtered.length / BESTIARY_PAGE_SIZE) || 1;
+    if (bestiaryPage > totalPages) bestiaryPage = totalPages;
+
+    const start = (bestiaryPage - 1) * BESTIARY_PAGE_SIZE;
+    const pageItems = filtered.slice(start, start + BESTIARY_PAGE_SIZE);
+
+    document.getElementById('bestiary-page-info').textContent = `Стр. ${bestiaryPage} / ${totalPages}`;
+
+    if (pageItems.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:var(--text-muted); grid-column: 1/-1; padding: 20px;">Ничего не найдено.</p>';
+        return;
+    }
+
+    pageItems.forEach(b => {
+        const data = b.data || b;
+        const isPending = b.status === 'pending';
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="card-header" onclick="openViewBestiary('${b.id}')">
+                <div>
+                    <div class="card-title">
+                        ${escapeHtml(b.name || data.name)}
+                        ${data.eng ? `[${data.eng}]` : ''}
+                        ${isPending ? '<span style="color:var(--warning); font-size:0.8rem;">(На модерации)</span>' : ''}
+                    </div>
+                    <div class="card-subtitle">CR: ${data.cr || '?'} • ${data.type || ''} • ${data.size || ''}</div>
+                </div>
+                <div>▼</div>
+            </div>`;
+        container.appendChild(card);
+    });
+}
+
+function nextBestiaryPage() {
+    bestiaryPage++;
+    renderBestiaryPage();
+}
+
+function prevBestiaryPage() {
+    if (bestiaryPage > 1) {
+        bestiaryPage--;
+        renderBestiaryPage();
+    }
 }
 
 // Монстры в группе (только для просмотра и урона)
@@ -3251,6 +3331,9 @@ async function loadAllBestiary() {
     console.log(`Загружено монстров: ${all.length}`);
 }
 
+let bestiaryPage = 1;
+const BESTIARY_PAGE_SIZE = 20;
+
 async function filterBestiary() {
     const query = (document.getElementById('bestiary-search-input')?.value || '').toLowerCase().trim();
     const sizeFilter = document.getElementById('filter-size')?.value || '';
@@ -3268,28 +3351,36 @@ async function filterBestiary() {
 
     const filtered = allMonstersCache.filter(b => {
         const data = b.data || b;
-
-        // Поиск по имени
         if (query && !(b.name || data.name || '').toLowerCase().includes(query)) return false;
-
-        // Размер
         if (sizeFilter && (data.size || '').toUpperCase() !== sizeFilter.toUpperCase()) return false;
-
-        // Тип
         if (typeFilter && !(data.type || '').toLowerCase().includes(typeFilter.toLowerCase())) return false;
-
-        // CR
         if (crFilter && String(data.cr ?? '') !== crFilter) return false;
-
         return true;
     });
 
-    if (filtered.length === 0) {
+    // Пагинация
+    const totalPages = Math.ceil(filtered.length / BESTIARY_PAGE_SIZE) || 1;
+    if (bestiaryPage > totalPages) bestiaryPage = totalPages;
+
+    const start = (bestiaryPage - 1) * BESTIARY_PAGE_SIZE;
+    const pageItems = filtered.slice(start, start + BESTIARY_PAGE_SIZE);
+
+    // Обновляем номер страницы
+    const pageInfo = document.getElementById('bestiary-page-info');
+    if (pageInfo) pageInfo.textContent = `Стр. ${bestiaryPage} / ${totalPages}`;
+
+    // Блокируем кнопки на границах
+    const prevBtn = document.getElementById('bestiary-prev-btn');
+    const nextBtn = document.getElementById('bestiary-next-btn');
+    if (prevBtn) prevBtn.disabled = bestiaryPage <= 1;
+    if (nextBtn) nextBtn.disabled = bestiaryPage >= totalPages;
+
+    if (pageItems.length === 0) {
         container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center; padding: 20px;">Ничего не найдено.</p>';
         return;
     }
 
-    filtered.forEach(b => {
+    pageItems.forEach(b => {
         const data = b.data || b;
         const isPending = b.status === 'pending';
         const card = document.createElement('div');
@@ -3309,6 +3400,27 @@ async function filterBestiary() {
         `;
         container.appendChild(card);
     });
+}
+
+function nextBestiaryPage() {
+    bestiaryPage++;
+    filterBestiary();
+}
+
+function prevBestiaryPage() {
+    if (bestiaryPage > 1) {
+        bestiaryPage--;
+        filterBestiary();
+    }
+}
+
+function resetBestiaryFilters() {
+    document.getElementById('bestiary-search-input').value = '';
+    document.getElementById('filter-size').value = '';
+    document.getElementById('filter-type').value = '';
+    document.getElementById('filter-cr').value = '';
+    bestiaryPage = 1;
+    filterBestiary();
 }
 
 function resetBestiaryFilters() {
@@ -3411,35 +3523,35 @@ async function saveNewBestiary() {
 }
 
 function openViewBestiary(id) {
-    currentViewBestiaryId = id; // <-- сохраняем ID для кнопки "Редактировать"
+    currentViewBestiaryId = id;
     
-    apiRequest('/bestiary').then(data => {
-        let all = data.items || data;
-        if (!Array.isArray(all)) all = [];
-        const b = all.find(item => item.id === id);
-        if (!b) { showToast('Монстр не найден', '#f44336'); return; }
+    // Ищем монстра в локальном кэше (загруженном через loadAllBestiary)
+    const b = allMonstersCache.find(item => item.id === id);
+    if (!b) { 
+        showToast('Монстр не найден', '#f44336'); 
+        return; 
+    }
 
-        document.getElementById('view-bestiary-title').textContent = `${b.name} [${b.data?.eng || ''}]`;
-        
-        let metaHtml = '';
-        if (b.data?.cr) metaHtml += `<div>⚔️ CR: ${b.data.cr}</div>`;
-        if (b.data?.type) metaHtml += `<div>🧬 Тип: ${b.data.type}</div>`;
-        if (b.data?.size) metaHtml += `<div>📏 Размер: ${b.data.size}</div>`;
-        if (b.data?.ac) metaHtml += `<div>🛡️ КД: ${b.data.ac}</div>`;
-        if (b.data?.hp) metaHtml += `<div>❤️ Хиты: ${b.data.hp}</div>`;
-        if (b.data?.speed) metaHtml += `<div>🏃 Скорость: ${b.data.speed}</div>`;
-        if (b.data?.str || b.data?.dex || b.data?.con || b.data?.int || b.data?.wis || b.data?.cha) {
-            metaHtml += `<div>💪 СИЛ ${b.data.str || '—'} | ЛОВ ${b.data.dex || '—'} | ТЕЛ ${b.data.con || '—'} | ИНТ ${b.data.int || '—'} | МДР ${b.data.wis || '—'} | ХАР ${b.data.cha || '—'}</div>`;
-        }
-        if (b.data?.resistances?.length) metaHtml += `<div>🛡️ Сопротивления: ${b.data.resistances.join(', ')}</div>`;
-        if (b.data?.vulnerabilities?.length) metaHtml += `<div>💔 Уязвимости: ${b.data.vulnerabilities.join(', ')}</div>`;
-        if (b.data?.immunities?.length) metaHtml += `<div>🚫 Иммунитеты: ${b.data.immunities.join(', ')}</div>`;
-        
-        document.getElementById('view-bestiary-meta').innerHTML = metaHtml;
-        document.getElementById('view-bestiary-desc').textContent = b.data?.desc || 'Нет описания.';
-        
-        openModal('modal-view-bestiary');
-    });
+    document.getElementById('view-bestiary-title').textContent = `${b.name || b.data?.name || 'Без названия'} [${b.data?.eng || ''}]`;
+    
+    let metaHtml = '';
+    if (b.data?.cr) metaHtml += `<div>⚔️ CR: ${b.data.cr}</div>`;
+    if (b.data?.type) metaHtml += `<div>🧬 Тип: ${b.data.type}</div>`;
+    if (b.data?.size) metaHtml += `<div>📏 Размер: ${b.data.size}</div>`;
+    if (b.data?.ac) metaHtml += `<div>🛡️ КД: ${b.data.ac}</div>`;
+    if (b.data?.hp) metaHtml += `<div>❤️ Хиты: ${b.data.hp}</div>`;
+    if (b.data?.speed) metaHtml += `<div>🏃 Скорость: ${b.data.speed}</div>`;
+    if (b.data?.str || b.data?.dex || b.data?.con || b.data?.int || b.data?.wis || b.data?.cha) {
+        metaHtml += `<div>💪 СИЛ ${b.data.str || '—'} | ЛОВ ${b.data.dex || '—'} | ТЕЛ ${b.data.con || '—'} | ИНТ ${b.data.int || '—'} | МДР ${b.data.wis || '—'} | ХАР ${b.data.cha || '—'}</div>`;
+    }
+    if (b.data?.resistances?.length) metaHtml += `<div>🛡️ Сопротивления: ${b.data.resistances.join(', ')}</div>`;
+    if (b.data?.vulnerabilities?.length) metaHtml += `<div>💔 Уязвимости: ${b.data.vulnerabilities.join(', ')}</div>`;
+    if (b.data?.immunities?.length) metaHtml += `<div>🚫 Иммунитеты: ${b.data.immunities.join(', ')}</div>`;
+    
+    document.getElementById('view-bestiary-meta').innerHTML = metaHtml;
+    document.getElementById('view-bestiary-desc').innerHTML = b.data?.desc || 'Нет описания.';
+    
+    openModal('modal-view-bestiary');
 }
 
 function parseBestiaryText() {
