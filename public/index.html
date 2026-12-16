@@ -1402,65 +1402,6 @@ function doBonusAttack() {
     openModal('modal-dice');
 }
 
-let bestiaryPage = 1;
-const BESTIARY_PAGE_SIZE = 20;
-
-function renderBestiaryPage() {
-    const container = document.getElementById('bestiary-container');
-    if (!container) return;
-    container.innerHTML = '';
-
-    // Фильтры
-    const query = (document.getElementById('bestiary-search-input')?.value || '').toLowerCase().trim();
-    const sizeFilter = document.getElementById('filter-size')?.value || '';
-    const typeFilter = document.getElementById('filter-type')?.value || '';
-    const crFilter = document.getElementById('filter-cr')?.value || '';
-
-    // Фильтруем весь кэш
-    const filtered = allMonstersCache.filter(b => {
-        const data = b.data || b;
-        if (query && !(b.name || data.name || '').toLowerCase().includes(query)) return false;
-        if (sizeFilter && (data.size || '').toUpperCase() !== sizeFilter.toUpperCase()) return false;
-        if (typeFilter && !(data.type || '').toLowerCase().includes(typeFilter.toLowerCase())) return false;
-        if (crFilter && String(data.cr ?? '') !== crFilter) return false;
-        return true;
-    });
-
-    // Пагинация
-    const totalPages = Math.ceil(filtered.length / BESTIARY_PAGE_SIZE) || 1;
-    if (bestiaryPage > totalPages) bestiaryPage = totalPages;
-
-    const start = (bestiaryPage - 1) * BESTIARY_PAGE_SIZE;
-    const pageItems = filtered.slice(start, start + BESTIARY_PAGE_SIZE);
-
-    document.getElementById('bestiary-page-info').textContent = `Стр. ${bestiaryPage} / ${totalPages}`;
-
-    if (pageItems.length === 0) {
-        container.innerHTML = '<p style="text-align:center; color:var(--text-muted); grid-column: 1/-1; padding: 20px;">Ничего не найдено.</p>';
-        return;
-    }
-
-    pageItems.forEach(b => {
-        const data = b.data || b;
-        const isPending = b.status === 'pending';
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = `
-            <div class="card-header" onclick="openViewBestiary('${b.id}')">
-                <div>
-                    <div class="card-title">
-                        ${escapeHtml(b.name || data.name)}
-                        ${data.eng ? `[${data.eng}]` : ''}
-                        ${isPending ? '<span style="color:var(--warning); font-size:0.8rem;">(На модерации)</span>' : ''}
-                    </div>
-                    <div class="card-subtitle">CR: ${data.cr || '?'} • ${data.type || ''} • ${data.size || ''}</div>
-                </div>
-                <div>▼</div>
-            </div>`;
-        container.appendChild(card);
-    });
-}
-
 function nextBestiaryPage() {
     bestiaryPage++;
     renderBestiaryPage();
