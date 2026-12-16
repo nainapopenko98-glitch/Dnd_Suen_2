@@ -1427,7 +1427,7 @@ async function loadTeamMonsters() {
     if (!currentRoom) return;
     
     try {
-        const data = await apiRequest(`/bestiary?filter=room_code=="${currentRoom.code}"`);
+        const data = await apiRequest('/bestiary?');
         let all = data.items || data;
         if (!Array.isArray(all)) all = [];
         
@@ -1558,7 +1558,7 @@ async function loadSpellsFromServer() {
         if (!Array.isArray(approvedSpells)) approvedSpells = [];
         approvedSpells = approvedSpells.filter(s => s.status === 'approved');
 
-        const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
+        const myData = await apiRequest('/spells?');
         let mySpells = myData.items || myData;
         if (!Array.isArray(mySpells)) mySpells = [];
 
