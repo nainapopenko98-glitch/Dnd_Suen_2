@@ -1553,20 +1553,17 @@ function openViewPlayerSpell(spellId) {
 
 async function loadSpellsFromServer() {
     try {
-        const approvedData = await apiRequest('/spells');
-        let approvedSpells = approvedData.items || approvedData;
-        if (!Array.isArray(approvedSpells)) approvedSpells = [];
-        approvedSpells = approvedSpells.filter(s => s.status === 'approved');
+        const data = await apiRequest('/spells');
+        let all = data.items || data;
+        if (!Array.isArray(all)) all = [];
 
-        const myData = await apiRequest('/spells?');
-        let mySpells = myData.items || myData;
-        if (!Array.isArray(mySpells)) mySpells = [];
+        spellDatabase = all.map(s => ({
+            ...s.data,
+            id: s.id,
+            name: s.name,
+            status: s.status || 'approved'
+        }));
 
-        const allMap = new Map();
-        approvedSpells.forEach(s => allMap.set(s.id, s));
-        mySpells.forEach(s => allMap.set(s.id, s));
-
-        spellDatabase = Array.from(allMap.values());
         console.log(`Загружено заклинаний: ${spellDatabase.length}`);
     } catch (e) {
         console.error('Ошибка загрузки заклинаний:', e);
