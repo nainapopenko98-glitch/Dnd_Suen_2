@@ -3693,7 +3693,7 @@ async function filterDatabase() {
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
-            <div class="card-header" onclick="this.parentElement.classList.toggle('expanded')">
+            <div class="card-header" onclick="openViewSpell('${s.id}')">
                 <div>
                     <div class="card-title">${escapeHtml(spellName)} ${spellEng ? `[${spellEng}]` : ''} ${isPending ? '<span style="color:var(--warning); font-size:0.8rem;">(На модерации)</span>' : ''}</div>
                     <div class="card-subtitle">${spellLevel === 0 ? 'Заговор' : spellLevel + ' ур.'} • ${cost} маны</div>
