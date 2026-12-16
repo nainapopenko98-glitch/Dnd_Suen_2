@@ -1551,6 +1551,28 @@ function openViewPlayerSpell(spellId) {
     });
 }
 
+async function loadSpellsFromServer() {
+    try {
+        const approvedData = await apiRequest('/spells');
+        let approvedSpells = approvedData.items || approvedData;
+        if (!Array.isArray(approvedSpells)) approvedSpells = [];
+        approvedSpells = approvedSpells.filter(s => s.status === 'approved');
+
+        const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
+        let mySpells = myData.items || myData;
+        if (!Array.isArray(mySpells)) mySpells = [];
+
+        const allMap = new Map();
+        approvedSpells.forEach(s => allMap.set(s.id, s));
+        mySpells.forEach(s => allMap.set(s.id, s));
+
+        spellDatabase = Array.from(allMap.values());
+        console.log(`Загружено заклинаний: ${spellDatabase.length}`);
+    } catch (e) {
+        console.error('Ошибка загрузки заклинаний:', e);
+    }
+}
+    
 function castSpellFromView() {
     if (!currentPlayerSpell) return;
     const { spell, cost } = currentPlayerSpell;
@@ -1944,6 +1966,7 @@ async function loginUser() {
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
         await enterSandbox();
+        await loadSpellsFromServer();
     } catch (e) { showToast(e.message, '#f44336'); }
 }
 
@@ -3935,6 +3958,28 @@ function openSpellModalFromView() {
         if (spell) openSpellModal(spell);
         else showToast('Заклинание не найдено', '#f44336');
     });
+}
+
+async function loadSpellsFromServer() {
+    try {
+        const approvedData = await apiRequest('/spells');
+        let approvedSpells = approvedData.items || approvedData;
+        if (!Array.isArray(approvedSpells)) approvedSpells = [];
+        approvedSpells = approvedSpells.filter(s => s.status === 'approved');
+
+        const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
+        let mySpells = myData.items || myData;
+        if (!Array.isArray(mySpells)) mySpells = [];
+
+        const allMap = new Map();
+        approvedSpells.forEach(s => allMap.set(s.id, s));
+        mySpells.forEach(s => allMap.set(s.id, s));
+
+        spellDatabase = Array.from(allMap.values());
+        console.log(`Загружено заклинаний: ${spellDatabase.length}`);
+    } catch (e) {
+        console.error('Ошибка загрузки заклинаний:', e);
+    }
 }
 
 let pendingSpellId = null;
