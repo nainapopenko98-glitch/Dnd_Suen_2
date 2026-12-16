@@ -4152,6 +4152,8 @@ async function addToMyListWithFolder(spellId, folder) {
     }
 }
 function openSpellModal(spell = null) {
+    // Закрываем все открытые модалки (в т.ч. просмотр)
+    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
     openModal('modal-add-spell');
     document.getElementById('modal-title').textContent = spell ? 'Редактировать' : 'Новое заклинание';
     document.getElementById('edit-spell-id').value = spell?.id || '';
