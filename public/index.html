@@ -3627,11 +3627,16 @@ function renderTagLegend() {
 }
 
 // --- ЗАКЛИНАНИЯ ---
-function filterDatabase() {
+async function filterDatabase() {
     const query = document.getElementById('search-input').value.toLowerCase().trim();
     const container = document.getElementById('db-container');
     if (!container) return;
     container.innerHTML = '';
+
+     // Если база заклинаний ещё не загружена — загружаем
+    if (!spellDatabase || spellDatabase.length === 0) {
+        await loadSpellsFromServer();
+    }
 
     // ВСТАВЬТЕ ЭТОТ БЛОК СЮДА:
     if (window._lastSpellQuery !== query) {
@@ -3958,20 +3963,19 @@ function openSpellModalFromView() {
 
 async function loadSpellsFromServer() {
     try {
-        const approvedData = await apiRequest('/spells');
-        let approvedSpells = approvedData.items || approvedData;
-        if (!Array.isArray(approvedSpells)) approvedSpells = [];
-        approvedSpells = approvedSpells.filter(s => s.status === 'approved');
-
-        const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
-        let mySpells = myData.items || myData;
-        if (!Array.isArray(mySpells)) mySpells = [];
-
-        const allMap = new Map();
-        approvedSpells.forEach(s => allMap.set(s.id, s));
-        mySpells.forEach(s => allMap.set(s.id, s));
-
-        spellDatabase = Array.from(allMap.values());
+        const data = await apiRequest('/spells');
+        const items = data.items || data;
+        if (!Array.isArray(items)) {
+            spellDatabase = [];
+            return;
+        }
+        spellDatabase = items.map(s => ({
+            ...s.data,
+            id: s.id,
+            name: s.name,
+            status: s.status || 'approved',
+            room_code: s.room_code || 'global'
+        }));
         console.log(`Загружено заклинаний: ${spellDatabase.length}`);
     } catch (e) {
         console.error('Ошибка загрузки заклинаний:', e);
