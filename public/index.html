@@ -4166,9 +4166,12 @@ function openSpellModal(spell = null) {
     document.getElementById('add-desc').value = spell?.data?.desc || '';
     document.getElementById('quick-paste-area').value = '';
     document.getElementById('add-damage-dice').value = spell?.data?.damageDice || '';
-    // Отмечаем чекбоксы характеристик
+    const dmgStats = Array.isArray(spell?.data?.damageStat)
+    ? spell.data.damageStat
+    : (spell?.data?.damageStat ? [spell.data.damageStat] : []);
+
 document.querySelectorAll('.dmg-stat-cb').forEach(cb => {
-    cb.checked = (spell?.data?.damageStat || []).includes(cb.value);
+    cb.checked = dmgStats.includes(cb.value);
 });
     document.getElementById('add-damage-type').value = spell?.data?.damageType || '';
     document.getElementById('add-add-mod-to-damage').checked = spell?.data?.addModToDamage || false;
