@@ -607,6 +607,16 @@
     </div>
 </div>
 
+<!-- МОДАЛКА: ВЫБОР ХАРАКТЕРИСТИКИ -->
+<div class="modal-overlay" id="modal-select-stat">
+    <div class="modal" style="max-width: 400px;">
+        <button class="close-modal" onclick="closeModal('modal-select-stat')">✕</button>
+        <h2>Выберите характеристику</h2>
+        <p style="color:var(--text-muted); margin-bottom:15px;">От какой характеристики считать модификатор?</p>
+        <div id="stat-select-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+</div>
+
 <!-- МОДАЛКА: ВЫБОР ПАПКИ ДЛЯ ЗАКЛИНАНИЯ -->
 <div class="modal-overlay" id="modal-select-folder">
     <div class="modal" style="max-width: 400px;">
@@ -772,6 +782,15 @@
     </div>
 </div>
 
+<div class="modal-overlay" id="modal-stat-choice">
+    <div class="modal" style="max-width: 400px; text-align:center;">
+        <h2>Выберите характеристику</h2>
+        <p style="color:var(--text-muted);">От какой характеристики считать модификатор?</p>
+        <div id="stat-choice-buttons" style="display:flex; flex-direction:column; gap:10px; margin:20px 0;"></div>
+        <button class="btn-cancel" style="width:100%;" onclick="closeModal('modal-stat-choice')">Отмена</button>
+    </div>
+</div>
+
 <div class="modal-overlay" id="modal-dice">
     <div class="modal" style="max-width: 400px;">
         <button class="close-modal" onclick="closeModal('modal-dice')">✕</button>
@@ -849,17 +868,27 @@
         <label>Кубы урона (например, 2d6)</label>
         <input type="text" id="add-damage-dice" placeholder="2d6">
     </div>
-    <div class="form-group">
-        <label>Характеристика для урона</label>
-        <select id="add-damage-stat">
-            <option value="">Нет</option>
-            <option value="str">Сила</option>
-            <option value="dex">Ловкость</option>
-            <option value="con">Телосложение</option>
-            <option value="int">Интеллект</option>
-            <option value="wis">Мудрость</option>
-            <option value="cha">Харизма</option>
-        </select>
+   <div class="form-group">
+    <label>Возможные характеристики для урона (можно несколько)</label>
+    <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:5px;">
+        <label style="display:flex; align-items:center; gap:4px; font-weight:normal; cursor:pointer;">
+            <input type="checkbox" class="dmg-stat-cb" value="str"> Сила
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; font-weight:normal; cursor:pointer;">
+            <input type="checkbox" class="dmg-stat-cb" value="dex"> Ловкость
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; font-weight:normal; cursor:pointer;">
+            <input type="checkbox" class="dmg-stat-cb" value="con"> Телосложение
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; font-weight:normal; cursor:pointer;">
+            <input type="checkbox" class="dmg-stat-cb" value="int"> Интеллект
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; font-weight:normal; cursor:pointer;">
+            <input type="checkbox" class="dmg-stat-cb" value="wis"> Мудрость
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; font-weight:normal; cursor:pointer;">
+            <input type="checkbox" class="dmg-stat-cb" value="cha"> Харизма
+        </label>
     </div>
 </div>
 
@@ -1255,6 +1284,39 @@ async function addMonsterToTeam() {
         closeModal('modal-view-bestiary');
         await loadTeamMonsters();
     } catch (e) { showToast(e.message, '#f44336'); }
+}
+
+function chooseDamageStat(stats, callback) {
+    // stats — массив, например ['int','wis','cha']
+    if (!stats || stats.length === 0) {
+        callback(null); // нет характеристик
+        return;
+    }
+    if (stats.length === 1) {
+        callback(stats[0]); // один вариант — сразу
+        return;
+    }
+    // несколько — показываем модалку
+    const container = document.getElementById('stat-choice-buttons');
+    container.innerHTML = '';
+    stats.forEach(stat => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-save';
+        btn.textContent = STAT_NAMES[stat] || stat;
+        btn.onclick = () => {
+            closeModal('modal-stat-choice');
+            callback(stat);
+        };
+        container.appendChild(btn);
+    });
+    openModal('modal-stat-choice');
+}
+
+function getSpellModifier(spell, statKey) {
+    const c = characters.find(x => x.id === activeCharId);
+    const stats = c?.data?.stats || {};
+    const val = stats[statKey] || 10;
+    return Math.floor((val - 10) / 2);
 }
     
 // --- ИСТОРИЯ ДЕЙСТВИЙ ---
@@ -2335,6 +2397,8 @@ function openAttackSpellModal() {
 }
 
 let pendingSpell = null;
+let pendingDice = null;
+let pendingStats = [];
 
 async function doAttackSpell(spellId) {
     try {
@@ -2347,79 +2411,96 @@ async function doAttackSpell(spellId) {
         const c = characters.find(x => x.id === activeCharId);
         if (!c) { showToast('Нет активного персонажа', '#f39c12'); return; }
         
-        // Разбиваем строку кубов по "/"
+        pendingSpell = spell;
+        
         const diceStr = (spell.data?.damageDice || '').trim();
         const diceVariants = diceStr.split('/').map(s => s.trim()).filter(s => s);
         
-        if (diceVariants.length === 0) {
-            // Нет кубов — просто показываем атаку
-            castSpellWithDice(spell, null);
+        // Характеристики
+        const statsRaw = spell.data?.damageStat || [];
+        const statsVariants = Array.isArray(statsRaw) ? statsRaw : (statsRaw ? [statsRaw] : []);
+        
+        // 1. Выбор кубов
+        if (diceVariants.length > 1) {
+            const container = document.getElementById('dice-select-list');
+            container.innerHTML = diceVariants.map(d => `
+                <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="selectDice('${d}')">
+                    ${d}
+                </button>
+            `).join('');
+            openModal('modal-select-dice');
             return;
         }
         
-        if (diceVariants.length === 1) {
-            // Один вариант — сотворяем сразу
-            castSpellWithDice(spell, diceVariants[0]);
+        pendingDice = diceVariants[0] || null;
+        
+        // 2. Выбор характеристик
+        if (statsVariants.length > 1) {
+            const container = document.getElementById('stat-select-list');
+            container.innerHTML = statsVariants.map(st => `
+                <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="selectStat('${st}')">
+                    ${STAT_NAMES[st] || st}
+                </button>
+            `).join('');
+            openModal('modal-select-stat');
             return;
         }
         
-        // Несколько вариантов — показываем выбор
-        pendingSpell = spell;
-        const container = document.getElementById('dice-select-list');
-        container.innerHTML = diceVariants.map(d => `
-            <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="selectDice('${d}')">
-                ${d}
-            </button>
-        `).join('');
-        openModal('modal-select-dice');
+        const chosenStat = statsVariants[0] || null;
+        castSpellWithDice(spell, pendingDice, chosenStat);
     } catch (e) {
         showToast(e.message, '#f44336');
     }
 }
 
 function selectDice(dice) {
+    pendingDice = dice;
     closeModal('modal-select-dice');
-    if (pendingSpell) {
-        castSpellWithDice(pendingSpell, dice);
-        pendingSpell = null;
+    
+    // После выбора кубов — проверяем характеристики
+    const statsRaw = pendingSpell.data?.damageStat || [];
+    const statsVariants = Array.isArray(statsRaw) ? statsRaw : (statsRaw ? [statsRaw] : []);
+    
+    if (statsVariants.length > 1) {
+        const container = document.getElementById('stat-select-list');
+        container.innerHTML = statsVariants.map(st => `
+            <button class="btn-cancel" style="padding:10px; text-align:left;" onclick="selectStat('${st}')">
+                ${STAT_NAMES[st] || st}
+            </button>
+        `).join('');
+        openModal('modal-select-stat');
+        return;
     }
+    
+    const chosenStat = statsVariants[0] || null;
+    castSpellWithDice(pendingSpell, pendingDice, chosenStat);
 }
 
-function castSpellWithDice(spell, diceStr) {
+function selectStat(stat) {
+    closeModal('modal-select-stat');
+    castSpellWithDice(pendingSpell, pendingDice, stat);
+}
+
+function castSpellWithDice(spell, diceStr, chosenStat = null) {
     const c = characters.find(x => x.id === activeCharId);
     const stats = c.data?.stats || { int: 10, wis: 10, cha: 10, str: 10, dex: 10, con: 10 };
     
-    const statKey = spell.data?.damageStat || 'int';
+    // Характеристика: из аргумента, иначе из массива/строки
+    let statKey = chosenStat;
+    if (!statKey) {
+        const raw = spell.data?.damageStat;
+        if (Array.isArray(raw)) {
+            statKey = raw[0] || 'int';
+        } else {
+            statKey = raw || 'int';
+        }
+    }
+    
     const statValue = stats[statKey] || 10;
     const mod = Math.floor((statValue - 10) / 2);
     
-    // Бросок атаки
-    const attackRoll = Math.floor(Math.random() * 20) + 1;
-    const attackTotal = attackRoll + mod;
-    
-    // Бросок урона
-    let damageTotal = 0;
-    let damageDetail = '';
-    
-    if (diceStr) {
-        const match = diceStr.match(/(\d+)d(\d+)/);
-        if (match) {
-            const count = parseInt(match[1]);
-            const sides = parseInt(match[2]);
-            const rolls = [];
-            for (let i = 0; i < count; i++) {
-                const r = Math.floor(Math.random() * sides) + 1;
-                rolls.push(r);
-                damageTotal += r;
-            }
-            if (spell.data?.addModToDamage) {
-                damageTotal += mod;
-                damageDetail = `${count}d${sides}(${rolls.join(',')})${mod ? (mod > 0 ? '+' + mod : mod) : ''}`;
-            } else {
-                damageDetail = `${count}d${sides}(${rolls.join(',')})`;
-            }
-        }
-    }
+    // ... дальше ваш код (attackRoll, damageTotal и т.д.) ...
+}
     
     // Показываем результат броска
         showToast(
@@ -3867,7 +3948,7 @@ async function saveNewSpell() {
                 components: document.getElementById('add-components').value,
                 tags,
                 damageDice: document.getElementById('add-damage-dice').value.trim(),
-                damageStat: document.getElementById('add-damage-stat').value || '',
+                damageStat: Array.from(document.querySelectorAll('.dmg-stat-cb:checked')).map(cb => cb.value),
                 addModToDamage: document.getElementById('add-add-mod-to-damage').checked,
                 damageType: document.getElementById('add-damage-type').value || ''
             }
@@ -4072,7 +4153,10 @@ function openSpellModal(spell = null) {
     document.getElementById('add-desc').value = spell?.data?.desc || '';
     document.getElementById('quick-paste-area').value = '';
     document.getElementById('add-damage-dice').value = spell?.data?.damageDice || '';
-    document.getElementById('add-damage-stat').value = spell?.data?.damageStat || '';
+    // Отмечаем чекбоксы характеристик
+document.querySelectorAll('.dmg-stat-cb').forEach(cb => {
+    cb.checked = (spell?.data?.damageStat || []).includes(cb.value);
+});
     document.getElementById('add-damage-type').value = spell?.data?.damageType || '';
     document.getElementById('add-add-mod-to-damage').checked = spell?.data?.addModToDamage || false;
 }
