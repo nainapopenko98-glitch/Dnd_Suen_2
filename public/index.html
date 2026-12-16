@@ -401,6 +401,11 @@
         </div>
         <div id="tag-filters-panel" style="padding: 10px 15px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color); overflow-x: auto; white-space: nowrap;"></div>
         <div class="container" id="db-container"></div>
+        <div id="spells-pagination" style="display: flex; justify-content: center; gap: 10px; padding: 15px; align-items: center;">
+    <button class="btn-cancel" onclick="prevSpellsPage()" id="spells-prev-btn" style="padding: 8px 16px; border-radius: 8px; font-weight: bold;">← Назад</button>
+    <span id="spells-page-info" style="padding: 8px 15px; font-weight: bold;">Стр. 1</span>
+    <button class="btn-cancel" onclick="nextSpellsPage()" id="spells-next-btn" style="padding: 8px 16px; border-radius: 8px; font-weight: bold;">Вперёд →</button>
+</div>
     </div>
 
     <!-- ВКЛАДКА: БЕСТИАРИЙ -->
@@ -492,6 +497,7 @@
         <span id="bestiary-page-info" style="padding: 8px 15px; font-weight: bold;">Стр. 1</span>
         <button class="btn-cancel" onclick="nextBestiaryPage()" id="bestiary-next-btn" style="padding: 8px 16px; border-radius: 8px; font-weight: bold;">Вперёд →</button>
     </div>
+</div>
 </div>
    <!-- ВКЛАДКА: ГРУППА -->
 <div id="page-team" class="page-content" style="padding: 15px;">
@@ -3273,7 +3279,10 @@ async function loadAllBestiary() {
 }
 
 let bestiaryPage = 1;
-const BESTIARY_PAGE_SIZE = 20;
+const BESTIARY_PAGE_SIZE = 50;
+
+let spellsPage = 1;
+const SPELLS_PAGE_SIZE = 50;
 
 async function filterBestiary() {
     const query = (document.getElementById('bestiary-search-input')?.value || '').toLowerCase().trim();
@@ -3599,61 +3608,94 @@ function renderTagLegend() {
 }
 
 // --- ЗАКЛИНАНИЯ ---
-async function filterDatabase() {
-    const searchInput = document.getElementById('search-input');
+function filterDatabase() {
+    const query = document.getElementById('search-input').value.toLowerCase().trim();
     const container = document.getElementById('db-container');
-    if (!container || !searchInput) return;
-
-    const query = searchInput.value.toLowerCase().trim();
+    if (!container) return;
     container.innerHTML = '';
-    
+
+    // ВСТАВЬТЕ ЭТОТ БЛОК СЮДА:
+    if (window._lastSpellQuery !== query) {
+        spellsPage = 1;
+        window._lastSpellQuery = query;
+    }
+
+    // Берем стартовые + загруженные с сервера
+    let allSpells = [];
+    if (typeof defaultSpells !== 'undefined') allSpells = [...defaultSpells];
+    if (typeof spellDatabase !== 'undefined' && spellDatabase.length > 0) {
+        allSpells = [...allSpells, ...spellDatabase];
+    }
+
     const searchTerms = query.split(/\s+/).filter(t => t.length > 0);
 
-    try {
-        const approvedData = await apiRequest('/spells');
-        let approvedSpells = approvedData.items || approvedData;
-        if (!Array.isArray(approvedSpells)) approvedSpells = [];
-        approvedSpells = approvedSpells.filter(s => s.status === 'approved');
+    const filtered = allSpells.filter(s => {
+        const name = (s.name || s.data?.name || '').toLowerCase();
+        const eng = (s.eng || s.data?.eng || '').toLowerCase();
+        const tags = (s.tags || s.data?.tags || []).map(t => t.toLowerCase());
+        const searchableText = name + " " + eng + " " + tags.join(" ");
+        return searchTerms.every(term => searchableText.includes(term));
+    });
 
-        const myData = await apiRequest(`/spells?filter=room_code=="${currentRoom.code}"`);
-        let mySpells = myData.items || myData;
-        if (!Array.isArray(mySpells)) mySpells = [];
+    // Пагинация
+    const totalPages = Math.ceil(filtered.length / SPELLS_PAGE_SIZE) || 1;
+    if (spellsPage > totalPages) spellsPage = totalPages;
 
-        const allSpellsMap = new Map();
-        approvedSpells.forEach(s => allSpellsMap.set(s.id, s));
-        mySpells.forEach(s => allSpellsMap.set(s.id, s));
-        
-        const allSpells = Array.from(allSpellsMap.values());
+    const start = (spellsPage - 1) * SPELLS_PAGE_SIZE;
+    const pageItems = filtered.slice(start, start + SPELLS_PAGE_SIZE);
 
-        const filtered = allSpells.filter(s => {
-            const name = (s.name || s.data?.name || '').toLowerCase();
-            const eng = (s.data?.eng || '').toLowerCase();
-            const tags = (s.data?.tags || []).map(t => t.toLowerCase());
-            const searchableText = name + " " + eng + " " + tags.join(" ");
-            
-            return searchTerms.every(term => searchableText.includes(term));
-        });
+    const pageInfo = document.getElementById('spells-page-info');
+    if (pageInfo) pageInfo.textContent = `Стр. ${spellsPage} / ${totalPages}`;
 
-        if (filtered.length === 0) {
-            container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center;">Ничего не найдено.</p>';
-            return;
-        }
+    const prevBtn = document.getElementById('spells-prev-btn');
+    const nextBtn = document.getElementById('spells-next-btn');
+    if (prevBtn) prevBtn.disabled = spellsPage <= 1;
+    if (nextBtn) nextBtn.disabled = spellsPage >= totalPages;
 
-        filtered.forEach(s => {
-            const card = document.createElement('div');
-            card.className = 'card';
-            card.innerHTML = `
-                <div class="card-header" onclick="openViewSpell('${s.id}')">
-                    <div>
-                        <div class="card-title">${escapeHtml(s.name || s.data?.name)} ${s.data?.eng ? `[${s.data.eng}]` : ''}</div>
-                        <div class="card-subtitle">${s.data?.level === 0 ? 'Заговор' : (s.data?.level || 0) + ' ур.'} • ${MANA_COSTS[s.data?.level] || 0} маны</div>
-                    </div>
-                    <div>▼</div>
-                </div>`;
-            container.appendChild(card);
-        });
-    } catch (e) {
-        container.innerHTML = `<p style="color:var(--danger); text-align:center;">Ошибка: ${e.message}</p>`;
+    if (pageItems.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center; padding: 20px;">Заклинаний не найдено.</p>';
+        return;
+    }
+
+    pageItems.forEach(s => {
+        const isPending = s.status === 'pending';
+        const spellName = s.name || s.data?.name || 'Без названия';
+        const spellLevel = s.level !== undefined ? s.level : (s.data?.level || 0);
+        const spellDesc = s.desc || s.data?.desc || '';
+        const spellEng = s.eng || s.data?.eng || '';
+        const spellTags = s.tags || s.data?.tags || [];
+        const cost = MANA_COSTS[spellLevel] || 0;
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="card-header" onclick="this.parentElement.classList.toggle('expanded')">
+                <div>
+                    <div class="card-title">${escapeHtml(spellName)} ${spellEng ? `[${spellEng}]` : ''} ${isPending ? '<span style="color:var(--warning); font-size:0.8rem;">(На модерации)</span>' : ''}</div>
+                    <div class="card-subtitle">${spellLevel === 0 ? 'Заговор' : spellLevel + ' ур.'} • ${cost} маны</div>
+                </div>
+                <div>▼</div>
+            </div>
+            <div class="card-details" style="display:none; padding:15px; border-top:1px solid var(--border-color);">
+                <div style="margin-bottom:10px;">${escapeHtml(spellDesc)}</div>
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+                    ${spellTags.map(t => `<span class="tag" style="background:var(--tag-bg); color:var(--tag-color); padding:2px 8px; border-radius:12px; font-size:0.8rem;">${t}</span>`).join('')}
+                </div>
+                <button class="btn-add-to-list" onclick="event.stopPropagation(); addToMyList('${s.id}')">➕ В список персонажа</button>
+            </div>`;
+        container.appendChild(card);
+    });
+}
+
+function nextSpellsPage() {
+    spellsPage++;
+    filterDatabase();
+}
+
+function prevSpellsPage() {
+    if (spellsPage > 1) {
+        spellsPage--;
+        filterDatabase();
     }
 }
 
