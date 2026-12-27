@@ -4289,15 +4289,6 @@ function renderTeam() {
         const conditions = c.data?.conditions || [];
         const exhaustion = c.data?.exhaustion || 0;
         
-        // Пассивные чувства с учётом владения навыками
-        const stats = c.data?.stats || { wis: 10, int: 10 };
-        const wisMod = Math.floor((stats.wis - 10) / 2);
-        const intMod = Math.floor((stats.int - 10) / 2);
-        
-        // Бонус владения: уровень персонажа (по умолчанию 1) → +2 на 1-4 уровне
-        const level = c.data?.level || 1;
-        const profBonus = Math.floor((level - 1) / 4) + 2;
-        
         // Пассивные чувства с учётом владения (skills[id] = 0 | 1 | 2)
 const stats = c.data?.stats || { wis: 10, int: 10 };
 const wisMod = Math.floor((stats.wis - 10) / 2);
