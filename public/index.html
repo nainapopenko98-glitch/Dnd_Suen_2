@@ -1560,16 +1560,27 @@ function openMonsterDamage(monsterId) {
     const dmg = parseInt(amount) || 0;
     if (dmg <= 0) return;
     
-    // Уменьшаем HP (храним в data.hp)
     const currentHp = parseInt(m.data?.hp) || 10;
     const newHp = Math.max(0, currentHp - dmg);
+    
+    // Если урон больше или равен текущему HP — убираем монстра
+    if (dmg >= currentHp) {
+        apiRequest(`/bestiary/${m.id}`, 'DELETE').then(() => {
+            showToast(`${m.name} повержен и убран из группы`, '#f44336');
+            logAction(`💀 Монстр ${m.name} повержен (${dmg} урона) и удалён`);
+            loadTeamMonsters();
+        }).catch(e => showToast(e.message, '#f44336'));
+        return;
+    }
+    
+    // Иначе просто уменьшаем HP
     m.data.hp = newHp;
     
     apiRequest(`/bestiary/${m.id}`, 'PATCH', { data: m.data }).then(() => {
         renderTeamMonsters();
         showToast(`${m.name} получил ${dmg} урона (HP: ${newHp})`, '#f44336');
         logAction(`🩸 Монстр ${m.name} получил ${dmg} урона (HP: ${newHp})`);
-    });
+    }).catch(e => showToast(e.message, '#f44336'));
 }
     
 let currentPlayerSpell = null;
