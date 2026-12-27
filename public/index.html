@@ -3121,17 +3121,21 @@ function renderStats() {
         container.appendChild(block);
     });
     
-    // === ПЕРЕСЧЁТ ПАССИВНЫХ ЧУВСТВ ===
-    const wisMod = Math.floor(((stats.wis || 10) - 10) / 2);
-    const intMod = Math.floor(((stats.int || 10) - 10) / 2);
-    
-    const ppEl = document.getElementById('passive-perception');
-    const piEl = document.getElementById('passive-insight');
-    const pinvEl = document.getElementById('passive-investigation');
-    
-    if (ppEl) ppEl.textContent = 10 + wisMod;
-    if (piEl) piEl.textContent = 10 + wisMod;
-    if (pinvEl) pinvEl.textContent = 10 + intMod;
+   // === ПЕРЕСЧЁТ ПАССИВНЫХ ЧУВСТВ (с учётом владения) ===
+const wisMod = Math.floor(((stats.wis || 10) - 10) / 2);
+const intMod = Math.floor(((stats.int || 10) - 10) / 2);
+
+const profPerception = (skills.perception || 0) * 2;
+const profInsight = (skills.insight || 0) * 2;
+const profInvestigation = (skills.investigation || 0) * 2;
+
+const ppEl = document.getElementById('passive-perception');
+const piEl = document.getElementById('passive-insight');
+const pinvEl = document.getElementById('passive-investigation');
+
+if (ppEl) ppEl.textContent = 10 + wisMod + profPerception;
+if (piEl) piEl.textContent = 10 + wisMod + profInsight;
+if (pinvEl) pinvEl.textContent = 10 + intMod + profInvestigation;
 }
 
 function cycleSkill(id) { skills[id] = ((skills[id]||0)+1)%3; renderStats(); }
@@ -3170,6 +3174,7 @@ if (c) {  // ← используем ту же c, что объявлена в�
     }
     
     saveCharacterSettings(); 
+    renderTeam(); 
     closeModal('modal-stats'); 
     showToast('Сохранено', '#4caf50'); 
 }
@@ -4293,16 +4298,15 @@ function renderTeam() {
         const level = c.data?.level || 1;
         const profBonus = Math.floor((level - 1) / 4) + 2;
         
-        // Навыки могут храниться как объект skills: { perception: true, insight: true, investigation: true }
-        // или как массив proficiencies / skills
-        const skills = c.data?.skills || {};
-        const hasPerception = !!(skills.perception || skills['Восприятие'] || skills.wisdom?.perception);
-        const hasInsight = !!(skills.insight || skills['Проницательность'] || skills.wisdom?.insight);
-        const hasInvestigation = !!(skills.investigation || skills['Анализ'] || skills.intelligence?.investigation);
-        
-        const passivePerception = 10 + wisMod + (hasPerception ? profBonus : 0);
-        const passiveInsight = 10 + wisMod + (hasInsight ? profBonus : 0);
-        const passiveInvestigation = 10 + intMod + (hasInvestigation ? profBonus : 0);
+        // Пассивные чувства с учётом владения (skills[id] = 0 | 1 | 2)
+const stats = c.data?.stats || { wis: 10, int: 10 };
+const wisMod = Math.floor((stats.wis - 10) / 2);
+const intMod = Math.floor((stats.int - 10) / 2);
+const skills = c.data?.skills || {};
+
+const passivePerception = 10 + wisMod + ((skills.perception || 0) * 2);
+const passiveInsight = 10 + wisMod + ((skills.insight || 0) * 2);
+const passiveInvestigation = 10 + intMod + ((skills.investigation || 0) * 2);
         
         const div = document.createElement('div');
         div.className = 'team-card';
@@ -4495,17 +4499,6 @@ function openModal(id) {
         document.getElementById('flaws-text').value = charData.data.flaws || '';
         document.getElementById('goals-text').value = charData.data.goals || '';
     }
-    
-    // Обновляем пассивные чувства при открытии
-    const wisModOpen = Math.floor(((stats.wis || 10) - 10) / 2);
-    const intModOpen = Math.floor(((stats.int || 10) - 10) / 2);
-    const ppOpen = document.getElementById('passive-perception');
-    const piOpen = document.getElementById('passive-insight');
-    const pinvOpen = document.getElementById('passive-investigation');
-    if (ppOpen) ppOpen.textContent = 10 + wisModOpen;
-    if (piOpen) piOpen.textContent = 10 + wisModOpen;
-    if (pinvOpen) pinvOpen.textContent = 10 + intModOpen;
-}
     
     
     // Отрисовываем оружие
